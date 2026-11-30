@@ -47,7 +47,7 @@ from pathlib import Path
 
 SITE_ROOT = Path("_out/site")
 SITE = SITE_ROOT / "html-multi"
-GRH_SRC = Path("../riemann-hypothesis/src")
+GRH_SRC = Path("riemann-hypothesis/src")
 PROJECT = "GRHBlueprint"
 PACKAGE = "GRH"
 CONSUMER = Path("GRHBlueprint/Chapters")
