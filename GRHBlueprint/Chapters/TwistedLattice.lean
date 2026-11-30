@@ -67,6 +67,17 @@ $`\iota` and works simultaneously for all twists allowed at $`\ell`.
 :::definition "covolume_le" (lean := "New.TwistedLattice.CovolumeLe") (leanDocstring := "New.TwistedLattice.CovolumeLe") (uses := "twisted_lattice")
 :::
 
+:::lemma_ "index_le_of_colength" (lean := "New.TwistedLattice.indexLe_of_colengthDvd") (leanDocstring := "New.TwistedLattice.indexLe_of_colengthDvd") (uses := "colength_dvd, twisted_lattice, integral_vectors, index_le")
+:::
+
+:::proof "index_le_of_colength"
+Apply the colength bound to the given family at each pair $`\iota` above $`\ell`. The
+matrix makes the row combinations integral and its determinant divides $`\ell^j`.
+Over the valuation ring this gives an $`\ell`-adic determinant norm at least $`\ell^{-j}`,
+which is at least $`\ell^{-e(\ell)}`. The bound for each finite sum of $`e(\ell)\log\ell`
+is the global index budget.
+:::
+
 :::lemma_ "index_le_sum_elim" (lean := "New.TwistedLattice.IndexLe.sumElim") (leanDocstring := "New.TwistedLattice.IndexLe.sumElim") (uses := "twisted_lattice, index_le")
 :::
 
@@ -100,29 +111,49 @@ are the nonnegative squared norms, each at most $`e^h`, so the product is at mos
 every $`\sigma`.
 :::
 
-In the lower bound below, $`V` is a finite-dimensional complex inner product space, every
-$`\Theta_\xi` is injective, and $`y` and $`z` have lengths $`n` and $`n'`: their concatenation is
-complex-linearly independent and $`\dim_{\mathbb{C}} V = n + n'`. For each $`\iota`, the twist
-$`\xi_\iota = \theta(\iota)` is allowed at the prime of $`\iota`; there is one choice for each *pair*
-$`\iota`, not one per prime. A scalar $`\gamma(\xi) \ne 0` is given for every twist, and for every
-$`i`, $`\iota` and $`\xi` allowed at the prime of $`\iota`, $`\gamma(\xi) \Theta_\xi z_i` lies in
-the local lattice at $`\iota`. The bound $`\|\Theta_1 z_i\|_\sigma^2 \le e^{b_{\mathrm{short}}}`
-holds for every $`i` and $`\sigma`.
-
-:::theorem "covolume_add_index_nonneg" (lean := "New.TwistedLattice.covolume_add_index_nonneg") (leanDocstring := "New.TwistedLattice.covolume_add_index_nonneg") (uses := "twisted_lattice, index_le, norm_sq_at, covolume_le")
+:::definition "twisted_lattice_volume" (lean := "New.TwistedLattice.volume") (leanDocstring := "New.TwistedLattice.volume") (uses := "twisted_lattice")
 :::
 
-:::proof "covolume_add_index_nonneg"
-Write $`\Gamma_\xi` for the Gram determinant of the lifts of the completed basis, and set
-$`a_\iota = |\gamma(\theta(\iota))|^2`. The change-of-volume identity for Gram determinants gives
-$$`\Gamma_1 = \left(a_\iota^{n'} \Gamma_{\theta(\iota)}\right) \left(a_\iota^{-1}\right)^{n'} \frac{Z(1)}{Z(\theta(\iota))},`
-where injectivity makes the volume denominator nonzero. The index matrices at $`\iota` and
-$`\bar\iota` give the first factor height at most $`2\delta`; both use the same chosen twist
-$`\theta(\iota)`, because the two places have the same prime and the auxiliary integrality holds for
-every allowed twist. Multiplying heights and bounding the $`n'`-th power give the constant family
-$`\Gamma_1` height at most $`H = 2\delta + n' b_{\mathrm{denom}} + b_{\mathrm{volume}}`.
-Independence and injectivity at $`1` give $`\Gamma_1 \ne 0`. Adjoining the short vectors by Fischer's
-and Hadamard's inequalities, and then bounding the conjugates of the determinant, give
-$`\|\sigma(\Gamma_1)\| \le e^{c + n' b_{\mathrm{short}}}` for all $`\sigma`. The product formula
-gives $`-H \le c + n' b_{\mathrm{short}}`, which rearranges to the stated inequality.
+:::lemma_ "height_scaled_gram" (lean := "New.TwistedLattice.heightLe_pow_mul_det_gram") (leanDocstring := "New.TwistedLattice.heightLe_pow_mul_det_gram") (uses := "height_le, twisted_lattice, index_le")
+:::
+
+:::proof "height_scaled_gram" (uses := "height_of_local_bounds, integral_vectors")
+At a pair $`\iota` use its index matrix and the index matrix at $`\bar\iota`. Both are
+valid for the selected twist because the two pairs have the same prime. Extend them
+by diagonal blocks for the clearing scalar of the added vectors. The Gram matrix
+pairs these two integral families, so its transformed determinant is integral.
+Undoing the index matrices costs at most $`2e(\ell)\log\ell` and leaves the scaled Gram
+determinant in the statement. Sum the local bounds to obtain the height estimate.
+:::
+
+:::lemma_ "height_volume_div" (lean := "New.TwistedLattice.heightLe_volume_div") (leanDocstring := "New.TwistedLattice.heightLe_volume_div") (uses := "height_le, twisted_lattice, index_le, covolume_le, twisted_lattice_volume")
+:::
+
+:::proof "height_volume_div" (uses := "height_scaled_gram")
+For the completed basis write $`G(\xi)` for the Gram determinant after the lift.
+The untwisted covolume bounds the height of the constant inverse $`G(1)^{-1}` by $`a`.
+Multiply it by the family of scaled twisted Gram determinants of height at most $`2\delta`
+and the $`n'`-th power of $`|\gamma_\iota|^{-2}`, of height at most $`n'b_{\mathrm{denom}}`.
+The clearing scalars cancel. Each $`G(\xi)` is $`Z(\xi)` times the Gram determinant of
+the basis in $`V`, so their ratio is the forward volume ratio.
+:::
+
+In the lower bound, the concatenation of the families $`y` and $`z`, of lengths $`n` and $`n'`,
+is a basis of $`V`. The untwisted lift $`\Theta_1` is injective, and every selected volume
+$`Z(\xi_\iota)` is nonzero. The twist $`\xi_\iota` is allowed at the prime of $`\iota`.
+At each pair $`\iota` a scalar $`\gamma_\iota\ne0` makes each $`\gamma_\iota \Theta_{\xi_\iota}z_i` integral at both $`\iota` and $`\bar\iota`.
+The trivial lifts of $`z_i` have squared norms at most $`e^{b_{\mathrm{short}}}` at every
+conjugate.
+
+:::theorem "covolume_add_index_nonneg" (lean := "New.TwistedLattice.covolume_add_index_nonneg") (leanDocstring := "New.TwistedLattice.covolume_add_index_nonneg") (uses := "height_le, twisted_lattice, index_le, norm_sq_at, covolume_le, twisted_lattice_volume")
+:::
+
+:::proof "covolume_add_index_nonneg" (uses := "height_nonneg_one, covolume_le_of_norm_sq_at_le, height_volume_div")
+Hadamard's inequality bounds the covolume of $`z` by the sum of its logarithmic squared
+norms. Fischer's inequality then bounds the covolume of the completed basis by
+$`c+n'b_{\mathrm{short}}`. Apply the forward height estimate with this covolume and
+multiply by the given inverse volume ratio. The two ratios use the same twist at each
+pair and their product is the constant family $`1`. The resulting height bound is
+$$`c+2\delta+n'(b_{\mathrm{short}}+b_{\mathrm{denom}})+b_{\mathrm{volume}}.`
+The product formula makes this bound nonnegative.
 :::

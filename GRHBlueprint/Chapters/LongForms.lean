@@ -3,43 +3,41 @@ import VersoManual
 import VersoBlueprint
 import Main
 
-/-
-Statements are adopted from each declaration's own `/-- … -/` docstring
-(`leanDocstring`). The paragraph before `long_forms` states the exact
-quantifiers of its index and covolume hypotheses (Astra's fix #4 in astra-003),
-which the docstring leaves implicit. Proof prose paraphrases the `--` comments inside each
-Lean proof.
-Chapter intro: leading module docstring of `New/Determinant/Twist/LongForms.lean`.
--/
-
 open Verso.Genre
 open Verso.Genre.Manual
 open Informal
 
 #doc (Manual) "Integral forms are long" =>
 
-Theorem C bounds from below the covolume plus twice the index of a family of target forms that
-spans almost all of the target. The target forms are a twisted lattice, and the bound follows from
-a general inequality for twisted lattices with four inputs: auxiliary forms that complete a family
-to a basis, a family of twists $`\xi_\iota`, the injectivity of the lifts $`\Theta_\xi`, and
-the height of $`Z(1)/Z(\xi_\iota)`, where $`Z(\xi) = \det(\Theta_\xi^* \Theta_\xi)` is the
-chain determinant. Here $`d_T` is the dimension of the target, and $`t = 5r`.
+Theorem C bounds from below the sum of the logarithmic squared-covolume bound and twice the
+index bound for an independent family of $`n` target forms that spans almost all of the target. Write $`d_T` for
+the dimension of the target forms. The twisted lattice uses the chain of theta lifts
+$`\Theta_\xi` for an $`m`-fold twist $`\xi`. At $`\iota\mid\ell`, a twist is allowed if the norm of
+its modulus is prime to $`\ell`.
 
-In Theorem C, $`d` is the target dimension $`d_T`, the forms are complex-linearly independent,
-and the two hypotheses have the following precise meaning. *Index at most* $`\delta`: there is one
-loss $`\delta_\ell \ge 0` for each prime $`\ell`, with $`\sum_{\ell \in U} \delta_\ell \log \ell \le \delta`
-for every finite set $`U` of primes, such that for each $`\iota \mid \ell` a single matrix over
-$`\mathcal{O}_\iota`, with determinant of valuation at most $`\delta_\ell`, carries $`y` to vectors
-whose lifts are integral at $`\iota` for every twist allowed at $`\ell`. *Covolume at most* $`c`:
-$`c` is a logarithmic bound on the squared covolume, so the Gram determinant of every conjugate of
-the untwisted lift $`\Theta_1 y` is at most $`e^c` in absolute value.
+An index bound $`\delta` gives losses $`\delta_\ell\ge 0`, one for each prime, with
+$`\sum_{\ell\in U}\delta_\ell\log\ell\le\delta` for every finite set $`U` of primes. For every
+isomorphism $`\iota:\mathbb{C}\simeq\overline{\mathbb{Q}}_\ell` there is an $`n\times n`
+matrix $`u` over the valuation ring $`\mathcal{O}_\iota` with
+$`\ell^{-\delta_\ell}\le\|\iota(\det u)\|_\ell`. For every row of this matrix the combination
+$`\sum_k u_{ik}y_k` has integral lift at $`\iota` for every twist allowed at $`\ell`.
+A covolume bound $`c` means that for every field automorphism $`\sigma` of $`\mathbb{C}`, one
+applies $`\sigma` to the coordinates of the untwisted lifts $`\Theta_1 y_i` and forms their
+Gram determinant using the rational Gram matrix of the target of the lift. The absolute
+value of every such determinant is at most $`e^c`.
 
-:::theorem "long_forms" (lean := "New.Data.integral_forms_long") (leanDocstring := "New.Data.integral_forms_long") (uses := "admissible_data, target_lattice, index_le, covolume_le")
+The lower bound with an explicit completion cost uses auxiliary forms to complete the family.
+The regular twists bound the height of $`Z(1)/Z(\xi_\iota)`. Here
+$`Z(\xi)=\det(\Theta_\xi^*\Theta_\xi)` is the Gram determinant of the images of an orthonormal
+basis of the full space of target forms.
+
+:::theorem "long_forms" (lean := "New.Data.integral_forms_long") (leanDocstring := "New.Data.integral_forms_long") (uses := "index_le, covolume_le, admissible_data, target_lattice, main_amount")
 :::
 
-:::proof "long_forms" (uses := "norm_sq_at, covolume_add_index_nonneg")
-Complete $`y` to a basis by auxiliary forms $`z`. For each pair
-$`(\ell, \iota : \mathbb{C} \simeq \overline{\mathbb{Q}}_\ell)`, choose the allowed twist
-$`\xi_\iota = \theta(\iota)`. The factor $`|\gamma|^{-2}` is a power of $`\mathrm{Nm}\,Q` times
-$`2 m^2 t` inverse ratios of Hecke values. The two terms $`d_T b` are absorbed in the error.
+:::proof "long_forms" (uses := "long_forms_completion_cost")
+The rank hypothesis gives $`d_T-n\le 4d_T/b^2`. The completion term is at most $`d_T b` because
+each missing vector costs at most $`2x_1^2b^2+b` and the parameters satisfy
+$`4(2x_1^2+b^{-1})\le b`. The chain height contributes another $`d_T b` alongside
+$`d_T f a (\log b)^4`. Since $`b\le f a (\log b)^4`, the two terms together fit in the
+total error $`3d_T f a (\log b)^4`.
 :::

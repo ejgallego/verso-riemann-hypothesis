@@ -22,9 +22,8 @@ open Informal
 Assume half-plane nonvanishing for every Dirichlet character, with the principal pole at $`s = 1`
 excepted. In the open strip $`0 < \operatorname{Re} s < 1` the functional equation pairs a zero
 $`s` of $`L(\cdot, \chi)` with the reflected zero $`1 - s` of $`L(\cdot, \chi^{-1})`. Neither lies
-to the right of $`1/2`, so both have real part $`1/2`. For $`\zeta`, a nontrivial zero is reflected
-in the same way through the completed zeta function. This passage from the half-plane to the
-critical line is a known result; the nonvanishing itself is the main theorem in half-plane form.
+to the right of $`1/2`, so both have real part $`1/2`. The character modulo $`1` has the Riemann zeta function as its $`L`-function, so the strip
+result for Dirichlet characters also gives the zeta result.
 
 The two reflection lemmas take the half-plane statement as a hypothesis $`h`. The unconditional
 proof enters only when the public theorems at the end of this chapter apply them.
@@ -33,20 +32,19 @@ proof enters only when the public theorems at the end of this chapter apply them
 :::
 
 :::proof "dirichlet_reflection"
-For $`0 < \operatorname{Re} s < 1` the gamma factor is regular, so a zero $`s` of
-$`L(\cdot, \chi)` gives the zero $`1 - s` of $`L(\cdot, \chi^{-1})`. The hypothesis bounds the
-real parts of both zeros by $`1/2`.
+The half-plane hypothesis rules out a positive meromorphic order to the right of $`1/2`
+because a positive order would give a zero away from the pole. Apply the functional-equation
+criterion for Dirichlet $`L`-functions, which identifies this zero-free half-plane condition
+with the critical-line statement in the open strip.
 :::
 
 :::lemma_ "zeta_reflection" (lean := "New.zeta_zeros_on_line") (leanDocstring := "New.zeta_zeros_on_line") (uses := "half_plane_statement")
 :::
 
-:::proof "zeta_reflection"
-The poles of the gamma factor $`\Gamma_\mathbb{R}` are $`0, -2, -4, \ldots`, all excluded: the
-point $`0` because $`\zeta(0) = -1/2`, the negative even integers by hypothesis. So
-$`s` is a zero of the completed zeta function, which is symmetric under $`s \mapsto 1 - s`. Since
-$`\zeta` is the $`L`-function of the character modulo $`1`, neither zero lies to the right of
-$`1/2`.
+:::proof "zeta_reflection" (uses := "dirichlet_reflection")
+Use the equivalence between the Riemann Hypothesis and the critical-line assertion for
+zeta zeros in the open strip. For such a zero, apply the Dirichlet strip theorem to the
+character modulo $`1`. Its $`L`-function equals $`\zeta`, so the zero has real part $`1/2`.
 :::
 
 The public statements follow.

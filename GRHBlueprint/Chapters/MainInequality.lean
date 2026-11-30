@@ -3,48 +3,44 @@ import VersoManual
 import VersoBlueprint
 import Main
 
-/-
-Statements are adopted from each declaration's own `/-- … -/` docstring
-(`leanDocstring`). Proof prose paraphrases the `--` comments inside each
-Lean proof.
-Chapter intro: two-sided comparison and error table of the leading module
-docstring of `New/Reduction/MainInequality.lean`.
--/
-
 open Verso.Genre
 open Verso.Genre.Manual
-open Verso.Genre.Manual.InlineLean
 open Informal
 
 #doc (Manual) "The main inequality" =>
 
-One covolume, corrected by an index, is bounded from both sides. Write $`\dim` for the dimension of
-the target, $`\mathrm{main}` for the main amount and $`\mathrm{rem}` for the total remainder, a
-weighted sum over primes less its expected value. Theorems A and B give a family of
-$`n \le \dim` target forms, a bound $`V` for the logarithm of the squared covolume of its lifts and
-a bound $`\delta` for its index. Up to errors,
-$$`\mathrm{main} \le \frac{V + 2\delta}{\dim} \le \mathrm{main} - \frac{n}{\dim}\, m\,\mathrm{rem},`
-where the lower bound is Theorem C. The main amount cancels.
+Theorems A and B give a family of $`n\le d_T` independent target forms, a bound $`V` for
+the logarithm of the squared covolume of its untwisted lifts, and a bound $`\delta` for its
+index. Here $`d_T` is the target dimension. Theorem C supplies the lower bound for
+$`V+2\delta`. Up to the errors below, the comparison is
+$$`\mathrm{mainAmount}\le \frac{V+2\delta}{d_T}\le \mathrm{mainAmount}-\frac{n}{d_T}\,m\,\mathrm{totalRemainder},`
+where the total remainder sums the excess of the prime sum at each $`a`-place over its
+main term.
 
-The errors per dimension are:
+The errors per dimension are
 
-* size, from Theorem A (a): $`f a \log^4 b`;
-* index, from Theorems A (b) and B: $`20 \log(1 + 2b^2) \cdot f a \log^3 b`;
-* covolume, from Theorem C: $`3 f a \log^4 b`.
+* $`f a (\log b)^4` for the size bound in Theorem A(a)
+* $`20\log(1+2b^2)\cdot f a (\log b)^3` for twice the index bound from Theorems A(b) and B
+* $`3f a (\log b)^4` for the lower bound in Theorem C
 
-The index enters twice, and the list shows the doubled amount. The family has $`n \ge \dim/2`
-members, so $`m\,\mathrm{rem}` is at most twice the sum, and twice the sum is at most
-$`f a \log^5 b`.
+The family has $`n\ge d_T/2>0`. Hence $`m\,\mathrm{totalRemainder}` is at most twice the sum of
+these errors, which fits within $`f a (\log b)^5`.
 
-:::theorem "main_inequality" (lean := "New.star_inequality") (leanDocstring := "New.star_inequality") (uses := "admissible_data")
+:::theorem "main_inequality" (lean := "New.star_inequality") (leanDocstring := "New.star_inequality") (uses := "admissible_data, total_remainder")
 :::
 
-:::proof "main_inequality" (uses := "target_lattice, short_span, short_index, enough_forms, long_forms, index_le, norm_sq_at, covolume_le, covolume_le_of_norm_sq_at_le")
-Choose many independent images of short integral forms, bound their covolume and index from above,
-and compare with the lower bound of Theorem C. The family: among the forms $`g\mathfrak{p}\varphi`
-with $`g \in t` and $`\varphi` short, a basis of their span. Covolume: each form has squared length
-at most the bound of Theorem A (a), so Hadamard's inequality bounds the Gram determinant. Index:
-each translate in $`t` contributes at most $`2 f a (\log b)^3` per dimension of the source. Comparison: as
-the main amount plus the loss is nonnegative and $`n \le \dim`, the terms $`\dim \cdot \mathrm{main}`
-cancel.
+:::proof "main_inequality" (uses := "index_le, norm_sq_at, covolume_le, covolume_le_of_norm_sq_at_le, target_lattice, main_amount, main_amount_nonneg, ramified_source_forms, short_span, short_index, enough_forms, long_forms")
+Choose the translates given by Theorem B. For each of them, the images of the short integral
+source forms span the full translated image by Theorem A(a). Take a basis from the union of
+these images, so $`n\ge (1-4/b^2)d_T`. Each basis vector's untwisted lift has all its conjugate
+squared norms bounded by Theorem A(a). Hadamard's inequality gives $`V` by multiplying the
+logarithmic squared-norm bound by $`n`. Theorem A(b) bounds the index by $`2 f a (\log b)^3` times
+the complex dimension of the ramified source forms times the number of chosen translates.
+Apply the translate budget from Theorem B to obtain $`\delta`.
+
+Apply Theorem C to this same family. Since the main amount is nonnegative, the main amount
+plus the size error is also nonnegative. Replace its coefficient $`n` on the upper side by
+$`d_T` and cancel the main amount against the lower side. The remaining term
+$`n m\,\mathrm{totalRemainder}` is at most $`d_T` times the combined errors. Dividing by $`n`
+and using $`d_T\le 2n` gives the bound.
 :::

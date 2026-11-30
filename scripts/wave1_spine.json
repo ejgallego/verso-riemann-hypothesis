@@ -1,0 +1,1385 @@
+{
+  "chapters": {
+    "LatticeFoundations": "Colength-and-heights",
+    "TwistedLattice": "Twisted-lattices",
+    "AdmissibleData": "Admissible-data-and-the-target-lattice",
+    "PrimeRemainders": "Weighted-prime-remainders-and-their-poles",
+    "PrimeSums": "Prime-sums-and-the-main-amount",
+    "UpperBound": "The-seesaw-identity-and-bounds-for-the-composite-lift",
+    "Spanning": "Spanning-and-the-second-moment",
+    "ShortAndEnough": "Short-forms-and-enough-forms",
+    "LowerBound": "The-determinant-lower-bound",
+    "LongForms": "Integral-forms-are-long",
+    "MainInequality": "The-main-inequality",
+    "OneSidedBound": "The-one-sided-bound-and-nonvanishing",
+    "CriticalLine": "Zeros-on-the-critical-line"
+  },
+  "nodes": {
+    "colength_dvd": {
+      "chapter": "LatticeFoundations",
+      "decl": "New.ColengthDvd",
+      "source": "New/Reduction/Lattices/Colength.lean:40",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "colength_trans": {
+      "chapter": "LatticeFoundations",
+      "decl": "New.ColengthDvd.trans",
+      "source": "New/Reduction/Lattices/Colength.lean:60",
+      "statementUses": ["colength_dvd"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "colength_comp": {
+      "chapter": "LatticeFoundations",
+      "decl": "New.ColengthDvd.comp",
+      "source": "New/Reduction/Lattices/Colength.lean:103",
+      "statementUses": ["colength_dvd"],
+      "proofUses": ["colength_trans"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "onto_up_to_colength": {
+      "chapter": "LatticeFoundations",
+      "decl": "New.IsOntoUpToColength",
+      "source": "New/Reduction/Lattices/Colength.lean:116",
+      "statementUses": ["colength_dvd"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "onto_up_to_colength_prod": {
+      "chapter": "LatticeFoundations",
+      "decl": "New.IsOntoUpToColength.prod",
+      "source": "New/Reduction/Lattices/Colength.lean:124",
+      "statementUses": ["onto_up_to_colength"],
+      "proofUses": ["colength_dvd", "colength_comp"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "colength_of_det": {
+      "chapter": "LatticeFoundations",
+      "decl": "New.ColengthDvd.of_det_dvd",
+      "source": "New/Reduction/Lattices/Colength.lean:182",
+      "statementUses": ["colength_dvd"],
+      "proofUses": ["colength_trans"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "height_le": {
+      "chapter": "LatticeFoundations",
+      "decl": "TauCeti.PrimePadicIso.HeightLe",
+      "source": "TauCeti/NumberTheory/Height/FamilyOverPairs.lean:83",
+      "package": "TauCeti",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "height_of_local_bounds": {
+      "chapter": "LatticeFoundations",
+      "decl": "TauCeti.PrimePadicIso.HeightLe.of_le",
+      "source": "New/Reduction/Lattices/Heights.lean:51",
+      "statementUses": ["height_le"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "height_nonneg_one": {
+      "chapter": "LatticeFoundations",
+      "decl": "TauCeti.PrimePadicIso.HeightLe.nonneg_of_one",
+      "source": "New/Reduction/Lattices/Heights.lean:91",
+      "statementUses": ["height_le"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "twisted_lattice": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:123",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "integral_vectors": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.integralVectors",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:163",
+      "statementUses": ["twisted_lattice"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "index_le": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.IndexLe",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:176",
+      "statementUses": ["twisted_lattice", "integral_vectors"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "norm_sq_at": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.normSqAt",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:272",
+      "statementUses": ["twisted_lattice"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "covolume_le": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.CovolumeLe",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:278",
+      "statementUses": ["twisted_lattice"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "index_le_of_colength": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.indexLe_of_colengthDvd",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:205",
+      "statementUses": ["colength_dvd", "twisted_lattice", "integral_vectors", "index_le"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "index_le_sum_elim": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.IndexLe.sumElim",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:224",
+      "statementUses": ["twisted_lattice", "index_le"],
+      "proofUses": ["integral_vectors"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "index_le_card_mul": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.indexLe_card_mul",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:237",
+      "statementUses": ["twisted_lattice", "index_le"],
+      "proofUses": ["integral_vectors", "index_le_sum_elim"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "covolume_le_of_norm_sq_at_le": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.covolumeLe_of_normSqAt_le",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:320",
+      "statementUses": ["twisted_lattice", "norm_sq_at", "covolume_le"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "twisted_lattice_volume": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.volume",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:349",
+      "statementUses": ["twisted_lattice"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "height_scaled_gram": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.heightLe_pow_mul_det_gram",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:443",
+      "statementUses": ["height_le", "twisted_lattice", "index_le"],
+      "proofUses": ["height_of_local_bounds", "integral_vectors"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "height_volume_div": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.heightLe_volume_div",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:464",
+      "statementUses": ["height_le", "twisted_lattice", "index_le", "covolume_le", "twisted_lattice_volume"],
+      "proofUses": ["height_scaled_gram"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "covolume_add_index_nonneg": {
+      "chapter": "TwistedLattice",
+      "decl": "New.TwistedLattice.covolume_add_index_nonneg",
+      "source": "New/Reduction/Lattices/TwistedLattice.lean:500",
+      "statementUses": ["height_le", "twisted_lattice", "index_le", "norm_sq_at", "covolume_le", "twisted_lattice_volume"],
+      "proofUses": ["height_nonneg_one", "covolume_le_of_norm_sq_at_le", "height_volume_div"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "sparse_place_set": {
+      "chapter": "AdmissibleData",
+      "decl": "New.Parameters.IsSparse",
+      "source": "New/Reduction/Data/AdmissibleData.lean:65",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "admissible_data": {
+      "chapter": "AdmissibleData",
+      "decl": "New.Data",
+      "source": "New/Reduction/Data/AdmissibleData.lean:88",
+      "statementUses": ["sparse_place_set"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "target_lattice": {
+      "chapter": "AdmissibleData",
+      "decl": "New.Data.targetLattice",
+      "source": "New/Reduction/IntegralTargetForms.lean:70",
+      "statementUses": ["twisted_lattice", "admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "exists_sparse_places": {
+      "chapter": "AdmissibleData",
+      "decl": "New.Parameters.exists_isSparse",
+      "source": "New/Reduction/Data/Existence.lean:201",
+      "statementUses": ["sparse_place_set"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "construct_admissible_choices": {
+      "chapter": "AdmissibleData",
+      "decl": "New.Parameters.IsLargeScale.exists_isAdmissibleData",
+      "source": "New/Reduction/Data/Existence.lean:748",
+      "statementUses": [],
+      "proofUses": ["sparse_place_set", "exists_sparse_places"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "prime_windows": {
+      "chapter": "AdmissibleData",
+      "decl": "New.exists_prime_modEq_one_log_mem",
+      "source": "Lib/Analytic/Primes.lean:307",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "eventually_exists_data": {
+      "chapter": "AdmissibleData",
+      "decl": "New.eventually_exists_data",
+      "source": "New/Reduction/Data/Existence.lean:827",
+      "statementUses": ["admissible_data"],
+      "proofUses": ["construct_admissible_choices", "prime_windows"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "lambda_k_residue_class": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.lambdaKResidueClass",
+      "source": "New/Reduction/Zeros/PrimeError.lean:56",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "log_deriv_mean": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.logDerivMean",
+      "source": "New/Reduction/Zeros/PrimeError.lean:67",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "prime_remainder": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.primeRemainder",
+      "source": "New/Reduction/Zeros/PrimeError.lean:76",
+      "statementUses": ["log_deriv_mean", "lambda_k_residue_class"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "prime_remainder_window": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.primeRemainder_eq_sum",
+      "source": "New/Reduction/Zeros/PrimeError.lean:269",
+      "statementUses": ["lambda_k_residue_class", "log_deriv_mean", "prime_remainder"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "prime_remainder_series": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.LSeries_lambdaKResidueClass_eq_add_logDerivMean",
+      "source": "New/Reduction/Zeros/PrimeError.lean:282",
+      "statementUses": ["lambda_k_residue_class", "log_deriv_mean"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "integral_prime_remainder": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.integral_primeRemainder",
+      "source": "New/Reduction/Zeros/PrimeError.lean:312",
+      "statementUses": ["log_deriv_mean", "prime_remainder"],
+      "proofUses": ["lambda_k_residue_class", "prime_remainder_series"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "polar_function": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.IsPolar",
+      "source": "Lib/Analytic/EntireLFunction.lean:98",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "polar_prime_remainder": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.isPolar_primeRemainder",
+      "source": "New/Reduction/Zeros/PrimeError.lean:421",
+      "statementUses": ["prime_remainder", "polar_function"],
+      "proofUses": ["lambda_k_residue_class", "log_deriv_mean", "integral_prime_remainder"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "landau_residue_vanishes": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.IsPolar.landau",
+      "source": "Lib/Analytic/Landau.lean:56",
+      "statementUses": ["polar_function"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "zero_orders_eq": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.sum_entireL_orders_eq_twisted_of_primeRemainder_le",
+      "source": "New/Reduction/Zeros/Criterion.lean:41",
+      "statementUses": ["prime_remainder"],
+      "proofUses": ["polar_function", "polar_prime_remainder", "landau_residue_vanishes"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "quadratic_twist_choice": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.exists_entireL_quadTwist_ne_zero",
+      "source": "Lib/Analytic/QuadraticTwist.lean:781",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "count_error_integral": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.primeRemainder_eq_integral_countError_sub",
+      "source": "New/Reduction/Zeros/PrimeNumberTheorem.lean:86",
+      "statementUses": ["log_deriv_mean", "prime_remainder"],
+      "proofUses": ["lambda_k_residue_class"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "prime_remainder_variation": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.abs_primeRemainder_sub_le",
+      "source": "New/Reduction/Zeros/PrimeNumberTheorem.lean:126",
+      "statementUses": ["prime_remainder"],
+      "proofUses": ["count_error_integral"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "prime_remainder_log_variation": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.abs_primeRemainder_exp_sub_le",
+      "source": "New/Reduction/Zeros/PrimeNumberTheorem.lean:136",
+      "statementUses": ["prime_remainder"],
+      "proofUses": ["count_error_integral"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "log_deriv_mean_growth": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.eventually_norm_logDerivMean_div_le",
+      "source": "New/Reduction/Zeros/PrimeNumberTheorem.lean:157",
+      "statementUses": ["log_deriv_mean"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "tauberian_decay": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.eventually_abs_le_inv_pow_of_transform",
+      "source": "Lib/Analytic/PrimeNumberTheorem/Tauberian.lean:302",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "prime_remainder_decay": {
+      "chapter": "PrimeRemainders",
+      "decl": "New.eventually_abs_primeRemainder_exp_le_inv_pow",
+      "source": "New/Reduction/Zeros/PrimeNumberTheorem.lean:195",
+      "statementUses": ["prime_remainder"],
+      "proofUses": ["lambda_k_residue_class", "log_deriv_mean", "integral_prime_remainder", "prime_remainder_log_variation", "log_deriv_mean_growth", "tauberian_decay"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "prime_sum": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.primeSum",
+      "source": "New/Reduction/Data/AdmissibleData.lean:269",
+      "statementUses": ["admissible_data", "lambda_k_residue_class"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "jet_size": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.jetSize",
+      "source": "New/Reduction/Data/AdmissibleData.lean:277",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "direction_amount": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.directionAmount",
+      "source": "New/Reduction/Data/AdmissibleData.lean:282",
+      "statementUses": ["admissible_data", "prime_sum", "jet_size"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "main_amount": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.mainAmount",
+      "source": "New/Reduction/PrimeSums.lean:68",
+      "statementUses": ["admissible_data", "direction_amount"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "main_prime_sum": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.mainPrimeSum",
+      "source": "New/Reduction/PrimeSums.lean:74",
+      "statementUses": ["admissible_data", "log_deriv_mean"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "total_remainder": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.totalRemainder",
+      "source": "New/Reduction/PrimeSums.lean:79",
+      "statementUses": ["admissible_data", "prime_sum", "main_prime_sum"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "b_place_count": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.card_filter_mem_bPlaces",
+      "source": "New/Reduction/PrimeSums.lean:107",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "sum_a_places_prime_sum": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.sum_aPlaces_primeSum",
+      "source": "New/Reduction/PrimeSums.lean:144",
+      "statementUses": ["admissible_data", "log_deriv_mean", "prime_remainder", "prime_sum"],
+      "proofUses": ["lambda_k_residue_class", "b_place_count", "prime_remainder_window"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "total_remainder_eq": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.totalRemainder_eq",
+      "source": "New/Reduction/PrimeSums.lean:184",
+      "statementUses": ["admissible_data", "prime_remainder", "total_remainder"],
+      "proofUses": ["log_deriv_mean", "prime_sum", "main_prime_sum", "sum_a_places_prime_sum"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "direction_amount_bounds": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.directionAmount_mem_Icc",
+      "source": "New/Reduction/PrimeSums.lean:270",
+      "statementUses": ["admissible_data", "direction_amount"],
+      "proofUses": ["prime_sum", "jet_size"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "main_amount_lower": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.le_mainAmount",
+      "source": "New/Reduction/PrimeSums.lean:292",
+      "statementUses": ["admissible_data", "main_amount"],
+      "proofUses": ["direction_amount", "direction_amount_bounds"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "main_amount_nonneg": {
+      "chapter": "PrimeSums",
+      "decl": "New.Data.mainAmount_nonneg",
+      "source": "New/Reduction/PrimeSums.lean:298",
+      "statementUses": ["admissible_data", "main_amount"],
+      "proofUses": ["main_amount_lower"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "ramified_source_forms": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.ramifiedSourceForms",
+      "source": "New/UpperBound/Size/ShortColumns.lean:759",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "short_ramified_span": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.span_isShort_ramifiedSourceForms_eq_top",
+      "source": "New/UpperBound/Size/ShortColumns.lean:1017",
+      "statementUses": ["admissible_data", "ramified_source_forms"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "upper_chain_datum": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.IsChainDatum",
+      "source": "New/UpperBound/Objects/Columns.lean:995",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "composite_lift": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.compositeLift",
+      "source": "New/UpperBound/Objects/Columns.lean:1027",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "seesaw_identity": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.seesaw_identity",
+      "source": "New/UpperBound/Seesaw/SeesawIdentity.lean:655",
+      "statementUses": ["admissible_data", "ramified_source_forms", "upper_chain_datum", "composite_lift"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "marked_frobenius_cycle": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.IsMarked.exists_frobeniusCycle",
+      "source": "New/UpperBound/Divisibility/MarkOperator.lean:321",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "hecke_edge_colength": {
+      "chapter": "UpperBound",
+      "decl": "New.Columns.isOntoUpToColength_scaledHeckeOperator_of_frobeniusCycle",
+      "source": "New/UpperBound/Divisibility/HeckeEdges.lean:874",
+      "statementUses": ["onto_up_to_colength", "admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "marked_hecke_colength": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.IsMarked.isOntoUpToColength_scaledHeckeOperator",
+      "source": "New/UpperBound/Divisibility/MarkOperator.lean:388",
+      "statementUses": ["onto_up_to_colength", "admissible_data"],
+      "proofUses": ["colength_dvd", "marked_frobenius_cycle", "hecke_edge_colength"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "marked_hecke_product_colength": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.IsMarked.isOntoUpToColength_prod_scaledHeckeOperator_pow",
+      "source": "New/UpperBound/Divisibility/LocalDivisibility.lean:337",
+      "statementUses": ["onto_up_to_colength", "admissible_data"],
+      "proofUses": ["colength_dvd", "onto_up_to_colength_prod", "marked_hecke_colength"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "composite_lift_local_divisibility": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.exists_colengthDvd_gaugeLe_compositeLift",
+      "source": "New/UpperBound/Divisibility/LocalDivisibility.lean:422",
+      "statementUses": ["colength_dvd", "admissible_data", "ramified_source_forms", "upper_chain_datum", "composite_lift"],
+      "proofUses": ["onto_up_to_colength", "marked_hecke_product_colength", "colength_of_det"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "allowed_loss_budget": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.sum_allowedLoss_mul_log_le",
+      "source": "New/UpperBound/Size/Estimates.lean:339",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "composite_lift_archimedean_size": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.weylNormSq_compositeLift_le",
+      "source": "New/UpperBound/Size/ArchimedeanSize.lean:445",
+      "statementUses": ["admissible_data", "main_amount", "total_remainder", "upper_chain_datum", "composite_lift"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "good_projection_integral": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.goodProjTranslate_mem_integralForms",
+      "source": "New/UpperBound/Size/ArchimedeanSize.lean:506",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "good_projection_size": {
+      "chapter": "UpperBound",
+      "decl": "New.Data.normSqAt_goodProjTranslate_le",
+      "source": "New/UpperBound/Size/ArchimedeanSize.lean:535",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "filling": {
+      "chapter": "Spanning",
+      "decl": "New.Filling",
+      "source": "New/Spanning/Unfolding/Setup.lean:71",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "filling_data": {
+      "chapter": "Spanning",
+      "decl": "New.Data.filling",
+      "source": "New/Spanning/Bessel/FillingData.lean:495",
+      "statementUses": ["admissible_data", "filling"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "poincare_amplitude_blocks": {
+      "chapter": "Spanning",
+      "decl": "New.Data.hasAmplitudeBlocks_scaledPoincare",
+      "source": "New/Spanning/SecondMoment/SpanningTheorem.lean:173",
+      "statementUses": ["admissible_data", "filling_data"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "filling_second_moment": {
+      "chapter": "Spanning",
+      "decl": "New.Filling.HasAmplitudeBlocks.sum_hilbertSchmidtNorm_sq_le",
+      "source": "New/Spanning/Unfolding/Moments.lean:578",
+      "statementUses": ["filling"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "scaled_poincare_second_moment": {
+      "chapter": "Spanning",
+      "decl": "New.Data.sum_hilbertSchmidtNorm_scaledPoincare_sq_le",
+      "source": "New/Spanning/SecondMoment/SpanningTheorem.lean:275",
+      "statementUses": ["admissible_data", "filling_data"],
+      "proofUses": ["poincare_amplitude_blocks", "filling_second_moment"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "spanning_target_dimension": {
+      "chapter": "Spanning",
+      "decl": "New.Data.targetDim_le_card_mul_besselDegree_mul_mass",
+      "source": "New/Spanning/SecondMoment/SpanningTheorem.lean:103",
+      "statementUses": ["admissible_data", "filling_data"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "target_weighted_second_moment": {
+      "chapter": "Spanning",
+      "decl": "New.Data.targetDim_mul_sum_hilbertSchmidtNorm_sq_le",
+      "source": "New/Spanning/SecondMoment/SpanningTheorem.lean:293",
+      "statementUses": ["admissible_data", "filling_data"],
+      "proofUses": ["scaled_poincare_second_moment", "spanning_target_dimension"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "good_poincare_near_isometry": {
+      "chapter": "Spanning",
+      "decl": "New.Data.isNearIsometry_e₀_comp_scaledPoincare",
+      "source": "New/Spanning/SecondMoment/SpanningTheorem.lean:262",
+      "statementUses": ["admissible_data", "filling_data"],
+      "proofUses": ["poincare_amplitude_blocks"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "good_poincare_spread": {
+      "chapter": "Spanning",
+      "decl": "New.Data.isSpread_goodPoincare",
+      "source": "New/Spanning/SecondMoment/SpanningTheorem.lean:340",
+      "statementUses": ["admissible_data"],
+      "proofUses": ["filling_data", "target_weighted_second_moment", "good_poincare_near_isometry"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "spanning_target_positive": {
+      "chapter": "Spanning",
+      "decl": "New.Data.targetDim_pos",
+      "source": "New/Reduction/ShortAndEnough.lean:361",
+      "statementUses": ["admissible_data"],
+      "proofUses": ["good_poincare_near_isometry"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": false,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "few_normalized_translates": {
+      "chapter": "Spanning",
+      "decl": "New.Data.exists_le_finrank_iSup_range_normalizedPoincare",
+      "source": "New/Reduction/ShortAndEnough.lean:368",
+      "statementUses": ["admissible_data", "ramified_source_forms"],
+      "proofUses": ["filling_data", "good_poincare_spread"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "short_span": {
+      "chapter": "ShortAndEnough",
+      "decl": "New.Data.span_short_integralRamified_eq_top",
+      "source": "New/Reduction/ShortAndEnough.lean:209",
+      "statementUses": ["admissible_data", "main_amount", "total_remainder", "ramified_source_forms"],
+      "proofUses": ["short_ramified_span", "upper_chain_datum", "composite_lift", "composite_lift_archimedean_size", "good_projection_size", "seesaw_identity", "allowed_loss_budget"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "short_index": {
+      "chapter": "ShortAndEnough",
+      "decl": "New.Data.indexLe_normalizedPoincare",
+      "source": "New/Reduction/ShortAndEnough.lean:331",
+      "statementUses": ["index_le", "admissible_data", "target_lattice", "ramified_source_forms"],
+      "proofUses": ["index_le_card_mul", "composite_lift_local_divisibility", "allowed_loss_budget", "index_le_of_colength", "good_projection_integral", "seesaw_identity"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "enough_forms": {
+      "chapter": "ShortAndEnough",
+      "decl": "New.Data.enough_forms",
+      "source": "New/Reduction/ShortAndEnough.lean:405",
+      "statementUses": ["admissible_data", "ramified_source_forms"],
+      "proofUses": ["spanning_target_positive", "few_normalized_translates"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "chain_determinant": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.chainDeterminant",
+      "source": "New/Determinant/Chain/NormOfChain.lean:114",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "lift_determinant": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.liftDeterminant",
+      "source": "New/Determinant/Chain/NormOfChain.lean:84",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "exchange_identity": {
+      "chapter": "LowerBound",
+      "decl": "New.Exchange.exchange_identity",
+      "source": "New/Determinant/Exchange/TheoremForPartners.lean:1082",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "exchange_square": {
+      "chapter": "LowerBound",
+      "decl": "New.Exchange.one_square_identity_of_isEdgeFamily",
+      "source": "New/Determinant/Exchange/OneSquare.lean:990",
+      "statementUses": [],
+      "proofUses": ["exchange_identity"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "chain_gram": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.exists_adjoint_chain_comp_eq_smul_rallisProduct",
+      "source": "New/Determinant/Chain/NormOfChain.lean:316",
+      "statementUses": ["admissible_data"],
+      "proofUses": ["exchange_square"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "chain_determinant_factorization": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.exists_chainDeterminant_pos_and_div_chainDeterminant_one_eq",
+      "source": "New/Determinant/Chain/NormOfChain.lean:435",
+      "statementUses": ["admissible_data", "chain_determinant", "lift_determinant"],
+      "proofUses": ["chain_gram"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "regular_twist_family": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.IsRegularFamily",
+      "source": "New/Determinant/Twist/FitTwists.lean:237",
+      "statementUses": ["admissible_data"],
+      "proofUses": [],
+      "nativeRoles": ["implementation"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "regular_twists_exist": {
+      "chapter": "LowerBound",
+      "decl": "New.exists_isRegularFamily",
+      "source": "New/Congruences/FitTwistsExist.lean:530",
+      "statementUses": ["admissible_data", "regular_twist_family"],
+      "proofUses": ["height_of_local_bounds"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "one_lift_height": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.heightLe_liftDeterminant_ratio",
+      "source": "New/OneLift/LiftVolumeHeight.lean:752",
+      "statementUses": ["height_le", "admissible_data", "direction_amount", "lift_determinant", "regular_twist_family"],
+      "proofUses": ["height_of_local_bounds"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "good_twist_lift_heights": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div",
+      "source": "New/Determinant/Twist/LongForms.lean:152",
+      "statementUses": ["height_le", "admissible_data", "direction_amount", "lift_determinant"],
+      "proofUses": ["regular_twist_family", "regular_twists_exist", "one_lift_height"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "chain_determinant_inverse_height": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.heightLe_chainDeterminant_one_div",
+      "source": "New/Determinant/Twist/LongForms.lean:193",
+      "statementUses": ["height_le", "admissible_data", "direction_amount", "main_amount", "chain_determinant", "lift_determinant"],
+      "proofUses": ["chain_determinant_factorization"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "auxiliary_forms_span": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.exists_span_isAuxiliaryForm_eq_top",
+      "source": "New/Determinant/Twist/LongForms.lean:72",
+      "statementUses": ["admissible_data"],
+      "proofUses": ["good_projection_integral", "good_projection_size", "exchange_square"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "long_forms_completion_cost": {
+      "chapter": "LowerBound",
+      "decl": "New.Data.integral_forms_long_with_completion_cost",
+      "source": "New/Determinant/Twist/LongForms.lean:225",
+      "statementUses": ["index_le", "covolume_le", "admissible_data", "target_lattice", "main_amount"],
+      "proofUses": ["height_le", "norm_sq_at", "twisted_lattice_volume", "covolume_add_index_nonneg", "direction_amount", "lift_determinant", "good_twist_lift_heights", "chain_determinant_inverse_height", "auxiliary_forms_span"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "long_forms": {
+      "chapter": "LongForms",
+      "decl": "New.Data.integral_forms_long",
+      "source": "New/Determinant/Twist/LongForms.lean:277",
+      "statementUses": ["index_le", "covolume_le", "admissible_data", "target_lattice", "main_amount"],
+      "proofUses": ["long_forms_completion_cost"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "main_inequality": {
+      "chapter": "MainInequality",
+      "decl": "New.star_inequality",
+      "source": "New/Reduction/MainInequality.lean:93",
+      "statementUses": ["admissible_data", "total_remainder"],
+      "proofUses": ["index_le", "norm_sq_at", "covolume_le", "covolume_le_of_norm_sq_at_le", "target_lattice", "main_amount", "main_amount_nonneg", "ramified_source_forms", "short_span", "short_index", "enough_forms", "long_forms"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "remainder_at_data": {
+      "chapter": "OneSidedBound",
+      "decl": "New.Data.primeRemainder_le",
+      "source": "New/Reduction/OneSidedBound.lean:50",
+      "statementUses": ["admissible_data", "prime_remainder"],
+      "proofUses": ["total_remainder", "total_remainder_eq", "main_inequality"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "eventually_exists_data_scales": {
+      "chapter": "OneSidedBound",
+      "decl": "New.eventually_exists_data_scales",
+      "source": "New/Reduction/OneSidedBound.lean:91",
+      "statementUses": ["admissible_data"],
+      "proofUses": ["eventually_exists_data"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "prime_remainder_cutoff": {
+      "chapter": "OneSidedBound",
+      "decl": "New.eventually_abs_primeRemainder_exp_le",
+      "source": "New/Reduction/OneSidedBound.lean:112",
+      "statementUses": ["prime_remainder"],
+      "proofUses": ["prime_remainder_decay"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "integer_bound": {
+      "chapter": "OneSidedBound",
+      "decl": "New.eventually_primeRemainder_natCast_le",
+      "source": "New/Reduction/OneSidedBound.lean:141",
+      "statementUses": ["prime_remainder"],
+      "proofUses": ["admissible_data", "remainder_at_data", "eventually_exists_data_scales", "prime_remainder_cutoff"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "one_sided_bound": {
+      "chapter": "OneSidedBound",
+      "decl": "New.eventually_primeRemainder_le_mul_rpow",
+      "source": "New/Reduction/OneSidedBound.lean:209",
+      "statementUses": ["prime_remainder"],
+      "proofUses": ["integer_bound", "prime_remainder_variation"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "one_sided_criterion": {
+      "chapter": "OneSidedBound",
+      "decl": "New.LFunction_ne_zero_of_primeRemainder_le",
+      "source": "New/Reduction/Zeros/Criterion.lean:88",
+      "statementUses": ["prime_remainder"],
+      "proofUses": ["zero_orders_eq", "quadratic_twist_choice"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "half_plane_statement": {
+      "chapter": "OneSidedBound",
+      "decl": "DirichletLNonvanishingRightOfHalf",
+      "source": "Statements.lean:10",
+      "statementUses": [],
+      "proofUses": [],
+      "nativeRoles": ["statement"],
+      "adopted": false,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "grh_half_plane": {
+      "chapter": "OneSidedBound",
+      "decl": "New.grh",
+      "source": "New/Reduction/OneSidedBound.lean:245",
+      "statementUses": ["half_plane_statement"],
+      "proofUses": ["prime_remainder", "one_sided_bound", "one_sided_criterion"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "dirichlet_reflection": {
+      "chapter": "CriticalLine",
+      "decl": "New.zeros_on_line",
+      "source": "New/Main.lean:35",
+      "statementUses": ["half_plane_statement"],
+      "proofUses": [],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "zeta_reflection": {
+      "chapter": "CriticalLine",
+      "decl": "New.zeta_zeros_on_line",
+      "source": "New/Main.lean:44",
+      "statementUses": ["half_plane_statement"],
+      "proofUses": ["dirichlet_reflection"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "public_half_plane": {
+      "chapter": "CriticalLine",
+      "decl": "LFunction_ne_zero_of_half_lt_re",
+      "source": "Main.lean:17",
+      "statementUses": ["half_plane_statement"],
+      "proofUses": ["grh_half_plane"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "public_dirichlet_zeros": {
+      "chapter": "CriticalLine",
+      "decl": "LFunction_eq_zero_re",
+      "source": "Main.lean:21",
+      "statementUses": [],
+      "proofUses": ["grh_half_plane", "dirichlet_reflection"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "public_primitive_zeros": {
+      "chapter": "CriticalLine",
+      "decl": "LFunction_eq_zero_re_of_isPrimitive",
+      "source": "Main.lean:25",
+      "statementUses": [],
+      "proofUses": ["public_dirichlet_zeros"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "public_rh": {
+      "chapter": "CriticalLine",
+      "decl": "riemannHypothesis",
+      "source": "Main.lean:9",
+      "statementUses": [],
+      "proofUses": ["grh_half_plane", "zeta_reflection"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    "public_zeta_zeros": {
+      "chapter": "CriticalLine",
+      "decl": "riemannZeta_eq_zero_re",
+      "source": "Main.lean:12",
+      "statementUses": [],
+      "proofUses": ["public_rh"],
+      "nativeRoles": ["statement", "proof"],
+      "adopted": true,
+      "axioms": ["Classical.choice", "Quot.sound", "propext"]
+    }
+  },
+  "paths": [
+    {
+      "from": "exchange_square",
+      "axis": "proof",
+      "to": "exchange_identity",
+      "via": [
+        "New.Exchange.equivariant_and_exists_sum_eq_of_areMatched",
+        "New.Exchange.exists_sum_pairLift_comp_pairTransposedLift_eq_smul"
+      ]
+    },
+    {
+      "from": "chain_gram",
+      "axis": "proof",
+      "to": "exchange_square",
+      "via": [
+        "New.Data.exists_inner_chain_eq",
+        "New.Data.exists_inner_weightedChain_eq",
+        "New.Data.exists_isTriangle",
+        "New.Data.exists_triangleLift_triangleTransposedLift_comm",
+        "New.Data.exists_squareLaw_triangleTransposedLift"
+      ]
+    },
+    {
+      "from": "chain_determinant_factorization",
+      "axis": "proof",
+      "to": "chain_gram",
+      "via": [
+        "New.Data.exists_div_chainDeterminant_one_eq",
+        "New.Data.exists_chainDeterminant_eq_pow_mul_prod_liftDeterminant"
+      ]
+    },
+    {
+      "from": "chain_determinant_inverse_height",
+      "axis": "proof",
+      "to": "chain_determinant_factorization",
+      "via": [
+        "New.Data.exists_chainDeterminant_one_div_eq"
+      ]
+    },
+    {
+      "from": "auxiliary_forms_span",
+      "axis": "proof",
+      "to": "exchange_square",
+      "via": [
+        "New.Data.exists_span_short_lifts_eq_top",
+        "New.Data.exists_lowerChain_integral_and_weylNormSq_le",
+        "New.Data.exists_dualPairing_eq_mul_lastPathPeriod",
+        "New.Data.exists_integral_lowerChainUpTo_eq_lastPathPeriod",
+        "New.Data.exists_transfersPeriods_first_last",
+        "New.Data.exists_transfersPeriods_of_turn",
+        "New.Data.exists_transfersPeriods_off_diagonal",
+        "New.Data.exists_squareLaw_grid_hasAbsUpToNormPower"
+      ]
+    },
+    {
+      "from": "colength_of_det",
+      "axis": "proof",
+      "to": "colength_trans",
+      "via": [
+        "New.colengthDvd_iInf_comap_span"
+      ]
+    },
+    {
+      "from": "prime_remainder",
+      "axis": "statement",
+      "to": "lambda_k_residue_class",
+      "via": [
+        "New.lambdaKSum"
+      ]
+    },
+    {
+      "from": "prime_remainder_variation",
+      "axis": "proof",
+      "to": "count_error_integral",
+      "via": [
+        "New.abs_primeRemainder_sub_le_log"
+      ]
+    },
+    {
+      "from": "prime_remainder_log_variation",
+      "axis": "proof",
+      "to": "count_error_integral",
+      "via": [
+        "New.abs_primeRemainder_sub_le_log"
+      ]
+    },
+    {
+      "from": "one_sided_bound",
+      "axis": "proof",
+      "to": "prime_remainder_variation",
+      "via": [
+        "New.primeRemainder_sub_primeRemainder_floor_le"
+      ]
+    },
+    {
+      "from": "sum_a_places_prime_sum",
+      "axis": "proof",
+      "to": "b_place_count",
+      "via": [
+        "New.Data.sum_aPlaces_lambdaKResidueClass_mul_posPart"
+      ]
+    },
+    {
+      "from": "sum_a_places_prime_sum",
+      "axis": "proof",
+      "to": "prime_remainder_window",
+      "via": [
+        "New.sum_lambdaKResidueClass_mul_posPart"
+      ]
+    },
+    {
+      "from": "construct_admissible_choices",
+      "axis": "proof",
+      "to": "exists_sparse_places",
+      "via": [
+        "New.Parameters.exists_isSparse_of_ranks"
+      ]
+    },
+    {
+      "from": "one_lift_height",
+      "axis": "proof",
+      "to": "height_of_local_bounds",
+      "via": [
+        "New.Data.heightLe_inv_heckeValueProd_div",
+        "New.Data.heightLe_inv_ratio"
+      ]
+    },
+    {
+      "from": "composite_lift_local_divisibility",
+      "axis": "proof",
+      "to": "colength_of_det",
+      "via": [
+        "New.Data.exists_colengthDvd_upIntegralForms_pow",
+        "New.Data.colengthDvd_comap_upOperator_pow",
+        "New.Data.colengthDvd_integralFormsAt_diagPointN"
+      ]
+    },
+    {
+      "from": "short_span",
+      "axis": "proof",
+      "to": "seesaw_identity",
+      "via": [
+        "New.Data.exists_lowerChain_poincare_eq"
+      ]
+    },
+    {
+      "from": "short_span",
+      "axis": "proof",
+      "to": "allowed_loss_budget",
+      "via": [
+        "New.Data.log_invGainFactor_le"
+      ]
+    },
+    {
+      "from": "short_index",
+      "axis": "proof",
+      "to": "composite_lift_local_divisibility",
+      "via": [
+        "New.Data.indexLe_of_mem_image_normalizedPoincare"
+      ]
+    },
+    {
+      "from": "short_index",
+      "axis": "proof",
+      "to": "allowed_loss_budget",
+      "via": [
+        "New.Data.indexLe_of_mem_image_normalizedPoincare"
+      ]
+    },
+    {
+      "from": "short_index",
+      "axis": "proof",
+      "to": "index_le_of_colength",
+      "via": [
+        "New.Data.indexLe_of_mem_image_normalizedPoincare"
+      ]
+    },
+    {
+      "from": "short_index",
+      "axis": "proof",
+      "to": "good_projection_integral",
+      "via": [
+        "New.Data.indexLe_of_mem_image_normalizedPoincare",
+        "New.Data.normalizedPoincare_mem_integralVectors"
+      ]
+    },
+    {
+      "from": "short_index",
+      "axis": "proof",
+      "to": "seesaw_identity",
+      "via": [
+        "New.Data.indexLe_of_mem_image_normalizedPoincare",
+        "New.Data.normalizedPoincare_mem_integralVectors",
+        "New.Data.exists_lowerChain_poincare_eq"
+      ]
+    },
+    {
+      "from": "spanning_target_positive",
+      "axis": "proof",
+      "to": "good_poincare_near_isometry",
+      "via": [
+        "New.Data.finrank_targetForms_ne_zero"
+      ]
+    }
+  ]
+}

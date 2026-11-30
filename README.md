@@ -1,17 +1,24 @@
 # Generalized Riemann Hypothesis — Verso Blueprint
 
 Standalone [Verso Blueprint](https://github.com/leanprover/verso-blueprint) covering the
-top-level 29-node proof spine of the community-maintained Lean 4 formalization of the
-Generalized Riemann Hypothesis for Dirichlet $L$-functions.
+116 declarations in the community-maintained Lean 4 proof of the Generalized Riemann
+Hypothesis for Dirichlet $L$-functions. Its 13 chapters connect the lattice and analytic foundations
+to Theorem A on short forms, Theorem B on spanning, Theorem C on determinants, and the final
+nonvanishing argument.
 
 - **Official mirror**: <https://x80.org/rh-bp/>
 - **GitHub Pages mirror**: <https://ejgallego.github.io/rh-bp/> ([`ejgallego/rh-bp`](https://github.com/ejgallego/rh-bp))
 - **Upstream formalization**: [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis) (carried as the [`riemann-hypothesis`](riemann-hypothesis/) submodule)
 
-Statements are adopted directly from each Lean declaration's own docstring via
-`leanDocstring` (except `DirichletLNonvanishingRightOfHalf`, which carries a Verso
-statement), while proofs paraphrase the Lean proof structure and link every declaration
-to the pinned upstream commit.
+114 statements adopt their declaration’s own Lean docstring. The two declarations without a
+docstring, `DirichletLNonvanishingRightOfHalf` and `New.Data.targetDim_pos`, have explicit Verso
+statements. Proof blocks explain the formal argument. Each source link goes to the owning
+repository at its pinned revision, including TauCeti’s definition of height.
+
+The [spine catalog](scripts/wave1_spine.json) records statement and proof dependencies separately.
+For definitions, statement dependencies include the defining expression or structure fields.
+A proof dependency is additional to the statement. The catalog names each intervening Lean
+declaration when a displayed edge abbreviates several proof steps.
 
 ## Setup & Build
 
@@ -27,6 +34,10 @@ cd verso-riemann-hypothesis
 ./scripts/ro.sh lake exe vbp build
 ./scripts/ro.sh lake exe vbp check
 python3 scripts/audit_spine.py
+
+# Check the catalog against the compiled declarations and exercise the rendered-site audit
+./scripts/ro.sh lake env lean scripts/check_spine_terms.lean
+python3 scripts/audit_spine_negative.py
 ```
 
 `scripts/ro.sh` mounts `./riemann-hypothesis` read-only via `bwrap` so Lake never modifies

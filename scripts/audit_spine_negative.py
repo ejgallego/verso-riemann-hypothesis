@@ -1,41 +1,36 @@
 #!/usr/bin/env python3
 """Negative controls for scripts/audit_spine.py.
 
-Every case runs the audit against a disposable copy of `_out/site` (the live
-site is never modified), with mutated `vbp query` answers and/or mutated site
-files. A case passes only if the audit exits nonzero AND prints the specific
-expected failure, so an unrelated failure cannot satisfy it. The unmutated
-copy must pass. Run from grh-blueprint/ after a clean build.
+Each case mutates query answers, site files, or catalog rows on a disposable
+copy of the generated HTML. It passes when the audit exits nonzero and reports
+the expected failure. The original copy must pass. Run from the repository
+root after building the site.
 """
 
+import argparse
 import contextlib
 import copy
 import importlib.util
 import io
+import json
 import re
 import shutil
 import sys
 import tempfile
 from pathlib import Path
 
-LIVE = Path("_out/site")
+AUDIT = Path(__file__).with_name("audit_spine.py")
 UNPUBLISHED = "1a631494858d10e38468b0b238c9cc174f89f4ae"
 
 
 def load_audit():
-    spec = importlib.util.spec_from_file_location("audit_spine", "scripts/audit_spine.py")
+    spec = importlib.util.spec_from_file_location("audit_spine", AUDIT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-WORK = Path(tempfile.mkdtemp(prefix="audit-spine-negative-"))
-PRISTINE = WORK / "pristine"
-shutil.copytree(LIVE, PRISTINE)
-_reference = load_audit()
-_reference.SITE_ROOT = PRISTINE
 _answers = {}
-
 
 def answer(*args):
     """Real `vbp query` answers from the pristine copy, cached."""
@@ -44,19 +39,25 @@ def answer(*args):
     return copy.deepcopy(_answers[args])
 
 
-def run(name, expect=None, mutate=None, files=None):
+def run(name, expect=None, mutate=None, files=None, catalog_change=None):
     """Run the audit on a fresh copy; `expect` is a regex one FAIL line must match."""
     site = WORK / "case"
     shutil.rmtree(site, ignore_errors=True)
     shutil.copytree(PRISTINE, site)
     if files:
         files(site / "html-multi")
+    catalog = CATALOG
+    if catalog_change:
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        catalog_change(data)
+        catalog = WORK / "case_catalog.json"
+        catalog.write_text(json.dumps(data), encoding="utf-8")
     audit = load_audit()
     audit.query = lambda *args: (mutate or (lambda a, r: r))(args, answer(*args))
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         try:
-            audit.main(["--site", str(site)])
+            audit.main(["--site", str(site), "--catalog", str(catalog)])
             code = 0
         except SystemExit as exc:
             code = exc.code or 0
@@ -117,19 +118,11 @@ def alter_chapter_body(html_dir):
 
 
 def alter_cached_body(html_dir):
-    path = html_dir / "-verso-data/blueprint-html-cache.json"
-    text = path.read_text(encoding="utf-8")
-    key = text.index('"key": "public_half_plane--statement"') if '"key": "public_half_plane--statement"' in text \
-        else text.index('"key":"public_half_plane--statement"')
-    entry = text.rindex('{"html"', 0, key)
-    at = text.index("s = 1", entry)
-    assert at < key
-    path.write_text(text[:at] + "s = 0" + text[at + 5:], encoding="utf-8")
+    edit_cached_statement(html_dir, "public_half_plane", lambda body: body.replace("s = 1", "s = 0", 1))
 
 
 def erase_cached_panel(html_dir):
     path = html_dir / "-verso-data/blueprint-html-cache.json"
-    import json
     data = json.loads(path.read_text(encoding="utf-8"))
     for entry in data["entries"]:
         if entry["key"] == "Informal.LeanCodePreview.LFunction_ne_zero_of_half_lt_re":
@@ -143,7 +136,6 @@ def swap_same_file_document(result):
 
 
 def drop_cached_list_item(html_dir):
-    import json
     path = html_dir / "-verso-data/blueprint-html-cache.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     for entry in data["entries"]:
@@ -153,7 +145,6 @@ def drop_cached_list_item(html_dir):
 
 
 def edit_cached_statement(html_dir, label, change):
-    import json
     path = html_dir / "-verso-data/blueprint-html-cache.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     for entry in data["entries"]:
@@ -171,12 +162,9 @@ def list_items_to_paragraphs(html):
 
 
 def move_item_boundary(html):
-    """Move `γ(ξ) ≠ 0,` from the start of item 2 to the end of item 1; same count, same words."""
-    lead = "<code>γ(ξ) ≠ 0</code>, and "
-    first_end = html.index(";</p>")
-    assert lead in html[first_end:]
-    html = html[:first_end] + "; <code>γ(ξ) ≠ 0</code>," + html[first_end + 1:]
-    return html.replace(lead, "and ", 1)
+    """Move the opening code span of item 2 to item 1, keeping count and text."""
+    return re.sub(r";</p></li><li><p>(<code>[^<]+</code>,) ",
+                  r"; \1</p></li><li><p>", html, count=1)
 
 
 def flatten_chapter_list(html_dir):
@@ -191,8 +179,52 @@ def unpublished_links(html_dir):
     edit(html_dir / "Zeros-on-the-critical-line/index.html", _reference.PUBLISHED_REV, UNPUBLISHED)
 
 
+def erase_graph_edge(html_dir):
+    path = html_dir / "-verso-data/blueprint-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["graphs"][0]["edges"].pop()
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def wrong_tau_source(html_dir):
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    chapter = catalog["chapters"][catalog["nodes"]["height_le"]["chapter"]]
+    path = html_dir / chapter / "index.html"
+    edit(path, f"https://github.com/{_reference.TAUCETI_REPO}/blob/{_reference.TAUCETI_REV}/",
+         f"https://github.com/{_reference.REPO}/blob/{_reference.PUBLISHED_REV}/")
+
+
+def erase_proof_anchor(html_dir):
+    edit(html_dir / "Integral-forms-are-long/index.html",
+         'id="--informal-preview-long_forms--proof"',
+         'id="--informal-preview-long_forms--proof-missing"')
+
+
+def attach_detached_fixture(catalog):
+    row = copy.deepcopy(catalog["nodes"]["half_plane_statement"])
+    row["decl"] = "New.auditDetachedFixture"
+    catalog["nodes"]["detached_fixture"] = row
+
+
+CATALOG_CASES = [
+    ("catalog dangling dependency", r"catalog one_sided_criterion: dangling dependencies",
+     lambda c: c["nodes"]["one_sided_criterion"]["proofUses"].append("no_such_label")),
+    ("catalog statement/proof overlap", r"catalog main_inequality: statement/proof dependency overlap",
+     lambda c: c["nodes"]["main_inequality"]["proofUses"].append("admissible_data")),
+    ("catalog dependency cycle", r"catalog: dependency cycle",
+     lambda c: c["nodes"]["one_sided_criterion"]["proofUses"].append("grh_half_plane")),
+    ("catalog expects a shorter axiom list", r"public_rh/proof: assumptions .*expected exactly",
+     lambda c: c["nodes"]["public_rh"]["axioms"].pop()),
+    ("catalog node detached from the conclusions", r"catalog: nodes detached .*detached_fixture",
+     attach_detached_fixture),
+    ("catalog path without an intermediate", r"catalog path .*must be a nonempty array",
+     lambda c: c.setdefault("paths", []).append({"from": "public_rh", "axis": "proof",
+                                                "to": "grh_half_plane", "via": []})),
+]
+
+
 CASES = [
-    ("empty uses response for a leaf", r"one_sided_criterion: uses answered for None",
+    ("empty uses response", r"one_sided_criterion: uses answered for None",
      on("one_sided_criterion", "uses", lambda r: r.clear()), None),
     ("empty combined uses for public_rh", r"public_rh: combined uses \[\]",
      on("public_rh", "uses", lambda r: r.__setitem__("uses", [])), None),
@@ -238,7 +270,7 @@ CASES = [
     ("chapter <li> items flattened to <p>, every word kept",
      r"covolume_add_index_nonneg: Twisted-lattices/index.html statement list items differ "
      r"from the source bullets \(0 vs 4\)", None, flatten_chapter_list),
-    ("same-count item-boundary move of `γ(ξ) ≠ 0,` from item 2 to item 1",
+    ("same-count move of item 2 opening phrase to item 1",
      r"covolume_add_index_nonneg: cache statement list items differ from the source bullets \(4 vs 4\)",
      None, lambda d: edit_cached_statement(d, "covolume_add_index_nonneg", move_item_boundary)),
     ("Markdown document project changed", r"public_half_plane: adopted Markdown document key",
@@ -252,23 +284,45 @@ CASES = [
     ("cached native panel erased",
      r"public_half_plane: 0 cached panels for LFunction_ne_zero_of_half_lt_re",
      None, erase_cached_panel),
-    ("source links to the unpublished revision", r"expected lsernau/grh-lean@72fead1",
+    ("source links to the unpublished revision", r"expected leanprover-community/riemann-hypothesis@",
      None, unpublished_links),
     ("stale nested page", r"unexpected \(stale\?\) page The-main-inequality/Old/index\.html", None,
      lambda d: ((d / "The-main-inequality/Old").mkdir(), (d / "The-main-inequality/Old/index.html")
                 .write_text("x"))),
     ("missing homepage", r"missing page index\.html", None, lambda d: (d / "index.html").unlink()),
+    ("published graph edge removed", r"dependency graph edges: .*missing", None, erase_graph_edge),
+    ("rendered proof anchor removed", r"long_forms: proof preview is missing the expected anchor",
+     None, erase_proof_anchor),
 ]
 
 
 def main():
-    try:
+    global WORK, PRISTINE, CATALOG, _reference
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--site", type=Path, default=Path("_out/site"))
+    parser.add_argument("--catalog", type=Path, default=AUDIT.with_name("wave1_spine.json"))
+    args = parser.parse_args()
+    CATALOG = args.catalog
+    html_dir = args.site / "html-multi"
+    if not (html_dir / "-verso-data/blueprint-manifest.json").is_file():
+        parser.error(f"{args.site} does not contain a generated html-multi site")
+    with tempfile.TemporaryDirectory(prefix="audit-spine-negative-") as temp_dir:
+        WORK = Path(temp_dir)
+        PRISTINE = WORK / "pristine"
+        shutil.copytree(html_dir, PRISTINE / "html-multi")
+        _reference = load_audit()
+        _reference.SITE_ROOT = PRISTINE
+        cases = CASES.copy()
+        height = json.loads(CATALOG.read_text(encoding="utf-8"))["nodes"].get("height_le", {})
+        if height.get("package") == "TauCeti":
+            cases.append(("TauCeti source link changed to GRH",
+                          r"height_le: .*expected TauCetiProject/TauCeti@", None, wrong_tau_source))
         results = [run("baseline")]
-        results += [run(name, expect, mutate, files) for name, expect, mutate, files in CASES]
-    finally:
-        shutil.rmtree(WORK, ignore_errors=True)
+        results += [run(name, expect, mutate, files) for name, expect, mutate, files in cases]
+        results += [run(name, expect, catalog_change=change) for name, expect, change in CATALOG_CASES]
     caught = sum(results[1:])
-    print(f"baseline {'passes' if results[0] else 'FAILS'}; {caught}/{len(CASES)} mutations caught")
+    controls = len(cases) + len(CATALOG_CASES)
+    print(f"baseline {'passes' if results[0] else 'FAILS'}; {caught}/{controls} mutations caught")
     sys.exit(0 if all(results) else 1)
 
 

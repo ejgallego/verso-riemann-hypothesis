@@ -21,10 +21,11 @@ open Informal
 
 #doc (Manual) "The one-sided bound and nonvanishing" =>
 
-For admissible data at an integer $`x`, the main inequality and the prime number theorem at a much
-larger cut-off $`x_1` give the bound $`R_{q_0}(x) \le x^{-1/2 + \varepsilon}` for large $`x`; the
-one-sided criterion turns it into the nonvanishing of all Dirichlet $`L`-functions in
-$`\operatorname{Re} s > 1/2`, with the principal character excepted at its pole $`s = 1`.
+For admissible data at an integer $`x`, the main inequality and the prime number theorem at
+the larger cut-off $`x_1` give an eventual upper bound at integers. Passing to real arguments
+gives $`R_{q_0}(y)\le(128\,\varphi(q_0)+32)y^{-1/2+\varepsilon}` for every $`\varepsilon>0` and all
+sufficiently large $`y`. The one-sided criterion gives nonvanishing of Dirichlet $`L`-functions in
+$`\operatorname{Re}s>1/2`, with the principal character excepted at its pole $`s=1`.
 
 Throughout, the remainder is
 $$`R_q(x) = \sum_{1 \le n \le x} \lambda(n)\left(\frac{1}{n} - \frac{1}{x}\right) - \frac{\log x}{\varphi(q)} - c_q,`
@@ -34,53 +35,72 @@ $`R_q(x) \to 0` (in the source, $`c_q = \operatorname{Re} G_q(1)` for an explici
 logarithmic derivatives). The remainder $`R_q`, the weights $`\lambda` and the constant $`c_q` also
 depend on the fixed prime $`d`.
 
-The criterion concerns only the remainders, for all primes $`d` of a class, and not the real zeros
-of the $`L(s, \psi)`: an eventual bound $`R_q(x) \le x^{\beta - 1}` for all $`d` of a suitable class
-excludes zeros $`s \ne 1` of the $`L(s, \psi)`, $`\psi` modulo $`q`, in $`\operatorname{Re} s > \beta`.
+The criterion requires the eventual remainder bound at every prime $`d` in a class
+$`d\equiv d_0\pmod{q_0}`. Here $`8\mid q_0`, $`d_0\equiv 7\pmod 8` and $`\gcd(d_0,q_0)=1`. At each such
+prime the bound may have its own constant and threshold.
 
-:::lemma_ "remainder_at_data" (lean := "New.Data.primeRemainder_le") (leanDocstring := "New.Data.primeRemainder_le") (uses := "admissible_data")
+:::lemma_ "remainder_at_data" (lean := "New.Data.primeRemainder_le") (leanDocstring := "New.Data.primeRemainder_le") (uses := "admissible_data, prime_remainder")
 :::
 
-:::proof "remainder_at_data" (uses := "main_inequality")
-Write $`R_{q_0}(x)` through the total remainder, divide the main inequality by $`m a \#\Phi_b`, and
-use $`f = \varphi(q_0) \#\Phi_a` and $`\#\Phi_a \le \#\Phi_b \log b`, where $`\Phi_a` and $`\Phi_b`
-are the $`a`-places and the $`b`-places.
+:::proof "remainder_at_data" (uses := "total_remainder, total_remainder_eq, main_inequality")
+Solve the total-remainder identity for $`R_{q_0}(x)`. The two corrections are
+$`R_{q_0}(x_1)` and $`-\#\Phi_a\,R_1(x_1)/\#\Phi_b`. Divide the main inequality by
+$`m a\#\Phi_b` to bound the remaining term. Use $`f=\varphi(q_0)\#\Phi_a` and
+$`\#\Phi_a/\#\Phi_b\le\log b` for the coefficients and take absolute values of the two
+remainders at $`x_1`.
 :::
 
-:::lemma_ "integer_bound" (lean := "New.eventually_primeRemainder_natCast_le") (leanDocstring := "New.eventually_primeRemainder_natCast_le")
+:::lemma_ "eventually_exists_data_scales" (lean := "New.eventually_exists_data_scales") (leanDocstring := "New.eventually_exists_data_scales") (uses := "admissible_data")
 :::
 
-:::proof "integer_bound" (uses := "admissible_data, remainder_at_data")
-Choose admissible data at $`x`. Insert the scales of the data and the bounds at $`x_1` into the
-bound at the data; each of the three terms is at most a multiple of $`x^{-1/2 + 6\varepsilon}`.
+:::proof "eventually_exists_data_scales" (uses := "eventually_exists_data")
+Use the lower bound on $`m` and the equality of the real scale with the natural cut-off.
+For large $`x` the additive constants in $`\log b\le x^\varepsilon+1` and
+$`\log x_1\ge x^{\varepsilon/6}-1` are absorbed by the relaxed bounds.
 :::
 
-:::theorem "one_sided_bound" (lean := "New.eventually_primeRemainder_le_mul_rpow") (leanDocstring := "New.eventually_primeRemainder_le_mul_rpow")
+:::lemma_ "prime_remainder_cutoff" (lean := "New.eventually_abs_primeRemainder_exp_le") (leanDocstring := "New.eventually_abs_primeRemainder_exp_le") (uses := "prime_remainder")
 :::
 
-:::proof "one_sided_bound" (uses := "integer_bound")
+:::proof "prime_remainder_cutoff" (uses := "prime_remainder_decay")
+Apply the decay theorem with an integer $`B\ge24/\varepsilon` at the two moduli $`q_0` and $`1`.
+For large $`x` the condition $`\ell\ge x^{\varepsilon/12}` puts both estimates in force and
+gives $`\ell^{-B}\le x^{-2}`.
+:::
+
+:::lemma_ "integer_bound" (lean := "New.eventually_primeRemainder_natCast_le") (leanDocstring := "New.eventually_primeRemainder_natCast_le") (uses := "prime_remainder")
+:::
+
+:::proof "integer_bound" (uses := "admissible_data, remainder_at_data, eventually_exists_data_scales, prime_remainder_cutoff")
+At a large integer $`x` choose data with $`\log b\le 2x^\varepsilon` and $`m\ge\sqrt x`. The first term
+in the remainder bound is at most $`64\,\varphi(q_0)x^{-1/2+6\varepsilon}`.
+The two remainders at $`x_1` have absolute values at most $`x^{-2}`. Their contributions
+are at most $`x^{-2}+2x^{\varepsilon-2}`, which is bounded by $`3x^{-1/2+6\varepsilon}` for $`x\ge1`.
+:::
+
+:::theorem "one_sided_bound" (lean := "New.eventually_primeRemainder_le_mul_rpow") (leanDocstring := "New.eventually_primeRemainder_le_mul_rpow") (uses := "prime_remainder")
+:::
+
+:::proof "one_sided_bound" (uses := "integer_bound, prime_remainder_variation")
 It suffices to prove the bound with $`6\delta` in place of $`\varepsilon`, for some
-$`0 < \delta < 1/100` with $`6\delta \le \varepsilon`. For real $`y \ge 2` the floor costs little:
+$`0 < \delta < 1/100` with $`6\delta \le \varepsilon`. For real $`y \ge 2`, the remainder variation bound gives
 $`R(y) \le R(\lfloor y \rfloor) + 26/y`. With $`C = 64\,\varphi(q_0) + 3` and
-$`t = -1/2 + 6\delta`, the bound at integers then gives
-$`R(y) \le (2C + 26)\,y^t = (128\,\varphi(q_0) + 32)\,y^{-1/2 + 6\delta}`.
+$`t = -1/2 + 6\delta`, use $`\lfloor y\rfloor^t\le 2y^t` and $`y^{-1}\le y^t` to obtain
+$`R(y)\le(2C+26)y^t=(128\,\varphi(q_0)+32)y^{-1/2+6\delta}`. The slack $`6\delta\le\varepsilon` gives
+the stated exponent for large real $`y`.
 :::
 
-:::theorem "one_sided_criterion" (lean := "New.LFunction_ne_zero_of_primeRemainder_le") (leanDocstring := "New.LFunction_ne_zero_of_primeRemainder_le")
+:::theorem "one_sided_criterion" (lean := "New.LFunction_ne_zero_of_primeRemainder_le") (leanDocstring := "New.LFunction_ne_zero_of_primeRemainder_le") (uses := "prime_remainder")
 :::
 
-:::proof "one_sided_criterion"
-Choose $`d` with no twisted zero in $`\beta \le \operatorname{Re} s`,
-$`|\operatorname{Im} s| \le |\operatorname{Im} \rho|`. For each character $`\chi` modulo $`q_0`
-let $`E_\chi = L(\cdot, \chi)` if $`\chi` is nonprincipal, and the entire continuation of
-$`(s - 1) L(s, \chi)` if $`\chi` is principal, and set
-$`n(s) = \sum_\chi \operatorname{ord}_s E_\chi`. In the selected region, for
-$`\operatorname{Re} s > \beta` and $`s \ne 1`, the transform of $`v \mapsto R_{q_0}(e^v)` has
-residue $`r(s) = n(s) / (\varphi(q_0)\, s (1 - s))`; at $`s = 1` it is regular, with residue $`0`.
-For real $`x > \beta` we have $`\operatorname{Re} r(x) \ge 0`, using that there are no zeros at
-$`x \ge 1`. With the assumed bound on the remainder, Landau's lemma gives $`r(\rho) = 0`. Since
-$`\rho \ne 1` and $`\operatorname{Re} \rho > \beta > 1/2`, this means $`n(\rho) = 0`; the
-orders are nonnegative, so $`E_\psi(\rho) \ne 0` and hence $`L(\rho, \psi) \ne 0`.
+:::proof "one_sided_criterion" (uses := "zero_orders_eq, quadratic_twist_choice")
+Choose a prime $`d` whose quadratic twists have no zeros in
+$`\beta\le\operatorname{Re}s` and $`|\operatorname{Im}s|\le|\operatorname{Im}\rho|`.
+The twisted total order is zero on $`(\beta,1)`, so the real comparison required by the
+equality-of-orders theorem holds. The one-sided bound at this prime gives equality
+of the twisted and untwisted totals at $`\rho`. The twisted total is zero there as well.
+All orders are nonnegative, so the entire factor of $`\psi` is nonzero at $`\rho`.
+Since $`\rho\ne1`, the original $`L`-function is nonzero there.
 :::
 
 :::definition "half_plane_statement" (lean := "DirichletLNonvanishingRightOfHalf")
@@ -92,10 +112,11 @@ $`s \ne 1` then $`L(s, \chi) \ne 0`.
 :::theorem "grh_half_plane" (lean := "New.grh") (leanDocstring := "New.grh") (uses := "half_plane_statement")
 :::
 
-:::proof "grh_half_plane" (uses := "one_sided_bound, one_sided_criterion")
-Apply the one-sided criterion to the character modulo $`q_0 = 18480 q` induced by $`\chi`, with
-$`d_0 = q_0/2 - 1 = 9240 q - 1` and an exponent $`\beta` between $`1/2` and
-$`\operatorname{Re} \rho`. The number $`d_0` is odd and $`q_0 = 2(d_0 + 1)`, and the one-sided bound
-is the hypothesis of the criterion. Inducing multiplies $`L(s, \chi)` by finitely many factors
-$`1 - \chi(p) p^{-s}`. The case $`\rho = 1` is Dirichlet's theorem.
+:::proof "grh_half_plane" (uses := "prime_remainder, one_sided_bound, one_sided_criterion")
+For $`\rho\ne1`, apply the criterion to the character modulo $`q_0=18480q` induced by $`\chi`.
+Take $`d_0=q_0/2-1`, which is $`7` modulo $`8` and prime to $`q_0=2(d_0+1)`, and choose
+$`1/2<\beta<\operatorname{Re}\rho`. The one-sided bound with $`\varepsilon=\beta-1/2` gives the
+criterion hypothesis at every prime of this class. The induced $`L`-function is the original
+one times finitely many Euler factors $`1-\chi(p)p^{-s}`, so nonvanishing descends to
+$`L(\rho,\chi)`. At $`\rho=1` the character is nonprincipal and Dirichlet’s theorem applies.
 :::
