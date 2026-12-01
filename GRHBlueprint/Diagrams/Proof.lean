@@ -14,12 +14,13 @@ def criticalStrip : Scene where
   height := 626
   title := "Functional-equation reflection in the critical strip"
   desc :=
-    "The open strip lies between the dashed vertical boundaries at real parts zero and one. " ++
-    "The blue shading marks the right half-plane beyond real part one half. A hypothetical zero " ++
-    "s for chi above the real axis is joined to one minus s for inverse chi below the axis. " ++
-    "The principal-character pole is at one on the real axis. The negative even trivial zeros " ++
-    "of zeta are plotted on a separate real-axis inset, at minus six, minus four and minus two, " ++
-    "with an ordinary tick at zero and the pattern continuing left."
+    "The open strip lies between dashed vertical lines at real parts zero and one. The dashed " ++
+    "critical line is at real part one half. A hypothetical zero s for chi lies in the left half " ++
+    "of the strip above the real axis. Its functional-equation partner one minus s for inverse " ++
+    "chi lies below the axis in the blue-shaded half-plane to the right of one half. The " ++
+    "principal-character pole is at one on the real axis. On a separate scale, the inset marks " ++
+    "the trivial zeros of zeta at minus six, minus four, and minus two, with a tick at zero " ++
+    "and the pattern continuing left."
   caption :=
     "If a zero for χ were off the critical line in the open strip, its functional-equation " ++
     "partner for χ⁻¹ would have the opposite imaginary part. One of the pair would lie in the " ++
@@ -74,41 +75,59 @@ def criticalStrip : Scene where
 /-- Compare the two bounds vertically to keep the arithmetic legible on a narrow page. -/
 def cancellation : Scene where
   id := "cancellation"
-  height := 712
+  height := 894
   title := "Cancellation of the main amount"
   desc :=
-    "Theorem C gives a normalized lower bound M minus 3S. The same family's logarithmic squared " ++
-    "covolume plus twice its logarithmic index, divided by target dimension, is at most M minus " ++
-    "n over target dimension times mR plus S plus 2I. Cancelling M bounds the signed remainder " ++
-    "contribution by 4S plus 2I. The three rows give the allowances for A(a), A(b) together with " ++
-    "B, and C."
+    "Theorems A and B select n independent forms in a complex target space of dimension d " ++
+    "subscript T. The chosen upper bound V is n times the quantity M minus mR plus S. It bounds " ++
+    "the logarithm of the squared covolume of the untwisted lifts after each field automorphism " ++
+    "is applied to their coordinates. The chosen upper bound delta is d subscript T times I. It " ++
+    "bounds the family's logarithmic index. Divide V plus twice delta by the target dimension. " ++
+    "Theorem C bounds this expression below by M minus E subscript C. Theorems A and B bound it " ++
+    "above by M minus the product of mR and n divided by the target dimension, plus E subscript " ++
+    "AB. M is the main amount, R is the signed total remainder, and m is the number of lifts. " ++
+    "E subscript C equals 3S, and E subscript AB equals S plus 2I. Canceling M bounds the product " ++
+    "of mR and the dimension ratio by the sum of the two error allowances. They are nonnegative, " ++
+    "and n is at least half the target dimension, so mR is at most twice that sum, which is at " ++
+    "most f times a times the fifth power of log b. S is f times a times the fourth power of " ++
+    "log b. 2I is 20 times " ++
+    "the logarithm of one plus twice b squared, times f times a times the third power of log b."
   caption :=
-    "Here T is the complex target space, M is the main amount and R is the signed total remainder. " ++
-    "The two bounds use the same n independent forms. Since n ≤ dim T and M + S ≥ 0, the " ++
-    "upper bound enlarges (n / dim T)(M + S) to M + S and keeps the factor on −mR."
+    "Here m counts the lifts, M is the main amount, and R is the signed total remainder. For the " ++
+    "same n independent target forms, choose V = n(M − mR + S) to bound the logarithm of the " ++
+    "squared covolume of the untwisted lifts under every field automorphism. Choose δ as I " ++
+    "times the target dimension to bound the family’s logarithmic index. Since n is at most " ++
+    "the target dimension and M + S is nonnegative, the upper bound drops the ratio of n to " ++
+    "that dimension from M + S and keeps it on the signed term −mR."
   body := #[
     text 24 31 "Cancel the common main amount" 32 ink 700,
-    rect 24 63 592 100 tealTint,
-    text 44 89 "Lower bound · Theorem C" 24 teal 700,
-    coloredText 320 135 32 [("M", teal), (" − 3S", ink)],
-    text 320 182 "≤" 29 muted 700 "middle",
-    rect 24 202 592 62 blueTint,
-    text 320 233 "(V + 2δ) / dim T" 33 blue 700 "middle",
-    text 320 284 "≤" 29 muted 700 "middle",
-    rect 24 304 592 101 tealTint,
-    text 44 330 "Upper bound · Theorems A and B" 24 teal 700,
-    coloredText 320 378 31 [("M", teal), (" − (n / dim T)mR", amber), (" + S + 2I", ink)],
-    rect 24 427 592 100 amberTint,
-    text 44 452 "After cancelling M" 24 amber 700,
-    text 320 500 "(n / dim T)mR ≤ 4S + 2I" 32 amber 700 "middle",
-    rect 24 547 592 149 blueTint,
-    text 44 573 "A(a)" 24 blue 700,
-    text 183 573 "S = f a (log b)⁴" 25 ink,
-    line 44 596 596 596 white 2,
-    text 44 620 "A(b) + B" 24 blue 700,
-    text 183 620 "2I = 20 log(1 + 2b²) f a (log b)³" 25 ink,
-    line 44 644 596 644 white 2,
-    text 44 669 "C" 24 blue 700,
-    text 183 669 "3S = 3 f a (log b)⁴" 25 ink]
+    rect 24 62 592 132 tealTint,
+    text 44 82 "Lower bound · Theorem C" 24 teal 700,
+    formula 320 122 34 [accent "M" teal, " − E", subscript "C"],
+    formula 320 170 28 ["E", subscript "C", " = 3S"],
+    text 320 215 "≤" 29 muted 700 "middle",
+    rect 24 236 592 63 blueTint,
+    formula 320 267 33 ["(V + 2δ) / d", subscript "T"] blue,
+    text 320 322 "≤" 29 muted 700 "middle",
+    rect 24 344 592 132 tealTint,
+    text 44 369 "Upper bound · Theorems A and B" 24 teal 700,
+    formula 320 410 33 [accent "M" teal, accent " − (n / d" amber,
+      { subscript "T" with color := some amber }, accent ")mR" amber, " + E", subscript "AB"],
+    formula 320 453 28 ["E", subscript "AB", " = S + 2I"],
+    rect 24 498 592 205 amberTint,
+    text 44 524 "After canceling M" 24 amber 700,
+    formula 320 567 32 ["(n / d", subscript "T", ")mR ≤ E", subscript "C", " + E", subscript "AB"] amber,
+    line 44 599 596 599 white 2,
+    formula 320 627 29 ["n ≥ d", subscript "T", " / 2   ⇒"] amber,
+    formula 320 670 31 ["mR ≤ 2(E", subscript "C", " + E", subscript "AB", ") ≤ f a (log b)⁵"] amber,
+    rect 24 722 592 153 blueTint,
+    text 44 749 "A(a)" 24 blue 700,
+    text 183 749 "S = f a (log b)⁴" 25 ink,
+    line 44 773 596 773 white 2,
+    text 44 798 "A(b) + B" 24 blue 700,
+    text 183 798 "2I = 20 log(1 + 2b²) f a (log b)³" 25 ink,
+    line 44 823 596 823 white 2,
+    text 44 847 "C" 24 blue 700,
+    text 183 847 "3S = 3 f a (log b)⁴" 25 ink]
 
 end GRHBlueprint.Diagrams

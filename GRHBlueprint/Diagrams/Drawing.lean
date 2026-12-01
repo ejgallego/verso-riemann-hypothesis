@@ -5,8 +5,6 @@ namespace GRHBlueprint.Diagrams.Drawing
 
 open Illuminate
 
-abbrev Picture := Diagram SVG
-
 def ink : Color := .rgb 24 38 59
 def muted : Color := .rgb 70 88 115
 def outline : Color := .rgb 115 134 160
@@ -17,6 +15,46 @@ def blueTint : Color := .rgb 237 243 252
 def amber : Color := .rgb 143 74 22
 def amberTint : Color := .rgb 255 241 223
 def white : Color := .white
+
+/-- A span in a centered math label. Formula text inherits its color unless a span overrides it. -/
+structure FormulaSpan where
+  label : String
+  color : Option Color := none
+  subscript : Bool := false
+
+instance : Coe String FormulaSpan := ⟨fun label => { label }⟩
+
+def accent (label : String) (color : Color) : FormulaSpan := { label, color := some color }
+
+def subscript (label : String) : FormulaSpan := { label, subscript := true }
+
+/-- The project uses Illuminate's geometric primitives and adds SVG math spans to its backend. -/
+inductive FigureSvg where
+  | formula (size : Nat) (color : Color) (spans : List FormulaSpan)
+
+abbrev Picture := Diagram FigureSvg
+
+instance : Backend FigureSvg where
+  envelope _ inner := inner
+  trace _ inner := inner
+  strokeTrace _ inner := inner
+  compile mark inner := #[DrawCmd.pushForeign mark] ++ inner
+
+private def cssColor (color : Color) : String := s!"rgb({color.r},{color.g},{color.b})"
+
+private def formulaSpanSvg (span : FormulaSpan) : String :=
+  let fill := span.color.map (fun color => s!" fill=\"{cssColor color}\"") |>.getD ""
+  let shift := if span.subscript then " baseline-shift=\"-0.24em\" font-size=\"0.78em\"" else ""
+  s!"<tspan{fill}{shift}>{escapeXml span.label}</tspan>"
+
+instance : BackendRender FigureSvg where
+  renderOpen
+    | .formula size color spans =>
+      "<text text-anchor=\"middle\" dominant-baseline=\"central\" transform=\"scale(1,-1)\" " ++
+      "xml:space=\"preserve\" font-family=\"system-ui, sans-serif\" font-weight=\"bold\" " ++
+      s!"font-size=\"{size}\" fill=\"{cssColor color}\">" ++
+      "".intercalate (spans.map formulaSpanSvg) ++ "</text>"
+  renderClose _ := ""
 
 /-- A fixed-size drawing with a text alternative and a visible caption. Coordinates start at the
 upper left of the canvas. -/
@@ -48,11 +86,9 @@ def text (x y : Float) (s : String) (size : Nat := 26) (color : Color := ink)
     fontFamily := "system-ui, sans-serif", fontSize := size.toFloat, color,
     bold := weight ≥ 600, anchor := align })
 
-/-- Set a single centered line in bold, with a different color on selected spans. -/
-def coloredText (x y : Float) (size : Nat) (spans : List (String × Color)) : Picture :=
-  let styled := spans.map fun (s, color) =>
-    ({ fontFamily := "system-ui, sans-serif", fontSize := size.toFloat, color, bold := true }, s)
-  place x y (Diagram.styledLines [styled])
+/-- A centered math label with SVG subscripts that flow with the adjacent spans. -/
+def formula (x y : Float) (size : Nat) (spans : List FormulaSpan) (color : Color := ink) : Picture :=
+  place x y (.foreign (.formula size color spans) .empty)
 
 def line (x1 y1 x2 y2 : Float) (color : Color := outline) (width : Float := 2)
     (dash : StrokeDash := .solid) : Picture :=

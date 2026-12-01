@@ -3,6 +3,7 @@ import VersoManual
 import VersoBlueprint
 import VersoBlueprint.Commands.Graph
 import VersoBlueprint.Commands.Summary
+import GRHBlueprint.Diagrams
 import GRHBlueprint.Chapters.CriticalLine
 import GRHBlueprint.Chapters.OneSidedBound
 import GRHBlueprint.Chapters.MainInequality
@@ -23,7 +24,7 @@ open Informal
 
 #doc (Manual) "The Generalized Riemann Hypothesis" =>
 
-*Executive overview*
+*Overview*
 
 For a Dirichlet character $`\chi` of modulus $`N\ge1`, where can $`L(s,\chi)` vanish?
 The {bpref "public_half_plane"}[half-plane theorem] gives nonvanishing for
@@ -42,37 +43,43 @@ negative even integers.
 
 The analytic problem is to bound a {bpref "prime_remainder"}[weighted prime remainder]
 $`R_q(x)` from above. The notation suppresses the prime $`d` used in the weights.
-The proof encodes prime sums in automorphic forms. The upper estimates bound the sizes of
-lifted source images and the logarithmic index of those images. The target lattice gives a
-lower bound on logarithmic squared covolume plus twice the index for the same family.
+The proof encodes prime sums in automorphic forms. It compares two estimates for the same
+family of $`n` independent target forms in a space of complex dimension $`d_T>0`.
+For this family, $`V` bounds the logarithm of the squared covolume of the untwisted lifts
+and $`\delta` bounds the logarithmic index. The target lattice gives a lower bound on
+the sum $`V+2\delta` of these bounds, with the index counted twice.
+
+Write $`M` for the {bpref "main_amount"}[main amount], $`R` for the
+{bpref "total_remainder"}[signed total remainder], and $`m` for the number of lifts.
+Let $`S=f a(\log b)^4` and $`I=10\log(1+2b^2)\,f a(\log b)^3`, where $`f` counts the infinite
+places, $`b` is a place weight, and $`a=xb` is the long order. The lower and upper error
+allowances are $`E_C=3S` and $`E_{AB}=S+2I`.
+
+$$`M-E_C\ \le\ \frac{V+2\delta}{d_T}\ \le\ M-\frac{n}{d_T}\,mR+E_{AB}.`
+
+{grh_figure "cancellation"}
 
 * {bpref "short_span"}[Theorem A(a)] gives integral source generators with short lifted images.
-  {bpref "covolume_le_of_norm_sq_at_le"}[Hadamard’s inequality] turns these length bounds into
-  an upper bound $`V` on the logarithm of the squared covolume of independent images.
-  {bpref "short_index"}[Theorem A(b)] bounds their logarithmic index by $`\delta`, accounting for the loss
-  at the finite primes.
+  In the size estimate, rational normalization subtracts the finite-place gains, including one copy of the
+  $`a`-place excess $`R` for each lift in the chain. For each chosen image the untwisted
+  squared norm is at most $`e^{M-mR+S}` after applying any field automorphism to the lift
+  coordinates. The {bpref "covolume_le_of_norm_sq_at_le"}[bound from Hadamard’s inequality]
+  uses $`n` such bounds to give $`V=n(M-mR+S)`, so the normalized upper bound contains
+  $`-(n/d_T)mR`. The logarithmic index bound in {bpref "short_index"}[Theorem A(b)],
+  combined with the translate budget in Theorem B, gives $`\delta=d_T I`.
 * {bpref "enough_forms"}[Theorem B] finds a small set of translates whose images span almost
-  all of a target of positive dimension $`d_T`. They supply $`n` independent forms with
-  $`(1-4/b^2)d_T\le n\le d_T`. At the chosen scale this gives $`n\ge d_T/2`. This is where the
+  all of the target. They supply $`n` independent forms with $`(1-4/b^2)d_T\le n\le d_T`.
+  At the chosen scale this gives $`n\ge d_T/2`. This is where the
   {bpref "good_poincare_spread"}[second-moment estimate for the Poincaré map] enters.
 * {bpref "long_forms"}[Theorem C] bounds $`V+2\delta` from below for that same family.
   Completing it to a basis and comparing {bpref "chain_determinant"}[determinants of twisted lifts]
   gives the lower bound. The factor two comes from the two slots of the Gram matrix.
 
-Write $`M` for the {bpref "main_amount"}[main amount], $`R` for the
-{bpref "total_remainder"}[total remainder of the admissible data], and $`m` for the number of
-lifts. The comparison includes nonnegative error allowances $`E_C` on the lower side and
-$`E_{AB}` on the upper side.
-
-$$`M-E_C\ \le\ \frac{V+2\delta}{d_T}\ \le\ M-\frac{n}{d_T}\,mR+E_{AB}.`
-
-On the upper side, $`n\le d_T` lets us replace $`n/d_T` by $`1` on the
-{bpref "main_amount_nonneg"}[nonnegative main amount] and its size allowance.
-The coefficient $`n/d_T` stays on the signed remainder. Cancelling $`M` gives
-$`(n/d_T)mR\le E_C+E_{AB}`. Since $`n/d_T\ge1/2` and the allowances are nonnegative,
-$`mR\le 2(E_C+E_{AB})`. Bounding this sum gives the {bpref "main_inequality"}[main inequality]
-$`mR\le f a(\log b)^5`. Here $`f` counts the infinite places, $`b` is a place weight and
-$`a=xb` is the long order.
+On the upper side, $`n\le d_T` lets us replace $`(n/d_T)(M+S)` by $`M+S` because the
+{bpref "main_amount_nonneg"}[main amount is nonnegative] and $`S\ge0`.
+Canceling $`M` gives $`(n/d_T)mR\le E_C+E_{AB}`. Since $`n/d_T\ge1/2` and the allowances
+are nonnegative, $`mR\le 2(E_C+E_{AB})`. Bounding this sum gives the
+{bpref "main_inequality"}[main inequality] $`mR\le f a(\log b)^5`.
 
 The {bpref "total_remainder_eq"}[prime-sum identity] expresses $`R` in terms of the analytic
 remainders at two cut-offs. Choosing {bpref "eventually_exists_data"}[admissible data at large scales]
@@ -84,7 +91,7 @@ The {bpref "one_sided_criterion"}[nonvanishing criterion] uses the bounds across
 $`s=1`. Factoring off the extra Euler factors gives nonvanishing for the original character.
 At $`s=1` Dirichlet’s theorem handles nonprincipal characters.
 
-*Trust & Axiom Footprint*
+*Trust and axioms*
 
 The [public propositions](https://github.com/leanprover-community/riemann-hypothesis/blob/cebbd89278ddbc159aa0b878fbd4061705b62c22/src/Statements.lean)
 give the quantifiers and pole exceptions. The
@@ -105,6 +112,9 @@ the dependency checks find zero uses of `sorry` and exactly three axioms,
 3. *Foundations and analytic setup.* For the definitions, open the
    {bpref "admissible_data"}[admissible data], the {bpref "prime_sum"}[prime sum], and the
    {bpref "twisted_lattice"}[twisted lattice] with its {bpref "height_le"}[height bound].
+
+Chapter 4 states Theorems A and B, and Chapters 5 and 6 give their inputs. Chapter 7 states
+Theorem C, and Chapter 8 supplies its determinant argument.
 
 :::group "public_conclusions"
 Public conclusions

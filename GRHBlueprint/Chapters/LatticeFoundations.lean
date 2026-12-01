@@ -16,8 +16,8 @@ set_option verso.blueprint.externalCode.sourceLinkTemplate ""
 htmlSplit := .never
 %%%
 
-{bpref "colength_dvd"}[Colength bounds] control the determinant cost of carrying a family
-into an integral module by a matrix. They give a
+{bpref "colength_dvd"}[Colength bounds] control the determinant cost of using a matrix to carry a
+family into an integral module. They give a
 {bpref "index_le_of_colength"}[criterion for the index of a twisted lattice].
 {bpref "height_le"}[Heights] combine local bounds over all primes with a single archimedean
 bound, which is how the {bpref "height_volume_div"}[twisted Gram determinants are compared].

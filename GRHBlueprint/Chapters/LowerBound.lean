@@ -38,6 +38,10 @@ amenable to {bpref "height_le"}[height estimates].
 The factors coupling different positions come from pairs of paths through squares of lifts and
 transposed lifts. The {bpref "exchange_identity"}[exchange of theta integrals] compares the paths
 when the residue data on the two sides are matched.
+For the transfer of periods, a path through these squares starts in the $`\widetilde{Y}`
+grid and enters the $`Y` grid at their common diagonal.
+
+{grh_figure "exchange"}
 
 :::theorem "exchange_identity" (parent := "determinant_bound") (lean := "New.Exchange.exchange_identity") (leanDocstring := "New.Exchange.exchange_identity")
 :::
@@ -180,16 +184,15 @@ away from the twist's modulus.
 
 :::proof "auxiliary_forms_span" (uses := "good_projection_integral, good_projection_size, exchange_square")
 Use the {bpref "exchange_square"}[exchange square] in transferring periods across the $`m^2` turns
-from the first path of the two grids to the last. The resulting scalar has one factor for each
-turn. The last-path period bounds give a spanning family of principal-level forms with integral
+from the first path of the two grids to the last, as shown in the
+[exchange figure](The-determinant-lower-bound/#grh-figure-exchange). The resulting scalar
+has one factor for each turn. The last-path period bounds give a spanning family of principal-level forms with integral
 scaled lifts and small untwisted lifts. Normalize the scalar by its value at the trivial twist
 and project the spanning family onto the target forms. The projection preserves integrality by
 the {bpref "good_projection_integral"}[integrality estimate]. The
 {bpref "good_projection_size"}[squared-norm estimate] bounds the logarithmic cost of the projection
 by $`x^{99}`, which the parameter inequalities absorb.
 :::
-
-{grh_figure "exchange"}
 
 :::theorem "long_forms_completion_cost" (parent := "determinant_bound") (lean := "New.Data.integral_forms_long_with_completion_cost") (leanDocstring := "New.Data.integral_forms_long_with_completion_cost") (uses := "index_le, covolume_le, admissible_data, target_lattice, main_amount")
 :::

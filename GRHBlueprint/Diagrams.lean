@@ -46,7 +46,7 @@ block_extension Block.grhFigure (key : String) where
     pure (.text (scene.title ++ ". " ++ scene.desc ++ " " ++ scene.caption))
   extraCss := [r#"
 .grh-figure {
-  max-inline-size: 40rem;
+  max-inline-size: min(100%, 30rem);
   margin-block: 1.75rem;
   margin-inline: auto;
 }

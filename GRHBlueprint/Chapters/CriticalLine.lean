@@ -32,7 +32,7 @@ The half-plane theorem gives {bpref "grh_half_plane"}[nonvanishing to the right 
 whenever $`s\ne 1` or $`\chi` is nonprincipal. The principal character’s $`L`-function has
 a pole at $`s=1`. All five conclusions follow from this theorem. In the open strip, the
 functional equation carries a zero $`s` of $`L(\cdot,\chi)` to the reflected zero $`1-s` of
-$`L(\cdot,\chi^{-1})`. Nonvanishing for both characters bounds both real parts by $`1/2`.
+$`L(\cdot,\chi^{-1})`. Nonvanishing for both characters shows that both real parts are at most $`1/2`.
 Their sum is $`1`, so $`\operatorname{Re}s=1/2`. The character modulo $`1` has $`\zeta` as
 its $`L`-function, giving the strip conclusion for zeta as well.
 
