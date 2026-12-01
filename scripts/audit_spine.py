@@ -26,7 +26,7 @@ from functools import cache as memoize
 from graphlib import CycleError, TopologicalSorter
 from itertools import zip_longest
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urljoin
 from xml.etree import ElementTree
 
 SITE_ROOT = Path("_out/site")
@@ -118,6 +118,30 @@ FIGURE_PLACEMENTS = {
     "Spanning": ("spanning",),
     "TwistedLattice": ("twists",),
 }
+# Each link surrounds the visible labels and background of one roadmap box.
+# The half-plane and the one-sided estimate link to different statements in
+# their shared chapter. Audit relative routes against a mounted site root.
+SPINE_BOXES = (
+    (("5 public results", "Ch. 1"), "CriticalLine", ""),
+    (("Zero-free half-plane and criterion", "Ch. 2"), "OneSidedBound",
+     "--informal-preview-grh_half_plane--statement"),
+    (("One-sided bound", "Ch. 2"), "OneSidedBound",
+     "--informal-preview-one_sided_bound--statement"),
+    (("Main inequality", "Ch. 3"), "MainInequality", ""),
+    (("Theorem A(a)", "Upper size", "Ch. 4–5"), "UpperBound", ""),
+    (("Theorems B + A(b)", "Span and index", "Ch. 4–6, 12"), "ShortAndEnough", ""),
+    (("Theorem C", "Determinant", "lower bound", "Ch. 7–8"), "LongForms", ""),
+    (("Data, prime sums, remainders", "Ch. 9–11"), "AdmissibleData", ""),
+    (("Lattices and heights", "Ch. 12–13"), "TwistedLattice", ""),
+)
+FIGURE_SITE_ROOT = "https://audit.invalid/rh-bp/"
+TWIST_DETERMINANT_NORM = "‖ι(det u)‖_ℓ ≥ ℓ^{−e(ℓ)}"
+PLACE_WEIGHT_COLORS = {
+    "b = a/x": "rgb(143,74,22)",
+    "Weight b → cut-off x": "rgb(143,74,22)",
+    "Weight a/x₁": "rgb(17,107,102)",
+    "Weight a/x₁ → cut-off x₁": "rgb(17,107,102)",
+}
 FIGURE_LABELS = {
     # Statements.lean:5–15 and New/Main.lean:29–43.
     "critical-strip": (
@@ -136,12 +160,7 @@ FIGURE_LABELS = {
     # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:651–667.
     "exchange": ("m² turns · one per square",),
     # Main.lean:10–25, and the chapter assignments in the reading roadmap.
-    "spine": (
-        "5 public results", "Ch. 1", "Zero-free half-plane and criterion", "Ch. 2",
-        "One-sided bound", "Ch. 2", "Main inequality", "Ch. 3",
-        "Theorem A(a)", "Ch. 4–5", "Theorems B + A(b)", "Ch. 4, 6, 12",
-        "Theorem C", "Ch. 7–8", "Foundations · Ch. 9–13",
-    ),
+    "spine": tuple(label for labels, _, _ in SPINE_BOXES for label in labels),
     # New/Reduction/Data/AdmissibleData.lean:137–145, :233, :256–281.
     # Magnitudes.lean:117 gives the weight in real numbers, and
     # New/Reduction/PrimeSums.lean:130–160 splits the two cut-offs.
@@ -156,15 +175,16 @@ FIGURE_LABELS = {
     ),
     # New/Reduction/ShortAndEnough.lean:405 and MainInequality.lean:158–164.
     "spanning": (
-        "Selected normalized images", "Target dimension d_T",
-        "n ≥ (1 − 4/b²)d_T", "d_T − n ≤ 4d_T/b²", "In particular, n ≥ d_T/2",
+        "Selected translates span most of the target", "Poincaré images (schematic)",
+        "Target dimension d_T",
+        "d_T − n ≤ 4d_T/b²", "In particular, n ≥ d_T/2",
     ),
     # New/Reduction/Lattices/TwistedLattice.lean:89–95, :162–181.
     "twists": (
-        "Fix a pair ι ∣ ℓ", "One matrix u over 𝒪_ι", "z_i = ∑_k u_ik y_k",
-        "val_ι(det u) ≤ e(ℓ)", "Every twist allowed at ℓ",
+        "Fix a pair ι ∣ ℓ", "One matrix u over 𝒪_ι", "u may depend on ι",
+        "z_i = ∑_k u_ik y_k", TWIST_DETERMINANT_NORM, "Every twist allowed at ℓ",
         "Θ_ξ z_i", "Integral at ι", "Θ_ξ′ z_i", "Integral at ι",
-        "For every finite prime set U", "∑_ℓ∈U e(ℓ) log ℓ ≤ δ",
+        "For every finite prime set U", "∑_ℓ∈U e(ℓ) log ℓ ≤ δ", "e depends only on ℓ",
     ),
 }
 FIGURE_PREFIX = "grh-figure-"
@@ -840,16 +860,73 @@ def check_prose_references(pages, previews, cache):
     return count
 
 
+def span_shift(span):
+    if span.tag != f"{SVG_NS}tspan":
+        return ""
+    shift = span.get("baseline-shift", "")
+    if shift in {"sub", "super"}:
+        return shift
+    number = re.fullmatch(r"([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))(?:em|px|%)?", shift)
+    if not number or float(number[1]) == 0:
+        return ""
+    return "sub" if float(number[1]) < 0 else "super"
+
+
 def svg_label(element):
-    """Read painted text, retaining the meaning of native SVG subscripts."""
+    """Read painted text with native SVG subscripts and exponents."""
     parts = [element.text or ""]
     for span in element:
-        shift = span.get("baseline-shift", "")
-        if shift == "sub" or shift.startswith("-"):
-            parts.append("_")
-        parts.extend(("".join(span.itertext()), span.tail or ""))
+        value = "".join(span.itertext())
+        shift = span_shift(span)
+        if shift == "sub":
+            value = "_" + value
+        elif shift == "super":
+            value = "^{" + value + "}"
+        parts.extend((value, span.tail or ""))
     return " ".join("".join(parts).split())
 
+
+def check_spine_links(svg, pages, document_base, context):
+    links = svg.findall(f".//{SVG_NS}a")
+    if len(links) != len(SPINE_BOXES):
+        fail(f"{context}: found {len(links)} SVG links, expected {len(SPINE_BOXES)}")
+        return
+    for anchor, (expected_labels, chapter, fragment) in zip(links, SPINE_BOXES):
+        heading = f"{context}: box {expected_labels[0]!r}"
+        labels = tuple(svg_label(text) for text in anchor.iter(f"{SVG_NS}text"))
+        if labels != expected_labels:
+            fail(f"{heading}: link encloses labels {labels}, expected {expected_labels}")
+        classes = (anchor.get("class") or "").split()
+        if ("grh-spine-link" not in classes or not (anchor.get("aria-label") or "").strip()
+                or "hidden" in anchor.attrib or anchor.get("aria-hidden") == "true"):
+            fail(f"{heading}: expected a named, exposed SVG chapter link")
+        if not any(shape.tag in {f"{SVG_NS}path", f"{SVG_NS}rect"}
+                   and shape.get("fill") not in {None, "none", "transparent"} for shape in anchor.iter()):
+            fail(f"{heading}: chapter link has no filled box")
+
+        href = anchor.get("href") or ""
+        expected_href = f"{CHAPTERS[chapter]}/" + (f"#{fragment}" if fragment else "")
+        if href != expected_href:
+            fail(f"{heading}: chapter href {href!r}, expected {expected_href!r}")
+            continue
+        if urljoin(document_base, href) != urljoin(FIGURE_SITE_ROOT, expected_href):
+            fail(f"{heading}: chapter href {href!r} does not resolve under /rh-bp/")
+        if chapter_page(href) not in pages or (fragment and not resolves_to_page_anchor(href, pages)):
+            fail(f"{heading}: chapter href {href!r} has no built destination")
+
+
+def check_figure_label_style(key, texts, context):
+    if key == "places":
+        for element, label in texts:
+            wanted = PLACE_WEIGHT_COLORS.get(label)
+            if wanted and element.get("fill") != wanted:
+                fail(f"{context}: SVG weight label {label!r} has fill {element.get('fill')!r}, expected {wanted}")
+    elif key == "twists":
+        for element, label in texts:
+            if label == TWIST_DETERMINANT_NORM:
+                spans = [(span_shift(span), "".join(span.itertext())) for span in element if span_shift(span)]
+                if spans != [("sub", "ℓ"), ("super", "−e(ℓ)")]:
+                    fail(f"{context}: determinant norm needs a real SVG subscript and exponent")
 
 def figure_component(parent, tag, display, context):
     elements = parent.findall(tag)
@@ -862,7 +939,7 @@ def figure_component(parent, tag, display, context):
     return element
 
 
-def check_figure(fragment, page_ids, figure_id, key, context):
+def check_figure(fragment, page_ids, figure_id, key, context, pages, document_base):
     try:
         figure = ElementTree.fromstring(fragment)
     except ElementTree.ParseError as exc:
@@ -876,9 +953,10 @@ def check_figure(fragment, page_ids, figure_id, key, context):
         fail(f"{context}: expected one inline <svg>")
         return
     svg = svgs[0]
-    if (svg.get("role") != "img" or "hidden" in svg.attrib
+    role = "group" if key == "spine" else "img"
+    if (svg.get("role") != role or "hidden" in svg.attrib
             or svg.get("aria-hidden") == "true"):
-        fail(f"{context}: SVG is not exposed as an image")
+        fail(f"{context}: expected exposed SVG role {role!r}")
     for tag, aria in (("title", "aria-labelledby"), ("desc", "aria-describedby")):
         element = figure_component(svg, f"{SVG_NS}{tag}", f"SVG <{tag}>", context)
         if element is not None:
@@ -889,9 +967,9 @@ def check_figure(fragment, page_ids, figure_id, key, context):
                 fail(f"{context}: expected unique ID {name_id!r}")
     expected = FIGURE_LABELS[key]
     expected_counts = Counter(expected)
-    labels = [svg_label(text) for text in svg.iter(f"{SVG_NS}text")
-              if "hidden" not in text.attrib and text.get("aria-hidden") != "true"]
-    tracked = tuple(label for label in labels if label in expected_counts)
+    texts = [(text, svg_label(text)) for text in svg.iter(f"{SVG_NS}text")
+             if "hidden" not in text.attrib and text.get("aria-hidden") != "true"]
+    tracked = tuple(label for _, label in texts if label in expected_counts)
     counts = Counter(tracked)
     for label, count in expected_counts.items():
         if counts[label] != count:
@@ -901,6 +979,9 @@ def check_figure(fragment, page_ids, figure_id, key, context):
                      if actual != wanted)
         fail(f"{context}: SVG label order differs at position {first}: "
              f"found {tracked[first - 1]!r}, expected {expected[first - 1]!r}")
+    check_figure_label_style(key, texts, context)
+    if key == "spine":
+        check_spine_links(svg, pages, document_base, context)
 
 
 def check_figures(pages):
@@ -927,6 +1008,9 @@ def check_figures(pages):
     for page, fragment in pages.items():
         rendered = []
         page_ids = Counter(HTML_ID.findall(fragment))
+        base_element = re.search(r"<base\b[^>]*>", fragment)
+        base_href = html_attribute(base_element[0], "href") if base_element else None
+        document_base = urljoin(FIGURE_SITE_ROOT + page, base_href or "")
         for match in FIGURE_MARKUP.finditer(fragment):
             attrs = match["attrs"]
             figure_id = html_attribute(attrs, "id") or ""
@@ -942,7 +1026,7 @@ def check_figures(pages):
                 continue
             if page_ids[figure_id] != 1:
                 fail(f"{context}: expected unique ID {figure_id!r}")
-            check_figure(match[0], page_ids, figure_id, key, context)
+            check_figure(match[0], page_ids, figure_id, key, context, pages, document_base)
         expected = authored.get(page, [])
         if rendered != expected:
             fail(f"{page}: rendered figures {rendered}, expected authored figures {expected}")

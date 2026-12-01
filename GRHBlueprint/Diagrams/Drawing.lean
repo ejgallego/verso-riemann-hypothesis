@@ -16,21 +16,29 @@ def amber : Color := .rgb 143 74 22
 def amberTint : Color := .rgb 255 241 223
 def white : Color := .white
 
+inductive FormulaBaseline where
+  | normal
+  | subscript
+  | superscript
+
 /-- A span in a centered math label. Formula text inherits its color unless a span overrides it. -/
 structure FormulaSpan where
   label : String
   color : Option Color := none
-  subscript : Bool := false
+  baseline : FormulaBaseline := .normal
 
 instance : Coe String FormulaSpan := ⟨fun label => { label }⟩
 
 def accent (label : String) (color : Color) : FormulaSpan := { label, color := some color }
 
-def subscript (label : String) : FormulaSpan := { label, subscript := true }
+def subscript (label : String) : FormulaSpan := { label, baseline := .subscript }
 
-/-- The project uses Illuminate's geometric primitives and adds SVG math spans to its backend. -/
+def superscript (label : String) : FormulaSpan := { label, baseline := .superscript }
+
+/-- SVG extensions to Illuminate's geometric primitives. -/
 inductive FigureSvg where
   | formula (size : Nat) (color : Color) (spans : List FormulaSpan)
+  | link (href label : String)
 
 abbrev Picture := Diagram FigureSvg
 
@@ -38,13 +46,16 @@ instance : Backend FigureSvg where
   envelope _ inner := inner
   trace _ inner := inner
   strokeTrace _ inner := inner
-  compile mark inner := #[DrawCmd.pushForeign mark] ++ inner
+  compile mark inner := (#[DrawCmd.pushForeign mark] ++ inner).push (.popForeign mark)
 
 private def cssColor (color : Color) : String := s!"rgb({color.r},{color.g},{color.b})"
 
 private def formulaSpanSvg (span : FormulaSpan) : String :=
   let fill := span.color.map (fun color => s!" fill=\"{cssColor color}\"") |>.getD ""
-  let shift := if span.subscript then " baseline-shift=\"-0.24em\" font-size=\"0.78em\"" else ""
+  let shift := match span.baseline with
+    | .normal => ""
+    | .subscript => " baseline-shift=\"-0.24em\" font-size=\"0.78em\""
+    | .superscript => " baseline-shift=\"0.44em\" font-size=\"0.78em\""
   s!"<tspan{fill}{shift}>{escapeXml span.label}</tspan>"
 
 instance : BackendRender FigureSvg where
@@ -54,7 +65,11 @@ instance : BackendRender FigureSvg where
       "xml:space=\"preserve\" font-family=\"system-ui, sans-serif\" font-weight=\"bold\" " ++
       s!"font-size=\"{size}\" fill=\"{cssColor color}\">" ++
       "".intercalate (spans.map formulaSpanSvg) ++ "</text>"
-  renderClose _ := ""
+    | .link href label =>
+      s!"<a class=\"grh-spine-link\" href=\"{escapeXml href}\" aria-label=\"{escapeXml label}\">"
+  renderClose
+    | .formula .. => ""
+    | .link .. => "</a>"
 
 /-- A fixed-size drawing with a text alternative and a visible caption. Coordinates start at the
 upper left of the canvas. -/
@@ -66,8 +81,13 @@ structure Scene where
   caption : String
   body : Array Picture
   width : Nat := 640
+  interactive : Bool := false
 
 def group (items : Array Picture) : Picture := items.foldl Diagram.compose .empty
+
+/-- Wrap the artwork and its painted hit area in one SVG hyperlink. -/
+def link (href label : String) (items : Array Picture) : Picture :=
+  .foreign (.link href label) (group items)
 
 private def point (x y : Float) : Vec2 := ⟨x, -y⟩
 

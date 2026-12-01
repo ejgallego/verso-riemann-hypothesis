@@ -309,12 +309,17 @@ def edit_figure(path, key, change):
     path.write_text(document[:figure.start()] + changed + document[figure.end():], encoding="utf-8")
 
 
-def change_painted_label(figure, old, new):
+def edit_painted_label(figure, contains, change):
     # Leave <desc> and the caption intact. The audited value is the one drawn.
     label = next(match for match in re.finditer(r"<text\b[^>]*>.*?</text>", figure, re.S)
-                 if old in match[0])
-    return figure[:label.start()] + label[0].replace(old, new, 1) + figure[label.end():]
+                 if contains in match[0])
+    changed = change(label[0])
+    assert changed != label[0], contains
+    return figure[:label.start()] + changed + figure[label.end():]
 
+
+def change_painted_label(figure, old, new):
+    return edit_painted_label(figure, old, lambda label: label.replace(old, new, 1))
 
 def alter_index_coefficient(html_dir):
     edit_figure(html_dir / "The-main-inequality/index.html", "cancellation",
@@ -323,7 +328,7 @@ def alter_index_coefficient(html_dir):
 
 def alter_spanning_fraction(html_dir):
     edit_figure(html_dir / "Spanning-and-the-second-moment/index.html", "spanning",
-                lambda figure: change_painted_label(figure, "1 − 4/b²", "1 − 5/b²"))
+                lambda figure: change_painted_label(figure, "4d", "5d"))
 
 
 def swap_place_weights(html_dir):
@@ -335,6 +340,42 @@ def swap_place_weights(html_dir):
         return change_painted_label(figure, ">swap-weight-placeholder<", ">b = a/x<")
 
     edit_figure(html_dir / "Admissible-data-and-the-target-lattice/index.html", "places", swap)
+
+
+def repaint_place_weight(html_dir):
+    edit_figure(html_dir / "Admissible-data-and-the-target-lattice/index.html", "places",
+                lambda figure: edit_painted_label(figure, ">Weight a/x₁<",
+                    lambda label: label.replace('fill="rgb(17,107,102)"', 'fill="rgb(143,74,22)"', 1)))
+
+
+def flatten_twists_exponent(html_dir):
+    # The serialized math still has the expected textual notation. It has lost
+    # its actual raised exponent, which is an independent figure requirement.
+    edit_figure(html_dir / "Twisted-lattices/index.html", "twists",
+                lambda figure: re.sub(r'<tspan\b[^>]*baseline-shift="[^"]*"[^>]*>−e\(ℓ\)</tspan>',
+                                      "<tspan>^{−e(ℓ)}</tspan>", figure, count=1))
+
+
+def misdirect_spine_box(html_dir):
+    edit_figure(html_dir / "index.html", "spine",
+                lambda figure: figure.replace('href="The-main-inequality/"',
+                                              'href="Spanning-and-the-second-moment/"', 1))
+
+
+def break_spine_mount(html_dir):
+    path = html_dir / "index.html"
+    text = path.read_text(encoding="utf-8")
+    match = re.search(r'<base\b[^>]*>', text)
+    if match:
+        path.write_text(text[:match.start()] + '<base href="/">' + text[match.end():], encoding="utf-8")
+    else:
+        edit(path, "</head>", '<base href="/"></head>')
+
+
+def erase_spine_destination(html_dir):
+    edit(html_dir / "The-one-sided-bound-and-nonvanishing/index.html",
+         'id="--informal-preview-one_sided_bound--statement"',
+         'id="--informal-preview-one_sided_bound--statement-missing"')
 
 
 def remove_twists_description(html_dir):
@@ -466,10 +507,20 @@ CASES = [
      r"The-main-inequality/index.html: figure cancellation: SVG label .*20 log",
      None, alter_index_coefficient),
     ("wrong painted spanning fraction",
-     r"Spanning-and-the-second-moment/index.html: figure spanning: SVG label .*1 − 4/b²",
+     r"Spanning-and-the-second-moment/index.html: figure spanning: SVG label .*d_T − n ≤ 4d_T/b²",
      None, alter_spanning_fraction),
     ("two place weights swapped", r"figure places: SVG label order differs",
      None, swap_place_weights),
+    ("place weight rendered in the other weight’s color", r"figure places: SVG weight label .*expected rgb",
+     None, repaint_place_weight),
+    ("twist exponent rendered on the baseline", r"figure twists: determinant norm needs a real SVG subscript and exponent",
+     None, flatten_twists_exponent),
+    ("spine box links to a different built chapter", r"figure spine: box 'Main inequality': chapter href .*Spanning",
+     None, misdirect_spine_box),
+    ("spine base URL exits the site mount", r"figure spine:.*does not resolve under /rh-bp/",
+     None, break_spine_mount),
+    ("spine link’s statement anchor removed", r"figure spine: box 'One-sided bound': .*has no built destination",
+     None, erase_spine_destination),
     ("twists SVG description removed", r"Twisted-lattices/index.html: figure twists: expected one nonempty SVG <desc>",
      None, remove_twists_description),
     ("seesaw SVG label points to the description", r"figure seesaw: aria-labelledby does not name its own <title>",

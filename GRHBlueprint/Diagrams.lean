@@ -21,11 +21,13 @@ private def figureHtml (scene : Scene) : Verso.Output.Html :=
   let titleId := figureId ++ "-title"
   let descId := figureId ++ "-desc"
   let viewBox := s!"0 0 {scene.width} {scene.height}"
+  -- An image role hides descendants from assistive technology, including SVG links.
+  let role := if scene.interactive then "group" else "img"
   html%{
     <figure id={figureId} class="grh-figure">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox={viewBox}
           width={toString scene.width} height={toString scene.height}
-          role="img" aria-labelledby={titleId} aria-describedby={descId}>
+          role={role} aria-labelledby={titleId} aria-describedby={descId}>
         <title id={titleId}>{Lean.Html.text scene.title}</title>
         <desc id={descId}>{Lean.Html.text scene.desc}</desc>
         {Lean.Html.raw scene.svgBody}
@@ -59,6 +61,16 @@ block_extension Block.grhFigure (key : String) where
   background: var(--bp-color-surface, #ffffff);
   border: 1px solid var(--bp-color-border-panel, #dbe4ee);
   border-radius: var(--bp-radius-lg, 0.5rem);
+}
+#grh-figure-spine .grh-spine-link {
+  cursor: pointer;
+}
+#grh-figure-spine .grh-spine-link:is(:hover, :focus-visible) text {
+  text-decoration: underline;
+}
+#grh-figure-spine .grh-spine-link:focus-visible > g:first-child > path[stroke] {
+  stroke: #18263b;
+  stroke-width: 5;
 }
 .grh-figure > figcaption {
   color: var(--bp-color-text-muted, #334155);
