@@ -6,7 +6,7 @@ specifies the expected chapter, declaration, native roles and axioms, prose
 realizations, and dependencies of every node. The catalog names the intermediate
 Lean declarations on compressed edges. The audit validates graph connectivity,
 statement and proof selections, VBP query results, recorded evidence,
-preview entries, rendered statements, source links, and complete page set. It
+preview entries, rendered statements, source links, figures, and the complete page set. It
 also checks the narrative order, group views, and authored prose links.
 
 Use --site to audit another build directory and --catalog to supply an alternate
@@ -20,12 +20,14 @@ import os
 import re
 import subprocess
 import sys
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from functools import cache as memoize
 from graphlib import CycleError, TopologicalSorter
 from itertools import zip_longest
 from pathlib import Path
 from urllib.parse import unquote
+from xml.etree import ElementTree
 
 SITE_ROOT = Path("_out/site")
 SITE = SITE_ROOT / "html-multi"
@@ -102,6 +104,75 @@ REFERENCE_TRIGGER = re.compile(
 REFERENCE_LINK = re.compile(r'\s*<a\b(?P<attrs>[^>]*)>(?P<body>.*?)</a>', re.S)
 HIDDEN = re.compile(r'\s(?:hidden(?=\s|=|>|$)|aria-hidden="true")')
 DOT_EDGE = re.compile(r'^\s*"([A-Za-z0-9_-]+)" -> "([A-Za-z0-9_-]+)"(?: \[|;)', re.M)
+
+# The expected placement ties source commands to rendered pages. Keep the
+# math-bearing labels independent of the scene code so a change in the SVG
+# cannot update its own expectation. The source theorems are cited per scene.
+FIGURE_PLACEMENTS = {
+    "Blueprint": ("cancellation", "spine"),
+    "CriticalLine": ("critical-strip",),
+    "MainInequality": ("cancellation",),
+    "UpperBound": ("seesaw",),
+    "LowerBound": ("exchange",),
+    "AdmissibleData": ("places",),
+    "Spanning": ("spanning",),
+    "TwistedLattice": ("twists",),
+}
+FIGURE_LABELS = {
+    # Statements.lean:5–15 and New/Main.lean:29–43.
+    "critical-strip": (
+        "Open strip 0 < Re s < 1", "Re s > ½", "1 − s for χ⁻¹",
+        "Pole exception for principal χ at s = 1", "−6", "−4", "−2",
+    ),
+    # New/Reduction/MainInequality.lean:93–177.
+    "cancellation": (
+        "M − E_C", "E_C = 3S", "(V + 2δ) / d_T", "M − (n / d_T)mR + E_AB",
+        "E_AB = S + 2I", "(n / d_T)mR ≤ E_C + E_AB", "n ≥ d_T / 2 ⇒",
+        "mR ≤ 2(E_C + E_AB) ≤ f a (log b)⁵", "S = f a (log b)⁴",
+        "2I = 20 log(1 + 2b²) f a (log b)³", "3S = 3 f a (log b)⁴",
+    ),
+    # New/UpperBound/Seesaw/SeesawIdentity.lean:655.
+    "seesaw": ("Lower result = c · upper result, c ≠ 0",),
+    # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:651–667.
+    "exchange": ("m² turns · one per square",),
+    # Main.lean:10–25, and the chapter assignments in the reading roadmap.
+    "spine": (
+        "5 public results", "Ch. 1", "Zero-free half-plane and criterion", "Ch. 2",
+        "One-sided bound", "Ch. 2", "Main inequality", "Ch. 3",
+        "Theorem A(a)", "Ch. 4–5", "Theorems B + A(b)", "Ch. 4, 6, 12",
+        "Theorem C", "Ch. 7–8", "Foundations · Ch. 9–13",
+    ),
+    # New/Reduction/Data/AdmissibleData.lean:137–145, :233, :256–281.
+    # Magnitudes.lean:117 gives the weight in real numbers, and
+    # New/Reduction/PrimeSums.lean:130–160 splits the two cut-offs.
+    "places": (
+        "Infinite places of E as units modulo q₁",
+        "a-places", "τ ≡ 1 mod q₀", "Weight a/x₁",
+        "Class −1", "τ ≡ −1 mod q₀", "b-places (sparse)", "b = a/x",
+        "Remaining in class −1", "Weight a/x₁",
+        "Other residue classes", "Weight a/x₁",
+        "Prime sums at a-places", "Long order a = xb",
+        "Weight b → cut-off x", "Weight a/x₁ → cut-off x₁",
+    ),
+    # New/Reduction/ShortAndEnough.lean:405 and MainInequality.lean:158–164.
+    "spanning": (
+        "Selected normalized images", "Target dimension d_T",
+        "n ≥ (1 − 4/b²)d_T", "d_T − n ≤ 4d_T/b²", "In particular, n ≥ d_T/2",
+    ),
+    # New/Reduction/Lattices/TwistedLattice.lean:89–95, :162–181.
+    "twists": (
+        "Fix a pair ι ∣ ℓ", "One matrix u over 𝒪_ι", "z_i = ∑_k u_ik y_k",
+        "val_ι(det u) ≤ e(ℓ)", "Every twist allowed at ℓ",
+        "Θ_ξ z_i", "Integral at ι", "Θ_ξ′ z_i", "Integral at ι",
+        "For every finite prime set U", "∑_ℓ∈U e(ℓ) log ℓ ≤ δ",
+    ),
+}
+FIGURE_PREFIX = "grh-figure-"
+SVG_NS = "{http://www.w3.org/2000/svg}"
+AUTHOR_FIGURE = re.compile(r'^\{grh_figure[ \t]+"([^"]+)"\}[ \t]*$', re.M)
+SCENE_DEFINITION = re.compile(r'^def \w+ : (?:Drawing\.)?Scene where\s+id := "([^"]+)"', re.M)
+FIGURE_MARKUP = re.compile(r'<figure\b(?P<attrs>[^>]*)>.*?</figure>', re.S)
+HTML_ID = re.compile(r'\sid="([^"]+)"')
 
 failures = []
 link_revs = set()
@@ -769,6 +840,116 @@ def check_prose_references(pages, previews, cache):
     return count
 
 
+def svg_label(element):
+    """Read painted text, retaining the meaning of native SVG subscripts."""
+    parts = [element.text or ""]
+    for span in element:
+        shift = span.get("baseline-shift", "")
+        if shift == "sub" or shift.startswith("-"):
+            parts.append("_")
+        parts.extend(("".join(span.itertext()), span.tail or ""))
+    return " ".join("".join(parts).split())
+
+
+def figure_component(parent, tag, display, context):
+    elements = parent.findall(tag)
+    if len(elements) != 1 or not "".join(elements[0].itertext()).strip():
+        fail(f"{context}: expected one nonempty {display}")
+        return None
+    element = elements[0]
+    if "hidden" in element.attrib or element.get("aria-hidden") == "true":
+        fail(f"{context}: hidden {display}")
+    return element
+
+
+def check_figure(fragment, page_ids, figure_id, key, context):
+    try:
+        figure = ElementTree.fromstring(fragment)
+    except ElementTree.ParseError as exc:
+        fail(f"{context}: malformed figure markup: {exc}")
+        return
+    if "hidden" in figure.attrib or figure.get("aria-hidden") == "true":
+        fail(f"{context}: hidden figure")
+    figure_component(figure, "figcaption", "<figcaption>", context)
+    svgs = figure.findall(f"{SVG_NS}svg")
+    if len(svgs) != 1:
+        fail(f"{context}: expected one inline <svg>")
+        return
+    svg = svgs[0]
+    if (svg.get("role") != "img" or "hidden" in svg.attrib
+            or svg.get("aria-hidden") == "true"):
+        fail(f"{context}: SVG is not exposed as an image")
+    for tag, aria in (("title", "aria-labelledby"), ("desc", "aria-describedby")):
+        element = figure_component(svg, f"{SVG_NS}{tag}", f"SVG <{tag}>", context)
+        if element is not None:
+            name_id = f"{figure_id}-{tag}"
+            if element.get("id") != name_id or svg.get(aria) != name_id:
+                fail(f"{context}: {aria} does not name its own <{tag}>")
+            if page_ids[name_id] != 1:
+                fail(f"{context}: expected unique ID {name_id!r}")
+    expected = FIGURE_LABELS[key]
+    expected_counts = Counter(expected)
+    labels = [svg_label(text) for text in svg.iter(f"{SVG_NS}text")
+              if "hidden" not in text.attrib and text.get("aria-hidden") != "true"]
+    tracked = tuple(label for label in labels if label in expected_counts)
+    counts = Counter(tracked)
+    for label, count in expected_counts.items():
+        if counts[label] != count:
+            fail(f"{context}: SVG label {label!r} occurs {counts[label]} times, expected {count}")
+    if counts == expected_counts and tracked != expected:
+        first = next(i for i, (actual, wanted) in enumerate(zip(tracked, expected), start=1)
+                     if actual != wanted)
+        fail(f"{context}: SVG label order differs at position {first}: "
+             f"found {tracked[first - 1]!r}, expected {expected[first - 1]!r}")
+
+
+def check_figures(pages):
+    """Compare authored figure placements, SVG accessibility, and math-bearing labels."""
+    src_root = Path(PROJECT)
+    sources = {"Blueprint": ("index.html", src_root / "Blueprint.lean")}
+    sources.update({chapter: (f"{slug}/index.html", src_root / "Chapters" / f"{chapter}.lean")
+                    for chapter, slug in CHAPTERS.items()})
+    definitions = Counter(
+        key for path in (src_root / "Diagrams").glob("*.lean")
+        for key in SCENE_DEFINITION.findall(path.read_text(encoding="utf-8")))
+    authored = {}
+    for module, (page, source) in sources.items():
+        keys = AUTHOR_FIGURE.findall(source.read_text(encoding="utf-8"))
+        expected = list(FIGURE_PLACEMENTS.get(module, ()))
+        if keys != expected:
+            fail(f"{source}: figure placement {keys}, expected {expected}")
+        authored[page] = keys
+        for key in keys:
+            if definitions[key] != 1:
+                fail(f"{source}: figure {key!r} has {definitions[key]} scene definitions")
+
+    figure_count = 0
+    for page, fragment in pages.items():
+        rendered = []
+        page_ids = Counter(HTML_ID.findall(fragment))
+        for match in FIGURE_MARKUP.finditer(fragment):
+            attrs = match["attrs"]
+            figure_id = html_attribute(attrs, "id") or ""
+            classes = (html_attribute(attrs, "class") or "").split()
+            if "grh-figure" not in classes and not figure_id.startswith(FIGURE_PREFIX):
+                continue
+            key = figure_id.removeprefix(FIGURE_PREFIX)
+            rendered.append(key)
+            context = f"{page}: figure {key or '(no ID)'}"
+            if (not figure_id.startswith(FIGURE_PREFIX) or "grh-figure" not in classes
+                    or key not in FIGURE_LABELS):
+                fail(f"{context}: unrecognized rendered figure")
+                continue
+            if page_ids[figure_id] != 1:
+                fail(f"{context}: expected unique ID {figure_id!r}")
+            check_figure(match[0], page_ids, figure_id, key, context)
+        expected = authored.get(page, [])
+        if rendered != expected:
+            fail(f"{page}: rendered figures {rendered}, expected authored figures {expected}")
+        figure_count += len(rendered)
+    return figure_count
+
+
 def check_groups(manifest, previews):
     expected = {group: set() for group in CHAPTER_GROUPS.values()}
     for label, row in NODES.items():
@@ -913,9 +1094,10 @@ def main(argv=None):
     check_pages(expected_pages)
     check_chapter_order(pages)
     prose_refs = check_prose_references(pages, previews, cache)
+    figures = check_figures(pages)
     groups = check_groups(manifest, previews)
     check_graph(manifest, groups, pages)
-    print(f"groups={len(manifest['groups'])} prose references={prose_refs}")
+    print(f"groups={len(manifest['groups'])} prose references={prose_refs} figure instances={figures}")
 
     labels = [entry.get("label") for entry in query("labels").get("labels") or []]
     check_keys("label set mismatch", labels, NODES)

@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 
 /-
@@ -31,6 +32,8 @@ the $`a`-places are those of class $`1` modulo $`q_0`. The $`b`-places form a
 {bpref "sparse_place_set"}[sparse subset] of class $`-1`. They have weight $`b=a/x`, and all
 other places have weight $`a/x_1`, using integer division. These two weight values lead to the
 two cut-offs in the {bpref "total_remainder_eq"}[formula for the total remainder].
+
+{grh_figure "places"}
 
 The lifts $`\Theta_\vartheta` make the space of target forms a {bpref "twisted_lattice"}[twisted lattice].
 This uses the inner products, the action of field automorphisms on the coordinates for the

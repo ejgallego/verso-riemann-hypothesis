@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 
 /-
@@ -62,6 +63,8 @@ finite set $`U` of primes. For every $`\iota \mid \ell` there is a square matrix
 $`\mathcal{O}_\iota` with $`\ell^{-e(\ell)} \le \|\iota(\det u)\|_\ell` such that every row
 combination $`\sum_k u_{ik} y_k` lies in the integral vectors at $`\iota`. The matrix may vary with
 $`\iota` and works simultaneously for all twists allowed at $`\ell`.
+
+{grh_figure "twists"}
 
 :::definition "index_le" (lean := "New.TwistedLattice.IndexLe") (leanDocstring := "New.TwistedLattice.IndexLe") (uses := "twisted_lattice, integral_vectors") (parent := "lattices_and_heights")
 :::

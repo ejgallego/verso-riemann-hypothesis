@@ -294,6 +294,67 @@ def erase_proof_anchor(html_dir):
          'id="--informal-preview-long_forms--proof-missing"')
 
 
+def find_figure(document, key):
+    matches = [match for match in _reference.FIGURE_MARKUP.finditer(document)
+               if _reference.html_attribute(match["attrs"], "id") == f"grh-figure-{key}"]
+    assert len(matches) == 1, (key, len(matches))
+    return matches[0]
+
+
+def edit_figure(path, key, change):
+    document = path.read_text(encoding="utf-8")
+    figure = find_figure(document, key)
+    changed = change(figure[0])
+    assert changed != figure[0], (path, key)
+    path.write_text(document[:figure.start()] + changed + document[figure.end():], encoding="utf-8")
+
+
+def change_painted_label(figure, old, new):
+    # Leave <desc> and the caption intact. The audited value is the one drawn.
+    label = next(match for match in re.finditer(r"<text\b[^>]*>.*?</text>", figure, re.S)
+                 if old in match[0])
+    return figure[:label.start()] + label[0].replace(old, new, 1) + figure[label.end():]
+
+
+def alter_index_coefficient(html_dir):
+    edit_figure(html_dir / "The-main-inequality/index.html", "cancellation",
+                lambda figure: change_painted_label(figure, "20 log(1 + 2b²)", "21 log(1 + 2b²)"))
+
+
+def alter_spanning_fraction(html_dir):
+    edit_figure(html_dir / "Spanning-and-the-second-moment/index.html", "spanning",
+                lambda figure: change_painted_label(figure, "1 − 4/b²", "1 − 5/b²"))
+
+
+def swap_place_weights(html_dir):
+    def swap(figure):
+        # Swap the a-place weight and the selected b-place weight. Both values
+        # still occur the right number of times, but they describe wrong rows.
+        figure = change_painted_label(figure, ">Weight a/x₁<", ">swap-weight-placeholder<")
+        figure = change_painted_label(figure, ">b = a/x<", ">Weight a/x₁<")
+        return change_painted_label(figure, ">swap-weight-placeholder<", ">b = a/x<")
+
+    edit_figure(html_dir / "Admissible-data-and-the-target-lattice/index.html", "places", swap)
+
+
+def remove_twists_description(html_dir):
+    edit_figure(html_dir / "Twisted-lattices/index.html", "twists",
+                lambda figure: re.sub(r"<desc\b[^>]*>.*?</desc>", "", figure, count=1, flags=re.S))
+
+
+def redirect_seesaw_title(html_dir):
+    edit_figure(html_dir / "The-seesaw-identity-and-bounds-for-the-composite-lift/index.html", "seesaw",
+                lambda figure: figure.replace('aria-labelledby="grh-figure-seesaw-title"',
+                                              'aria-labelledby="grh-figure-seesaw-desc"', 1))
+
+
+def move_exchange_figure(html_dir):
+    source = html_dir / "The-determinant-lower-bound/index.html"
+    figure = find_figure(source.read_text(encoding="utf-8"), "exchange")[0]
+    edit(source, figure, "")
+    edit(html_dir / "Blueprint-Summary/index.html", "</body>", figure + "</body>")
+
+
 def attach_detached_fixture(catalog):
     row = copy.deepcopy(catalog["nodes"]["half_plane_statement"])
     row["decl"] = "New.auditDetachedFixture"
@@ -401,6 +462,21 @@ CASES = [
     ("whole valid prose references swapped", r"index.html: rendered prose reference sequence differs at position 1",
      None, swap_landing_references),
     ("destination and reduction chapters swapped", r"landing page chapter order:", None, swap_landing_chapters),
+    ("wrong painted index coefficient",
+     r"The-main-inequality/index.html: figure cancellation: SVG label .*20 log",
+     None, alter_index_coefficient),
+    ("wrong painted spanning fraction",
+     r"Spanning-and-the-second-moment/index.html: figure spanning: SVG label .*1 − 4/b²",
+     None, alter_spanning_fraction),
+    ("two place weights swapped", r"figure places: SVG label order differs",
+     None, swap_place_weights),
+    ("twists SVG description removed", r"Twisted-lattices/index.html: figure twists: expected one nonempty SVG <desc>",
+     None, remove_twists_description),
+    ("seesaw SVG label points to the description", r"figure seesaw: aria-labelledby does not name its own <title>",
+     None, redirect_seesaw_title),
+    ("exchange figure moved to a different page",
+     r"Blueprint-Summary/index.html: rendered figures .*exchange.* expected authored figures",
+     None, move_exchange_figure),
 ]
 
 

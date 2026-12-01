@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 
 open Verso.Genre
@@ -113,6 +114,8 @@ converts a size estimate for a projected map into a bound for the dimension of i
 For each target subspace, they give a translate under which its preimage has dimension at most
 a certain fraction of the source dimension. That fraction depends on the subspace’s share of
 the target and the error.
+
+{grh_figure "spanning"}
 
 :::theorem "good_poincare_near_isometry" (lean := "New.Data.isNearIsometry_e₀_comp_scaledPoincare") (leanDocstring := "New.Data.isNearIsometry_e₀_comp_scaledPoincare") (uses := "admissible_data, filling_data") (parent := "second_moment")
 :::

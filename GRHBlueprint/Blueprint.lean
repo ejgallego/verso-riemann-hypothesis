@@ -102,6 +102,8 @@ the dependency checks find zero uses of `sorry` and exactly three axioms,
 
 *Reading roadmap*
 
+{grh_figure "spine"}
+
 1. *Destination and reduction.* Start with the
    {bpref "dirichlet_reflection"}[reflection step for zeros on the critical line], then follow
    the {bpref "grh_half_plane"}[half-plane theorem] back to the

@@ -1,6 +1,7 @@
 import VersoManual
 import GRHBlueprint.Diagrams.Proof
 import GRHBlueprint.Diagrams.Paths
+import GRHBlueprint.Diagrams.Foundations
 
 namespace GRHBlueprint.Diagrams
 
@@ -8,7 +9,7 @@ open Lean Verso ArgParse Doc Elab Genre.Manual
 open Drawing
 
 private def sceneFor (key : String) : Option Scene :=
-  [criticalStrip, cancellation, seesaw, exchange].find? (·.id == key)
+  [criticalStrip, cancellation, seesaw, exchange, spine, places, spanning, twists].find? (·.id == key)
 
 private def sceneFromJson (data : Json) : Option Scene := do
   let .str key := data | none
