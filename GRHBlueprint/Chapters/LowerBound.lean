@@ -98,8 +98,10 @@ the rank-one character lifts that give the main Hecke values.
 :::definition "regular_twist_family" (parent := "determinant_bound") (lean := "New.Data.IsRegularFamily") (leanDocstring := "New.Data.IsRegularFamily") (uses := "admissible_data")
 :::
 
-The modulus norm of the chosen twist is prime to $`\ell`. For every ramified pair, the inverse
-ratios of partial Hecke $`L`-values at powers $`\xi_\iota^{\pm j}` have height at most $`x_1`.
+At each pair $`\iota \mid \ell`, the chosen twist has modulus norm prime to $`\ell`. For a
+ramified critical pair, consisting of a character and an evaluation point, fix the lift index
+and a sign. As $`\iota` varies, the inverse ratios of partial Hecke $`L`-values at the corresponding
+powers $`\xi_\iota^{\pm j}` form a family of height at most $`x_1`.
 For each $`j` the logarithmic denominator bounds are indexed by the rational prime, apply at every
 embedding over that prime and sum to at most the denominator budget. They control both the
 orthogonal projection to the range of the $`j`-th lift on integral forms orthogonal to the false
@@ -128,8 +130,9 @@ for the determinant of the compression at $`\xi^j`. The comparison identity expr
 {bpref "lift_determinant"}[single-lift determinant ratio] $`Z_j(1)/Z_j(\xi^j)` as the product of
 $`\Delta_\xi/\Delta_1` and the $`d_T`-th power of an inverse Hecke-value ratio. Here $`\Delta_1` is
 nonzero and serves as the common clearing multiplier in the height estimate. At infinity the
-conjugate norms of the untwisted comparison operator bound the conjugates of $`\Delta_1`. At
-$`\iota`, {bpref "regular_twist_family"}[regularity] supplies a projection denominator bound.
+squared-norm bound for the untwisted comparison operator after each field automorphism bounds
+the absolute value of the corresponding image of $`\Delta_1`. At $`\iota`,
+{bpref "regular_twist_family"}[regularity] supplies a projection denominator bound.
 Clearing the projection makes the eigenvalues of the cleared compression integral. The cost
 for $`\Delta_{\xi_\iota}` is then at most $`d_T r` times the prime's logarithmic denominator bound.
 The {bpref "height_of_local_bounds"}[local-to-global height argument] combines these estimates.
@@ -163,7 +166,7 @@ $`m k\,\mathrm{directionAmount}=\mathrm{mainAmount}` for the
 {bpref "main_amount"}[main contribution].
 :::
 
-The determinant ratio compares lifts of a full basis. To apply the
+The determinant ratio compares the lifts of a full basis. To apply the
 {bpref "covolume_add_index_nonneg"}[twisted-lattice inequality] to a smaller independent family,
 complete it with {bpref "auxiliary_forms_span"}[auxiliary forms]. The untwisted lift of each added
 form has small conjugate norms, and a single scalar for each twist makes the lifted form integral

@@ -3,8 +3,9 @@
 This [Verso Blueprint](https://github.com/leanprover/verso-blueprint) presents
 116 declarations from the community Lean 4 proof of the Generalized Riemann Hypothesis for
 Dirichlet $L$-functions. The landing page follows the argument from zeros on the critical line
-back to one cancellation. The 13 chapters develop the three estimates behind it and the
-lattice and analytic foundations. Inline references open the corresponding statements.
+back through a prime bound to a comparison of covolumes and indices. The 13 chapters develop
+the three estimates behind that comparison and the lattice and analytic foundations.
+Inline references open the corresponding statements.
 
 - **Official mirror**: <https://x80.org/rh-bp/>
 - **GitHub Pages mirror**: <https://ejgallego.github.io/rh-bp/> ([`ejgallego/rh-bp`](https://github.com/ejgallego/rh-bp))

@@ -59,7 +59,7 @@ $`\nu^{-1}`.
 
 :::proof "filling_second_moment"
 Summing the squared block norms identifies $`\|L^*sL\|_{\mathrm{HS}}^2` with the unfolded second
-moment at $`s`. The inner products of the translates of $`LL^*` give this function positive type.
+moment at $`s`. The inner products of the translates of $`LL^*` make this function of positive type.
 At the identity, the estimate $`\|L^*L-1\|_{\mathrm{HS}}^2\le b^{-12}D_X` gives
 $`\|L^*L\|_{\mathrm{HS}}^2\le 2D_X` by the triangle inequality.
 
@@ -110,7 +110,9 @@ $`D_X^2/(\deg\,\mathrm{mass}_r)`.
 The {bpref "target_weighted_second_moment"}[target-weighted second moment] controls the average
 size of projected translates. The {bpref "good_poincare_near_isometry"}[near-isometry]
 converts a size estimate for a projected map into a bound for the dimension of its preimage.
-Together they bound how much of a translate can fit inside a given target subspace.
+For each target subspace, they give a translate under which its preimage has dimension at most
+a certain fraction of the source dimension. That fraction depends on the subspace’s share of
+the target and the error.
 
 :::theorem "good_poincare_near_isometry" (lean := "New.Data.isNearIsometry_e₀_comp_scaledPoincare") (leanDocstring := "New.Data.isNearIsometry_e₀_comp_scaledPoincare") (uses := "admissible_data, filling_data") (parent := "second_moment")
 :::

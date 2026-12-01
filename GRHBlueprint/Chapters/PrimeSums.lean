@@ -13,8 +13,9 @@ open Informal
 htmlSplit := .never
 %%%
 
-In the {bpref "admissible_data"}[admissible data], each derivative has an archimedean size
-and a guaranteed prime divisibility. Their difference, summed over places, is the
+In the {bpref "admissible_data"}[admissible data], each derivative has an archimedean size cost
+and a prime sum that measures its guaranteed divisibility. Subtract the prime sum from the size
+cost at each infinite place and add the differences to get the
 {bpref "direction_amount"}[cost of one direction]. The {bpref "main_amount"}[main amount]
 is $`mk` times this cost. It is the term that cancels in
 {bpref "main_inequality"}[the main inequality].

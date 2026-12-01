@@ -26,10 +26,11 @@ which the inner product has a rational matrix. A twist is a member of an index t
 trivial twist is $`1`, and for each prime $`\ell` some twists are called allowed at $`\ell`.
 
 Here $`\iota \mid \ell` denotes a pair of a prime $`\ell` and an isomorphism
-$`\iota : \mathbb{C} \simeq \overline{\mathbb{Q}}_\ell`; $`\mathcal{O}_\iota` is its valuation ring,
-a number $`x` is integral at $`\iota` if $`\|\iota(x)\|_\ell \le 1`, and $`\bar\iota(z) = \iota(\bar z)`.
-A vector of $`V` is {bpref "integral_vectors"}[integral] at $`\iota \mid \ell` if its
-images for *all* twists allowed at $`\ell` are. The {bpref "index_le"}[index bound] measures
+$`\iota : \mathbb{C} \simeq \overline{\mathbb{Q}}_\ell`. The valuation ring $`\mathcal{O}_\iota`
+on $`\mathbb{C}` comes from this isomorphism. A number $`x` is integral at $`\iota` if
+$`\|\iota(x)\|_\ell \le 1`, and $`\bar\iota(z) = \iota(\bar z)`. A vector of $`V` is
+{bpref "integral_vectors"}[integral] at $`\iota \mid \ell` if its images are integral for *all*
+twists allowed at $`\ell`. The {bpref "index_le"}[index bound] measures
 the loss needed to make a family integral under all allowed lifts. The
 {bpref "covolume_le"}[covolume bound] controls the Gram determinant of the trivial lift
 after each field automorphism $`\sigma` of $`\mathbb{C}` is applied to its coordinates.
@@ -39,12 +40,13 @@ finite-dimensional, this equals $`\det(\Theta_\xi^* \Theta_\xi)`.
 
 {bpref "height_le"}[Heights] are taken over all places. A family $`x_\iota`, with one complex
 number for each $`\iota`, has height at most $`b` if there are a *single* multiplier $`H \ne 0` and numbers
-$`\alpha` and $`h_\ell \ge 0` such that all conjugates of $`H` are bounded by $`e^\alpha`, each
+$`\alpha` and $`h_\ell \ge 0` such that the absolute value of $`H` after every field automorphism
+of $`\mathbb{C}` is at most $`e^\alpha`, each
 $`\|\iota(H x_\iota)\|_\ell` is at most $`\ell^{h_\ell}`, and
 $`\alpha + \sum_{\ell \in U} h_\ell \log \ell \le b` for every finite set $`U` of primes. The
 multiplier, and so the bound at infinity, is shared by all pairs. The family and its chosen
 twist may vary with the pair. The product formula makes the
-{bpref "height_nonneg_one"}[height of the constant family one] nonnegative. It is used in the
+{bpref "height_nonneg_one"}[height of the constant family with value one] nonnegative. It is used in the
 {bpref "covolume_add_index_nonneg"}[covolume and index comparison] behind
 {bpref "long_forms"}[Theorem C] for the {bpref "target_lattice"}[target forms].
 
@@ -146,8 +148,8 @@ In the lower bound, the concatenation of the families $`y` and $`z`, of lengths 
 is a basis of $`V`. The untwisted lift $`\Theta_1` is injective, and every selected volume
 $`Z(\xi_\iota)` is nonzero. The twist $`\xi_\iota` is allowed at the prime of $`\iota`.
 At each pair $`\iota` a scalar $`\gamma_\iota\ne0` makes each $`\gamma_\iota \Theta_{\xi_\iota}z_i` integral at both $`\iota` and $`\bar\iota`.
-The trivial lifts of $`z_i` have squared norms at most $`e^{b_{\mathrm{short}}}` at every
-conjugate.
+The trivial lifts of $`z_i` have squared norms at most $`e^{b_{\mathrm{short}}}` after applying
+any field automorphism of $`\mathbb{C}` to their coordinates.
 
 :::theorem "covolume_add_index_nonneg" (lean := "New.TwistedLattice.covolume_add_index_nonneg") (leanDocstring := "New.TwistedLattice.covolume_add_index_nonneg") (uses := "height_le, twisted_lattice, index_le, norm_sq_at, covolume_le, twisted_lattice_volume") (parent := "lattices_and_heights")
 :::

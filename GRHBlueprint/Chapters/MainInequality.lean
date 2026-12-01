@@ -9,14 +9,15 @@ open Informal
 
 #doc (Manual) "The main inequality" =>
 
-The three theorems compare bounds for the same independent family of $`n\le d_T` forms in
-the {bpref "target_lattice"}[target lattice]. {bpref "short_span"}[Theorem A(a)] supplies short
-vectors, {bpref "short_index"}[Theorem A(b)] controls their index, and
+The three theorems assemble and bound one independent family of $`n\le d_T` target forms
+in the space carrying the {bpref "target_lattice"}[target lattice].
+{bpref "short_span"}[Theorem A(a)] supplies short lifted images, and
+{bpref "short_index"}[Theorem A(b)] controls their index.
 {bpref "enough_forms"}[Theorem B] ensures that the family spans nearly all $`d_T` dimensions.
-Let $`V` be a {bpref "covolume_le"}[logarithmic bound for the squared covolume] of its untwisted
-lifts, and let $`\delta` be a bound for its {bpref "index_le"}[index].
-{bpref "long_forms"}[Theorem C] bounds $`V+2\delta` from below. Up to the errors below, the
-comparison is
+Let $`V` be a {bpref "covolume_le"}[bound on the logarithm of the squared covolume] of its
+untwisted lifts, and let $`\delta` bound its {bpref "index_le"}[logarithmic index].
+{bpref "long_forms"}[Theorem C] bounds $`V+2\delta` from below. With the error allowances
+listed below suppressed, the schematic comparison is
 $$`\mathrm{mainAmount}\le \frac{V+2\delta}{d_T}\le \mathrm{mainAmount}-\frac{n}{d_T}\,m\,\mathrm{totalRemainder},`
 where the {bpref "main_amount"}[main amount] is common to both bounds and the
 {bpref "total_remainder"}[total remainder] sums the excess of the prime sum at each $`a`-place
@@ -37,9 +38,10 @@ these errors, which fits within $`f a (\log b)^5`.
 :::proof "main_inequality" (uses := "index_le, norm_sq_at, covolume_le, covolume_le_of_norm_sq_at_le, target_lattice, main_amount, main_amount_nonneg, ramified_source_forms, short_span, short_index, enough_forms, long_forms")
 Choose the translates given by {bpref "enough_forms"}[Theorem B]. For each of them, the
 images of the short integral source forms span the full translated image by
-{bpref "short_span"}[Theorem A(a)]. Take a basis from the union of these images, so
-$`n\ge (1-4/b^2)d_T`. The same theorem bounds the {bpref "norm_sq_at"}[squared norm] of each untwisted lift at
-every conjugate. The {bpref "covolume_le_of_norm_sq_at_le"}[covolume bound from Hadamard’s inequality]
+{bpref "short_span"}[Theorem A(a)]. Select a basis of their combined span from the union of
+these images, so $`n\ge (1-4/b^2)d_T`. The shortness condition bounds the
+{bpref "norm_sq_at"}[squared norm] of each untwisted lift after every field automorphism of
+$`\mathbb{C}`. The {bpref "covolume_le_of_norm_sq_at_le"}[covolume bound from Hadamard’s inequality]
 multiplies the logarithmic squared-norm bound by $`n` to give $`V`.
 {bpref "short_index"}[Theorem A(b)] bounds the index by $`2 f a (\log b)^3` times the complex
 dimension of the {bpref "ramified_source_forms"}[ramified source forms] times the number of

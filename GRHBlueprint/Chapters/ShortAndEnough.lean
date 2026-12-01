@@ -18,10 +18,11 @@ open Informal
 #doc (Manual) "Short forms and enough forms" =>
 
 The {bpref "main_inequality"}[main inequality] needs a large independent family of target
-forms with two bounds on the same family. {bpref "short_span"}[Theorem A(a)] gives generators
-whose untwisted lifts are short at every conjugate. {bpref "short_index"}[Theorem A(b)] controls
-how much it costs to make the lifted images integral. {bpref "enough_forms"}[Theorem B] finds
-few translates of the source image that together span almost all of the target.
+forms with two bounds on the same family. {bpref "short_span"}[Theorem A(a)] gives integral
+source generators such that every translated image has a short untwisted lift after every
+field automorphism of $`\mathbb{C}`. {bpref "short_index"}[Theorem A(b)] bounds the cost of making
+combinations of these images integral. {bpref "enough_forms"}[Theorem B] finds few translates
+of the source image that together span almost all of the target.
 
 Fix {bpref "admissible_data"}[admissible data] $`D`. The source $`\mathrm{src}` consists of
 {bpref "ramified_source_forms"}[ramified forms] on the Hermitian space $`X_0` of rank
@@ -37,7 +38,7 @@ positive rational factor $`c_B` uses the guaranteed divisibility at the finite p
 At a finite embedding over $`p`, the allowed $`m`-fold twists have modulus norm prime to $`p`.
 Write $`\Theta_1` for the untwisted lift.
 
-Here $`f` counts the infinite places, $`a=xb` is the long weight, and $`m` is the number of lifts.
+Here $`f` counts the infinite places, $`a=xb` is the long order, and $`m` is the number of lifts.
 The {bpref "main_amount"}[main amount] is $`mk` times the difference of the archimedean and
 finite-place contributions for one direction. The {bpref "total_remainder"}[total remainder] measures the excess of the prime
 sums at the $`a`-places over their expected main terms. The common allowance for the weighted
@@ -48,15 +49,16 @@ local losses is $`D.\mathrm{errorUnit}=f a(\log b)^3`.
 
 :::proof "short_span" (uses := "short_ramified_span, upper_chain_datum, composite_lift, composite_lift_archimedean_size, good_projection_size, seesaw_identity, allowed_loss_budget")
 Start with the {bpref "short_ramified_span"}[short ramified generators]. They are integral at
-every finite embedding and have conjugate squared norms at most $`\exp(D.\mathrm{errorUnit})`.
+every finite embedding, and their squared norms after every field automorphism of $`\mathbb{C}`
+are at most $`\exp(D.\mathrm{errorUnit})`.
 For each generator $`\varphi`, the {bpref "seesaw_identity"}[seesaw identity] identifies the
 untwisted lower lift of $`c_{ss}^{-1}\mathcal P\varphi` with the
 {bpref "composite_lift"}[upper composite lift] for an untwisted
 {bpref "upper_chain_datum"}[chain datum]. The
 {bpref "composite_lift_archimedean_size"}[size estimate for that lift] bounds its pointwise
-log squared norm by
+squared norm by an exponential with exponent
 $`\mathrm{main}-m\,\mathrm{rem}+2\sum_p\mathrm{gain}(p)\log p+2D.\mathrm{errorUnit}`, where
-the sum runs over the non-split primes below the cutoff $`x_1`. The
+the sum runs over the non-split primes below the cut-off $`x_1`. The
 {bpref "good_projection_size"}[size bound under good projection] passes from this pointwise
 estimate to the class sum for the good translate, adding at most $`x^{99}`.
 
@@ -64,8 +66,9 @@ At each non-split prime below $`x_1` and at the level prime $`N`, the exponent i
 $`-\lfloor\mathrm{gain}(p)-\mathrm{allowedLoss}(p)\rfloor`. The
 {bpref "allowed_loss_budget"}[weighted loss budget] and the rounding bound give
 $`\log c_B\le -\sum_p\mathrm{gain}(p)\log p+D.\mathrm{errorUnit}+b`, with the same sum as
-above since the gain at $`N` vanishes. Multiplication by $`c_B` adds $`2\log c_B` to the log
-squared norm at every conjugate, so the two gain sums cancel. Finally
+above since the gain at $`N` vanishes. Multiplication by $`c_B` adds $`2\log c_B` to the
+exponent in the bound for the squared norm after every field automorphism. The two gain
+sums cancel. Finally
 $`x^{99}+4D.\mathrm{errorUnit}+2b\le f a(\log b)^4` gives the claimed bound on the original
 spanning family.
 :::
@@ -108,8 +111,8 @@ $`5d_T\log(1+2b^2)` bounds $`\#t` times the full source dimension and hence also
 $`\#t\cdot\dim\mathrm{src}`.
 :::
 
-In the {bpref "main_inequality"}[main inequality], take a basis from the union of the
-translated generators. {bpref "covolume_le_of_norm_sq_at_le"}[Hadamard's inequality] turns
+In the {bpref "main_inequality"}[main inequality], select a basis of the combined span from
+the union of the translated generators. {bpref "covolume_le_of_norm_sq_at_le"}[Hadamard's inequality] turns
 their squared-norm bounds into the squared-covolume bound. The index estimate applies to the
 same basis, and the rank supplied by Theorem B lets {bpref "long_forms"}[Theorem C] give the
 lower bound on the combined covolume and index.

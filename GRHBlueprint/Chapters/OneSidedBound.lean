@@ -22,15 +22,21 @@ open Informal
 #doc (Manual) "The one-sided bound and nonvanishing" =>
 
 The {bpref "grh_half_plane"}[half-plane theorem] follows from an upper bound on a weighted prime
-remainder. At an integer $`x`, {bpref "main_inequality"}[the main inequality] applied to
-{bpref "admissible_data"}[admissible data] bounds one term, and the
+remainder. Fix a positive multiple $`q_0` of $`18480` and a prime $`d` with
+$`d\equiv q_0/2-1\pmod{q_0}`. At an integer $`x`, {bpref "main_inequality"}[the main inequality]
+applied to {bpref "admissible_data"}[admissible data] bounds one term. The
 {bpref "prime_remainder_cutoff"}[prime number theorem at the larger cut-off] $`x_1` bounds the
 other terms. The resulting {bpref "integer_bound"}[bound at integers] extends to
 {bpref "one_sided_bound"}[a bound at real arguments]
 $`R_{q_0}(y)\le(128\,\varphi(q_0)+32)y^{-1/2+\varepsilon}` for every $`\varepsilon>0` and all
-sufficiently large $`y`. The {bpref "one_sided_criterion"}[one-sided criterion] turns this into
-nonvanishing of Dirichlet $`L`-functions in $`\operatorname{Re}s>1/2`, with the principal character
-excepted at its pole $`s=1`.
+sufficiently large real $`y`. This holds for every prime in the class. At fixed modulus
+the threshold may depend on $`d` and $`\varepsilon`.
+
+For a character modulo $`N`, take $`q_0=18480N`. Apply the
+{bpref "one_sided_criterion"}[one-sided criterion] to the character induced to this modulus
+and pass back to the original character. This gives nonvanishing in $`\operatorname{Re}s>1/2`
+away from $`s=1`. At that point Dirichlet’s theorem gives nonvanishing for nonprincipal
+characters. The point is excluded for the principal character.
 
 Throughout, the {bpref "prime_remainder"}[prime remainder] is
 $$`R_q(x) = \sum_{1 \le n \le x} \lambda(n)\left(\frac{1}{n} - \frac{1}{x}\right) - \frac{\log x}{\varphi(q)} - c_q,`

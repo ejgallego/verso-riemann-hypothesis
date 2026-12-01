@@ -30,9 +30,9 @@ of $`E`. The common allowance for the weighted local losses is $`f a(\log b)^3`.
 
 # Ramified source forms and the two chains
 
-The source for Theorem A is the subspace on which averaging over the central scalings at
-$`N` gives zero. One can reach this subspace from a short spanning family on the full source
-by taking differences of translates.
+At level $`N`, the source for Theorem A consists of forms with zero mean under the powers of the
+chosen central scaling at each place dividing $`\pi_N`. One can reach this subspace from a short
+spanning family on the full source by taking differences of translates.
 
 :::definition "ramified_source_forms" (lean := "New.Data.ramifiedSourceForms") (leanDocstring := "New.Data.ramifiedSourceForms") (uses := "admissible_data") (parent := "upper_bound")
 :::
@@ -44,8 +44,8 @@ by taking differences of translates.
 The free level on $`X_0` makes a form a sum of delta forms on the finite adelic classes. At each
 class, a short lattice basis carries weight vectors obtained by evaluation at roots of unity to
 vectors that are integral at every finite place. The roots of unity have absolute value one
-under every conjugation, and the bound on the basis entries gives the required squared-norm
-bound for their images. These evaluations span the weight space, giving short generators of
+under every field automorphism of $`\mathbb{C}`. The bound on the basis entries then gives the
+required squared-norm bound for their images. These evaluations span the weight space, giving short generators of
 all source forms with squared-norm bound $`\exp(D.\mathrm{errorUnit})/4^f`.
 
 For each place $`w` dividing $`\pi_N`, the difference operator $`1-z_w` removes the mean under
@@ -57,9 +57,9 @@ factors therefore send the short generators to ramified generators within the as
 
 A {bpref "upper_chain_datum"}[chain datum] specifies which finite translations of the kernel
 vacua appear and with what coefficients. Its joint invariance makes it compatible with the
-levels of the chain. For divisibility the key constraint is integrality away from the twist
-modulus. For size the key constraint is the bound on conjugate coefficients when that
-modulus is empty.
+levels of the chain. Divisibility uses the integrality of the coefficients away from the twist
+modulus. When the twist has empty ramification set, the sum of their absolute values is bounded
+after every field automorphism of the complex numbers.
 
 :::definition "upper_chain_datum" (lean := "New.Data.IsChainDatum") (leanDocstring := "New.Data.IsChainDatum") (uses := "admissible_data") (parent := "upper_bound")
 :::
@@ -79,10 +79,12 @@ Schwartz tensors over the outer classes gives a jointly invariant tensor for tha
 
 The evaluated data and the weights of the finite sums express this tensor in translates of the
 glued vacuum. Their coefficients have a common denominator bound away from the twist modulus.
-Choose a unit to absorb the common scalar and denominator, taking the unit to be one when
-the common scalar vanishes and the rescaled tensor is zero. Then choose supported representatives
-of the translates with the same glued vacuum. This gives the
-{bpref "upper_chain_datum"}[chain datum] and its coefficient bounds. The unit is independent of the twist.
+Divide the product of the auxiliary unfolding scalars by the common denominator and take the
+inverse as a normalizing unit when the quotient is nonzero. When it vanishes, use the unit one
+and the rescaled tensor is zero. Choose supported representatives of the translates with the
+same glued vacuum. This gives the {bpref "upper_chain_datum"}[chain datum] and its coefficient
+bounds. The scalar in the seesaw identity is the inverse of the normalizing unit, so it is
+nonzero and independent of the twist.
 :::
 
 # Colength at exceptional primes
@@ -189,8 +191,8 @@ $`x_1` and the scale inequalities give $`f a(\log b)^3`.
 
 # Size at infinity and passage to the target
 
-The untwisted composite lift has two kinds of contributions to its log squared norm. The
-{bpref "jet_size"}[jet sizes] enter through the archimedean kernels. The
+Two kinds of terms enter the logarithmic bound for the squared norm of the untwisted composite
+lift. The {bpref "jet_size"}[jet sizes] enter through the archimedean kernels. The
 {bpref "prime_sum"}[prime sums] enter when that estimate is expressed in terms of the
 {bpref "main_amount"}[main amount], the {bpref "total_remainder"}[total remainder], and the
 finite-place gains that the normalization will cancel.

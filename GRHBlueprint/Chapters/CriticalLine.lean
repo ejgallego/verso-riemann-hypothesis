@@ -27,11 +27,13 @@ in {bpref "public_rh"}[Mathlib's form] and as an
 statements concern the open strip $`0<\operatorname{Re}s<1`. The zeta statements concern zeros
 away from $`1` and the trivial zeros $`-2,-4,\ldots`.
 
-All five start from {bpref "grh_half_plane"}[nonvanishing to the right of one half], with the pole
-at $`s=1` of the principal character excepted. In the open strip, the functional equation carries
-a zero $`s` of $`L(\cdot,\chi)` to the reflected zero $`1-s` of $`L(\cdot,\chi^{-1})`. Nonvanishing
-to the right of $`1/2` for both characters forces $`\operatorname{Re}s=1/2`. The character modulo
-$`1` has $`\zeta` as its $`L`-function, giving the strip conclusion for zeta as well.
+The half-plane theorem gives {bpref "grh_half_plane"}[nonvanishing to the right of one half]
+whenever $`s\ne 1` or $`\chi` is nonprincipal. The principal character’s $`L`-function has
+a pole at $`s=1`. All five conclusions follow from this theorem. In the open strip, the
+functional equation carries a zero $`s` of $`L(\cdot,\chi)` to the reflected zero $`1-s` of
+$`L(\cdot,\chi^{-1})`. Nonvanishing for both characters bounds both real parts by $`1/2`.
+Their sum is $`1`, so $`\operatorname{Re}s=1/2`. The character modulo $`1` has $`\zeta` as
+its $`L`-function, giving the strip conclusion for zeta as well.
 
 The {bpref "dirichlet_reflection"}[Dirichlet reflection lemma] and the
 {bpref "zeta_reflection"}[zeta reflection lemma] use the

@@ -28,7 +28,8 @@ Write $`E_\psi(s)` for the entire Dirichlet $`L`-function of $`\psi`, obtained b
 $`s-1` for the principal character. Write $`\psi\chi_K` for the quadratic twist by the Legendre
 symbol modulo $`d`. The {bpref "integral_prime_remainder"}[Laplace transform of the remainder]
 is expressed through a {bpref "log_deriv_mean"}[mean of logarithmic derivatives] $`G_q`.
-Its residues compare zero multiplicities for the {bpref "one_sided_criterion"}[one-sided criterion].
+The residues of that transform compare zero multiplicities for the
+{bpref "one_sided_criterion"}[one-sided criterion].
 Bounds on the transform give the decay needed at the larger cut-off.
 
 # The smoothed remainder
@@ -181,7 +182,7 @@ of $`\ell`.
 :::
 
 :::proof "tauberian_decay"
-For large $`u`, a normalised Taylor coefficient of the transform at $`1+H` is an average of
+For large $`u`, a normalized Taylor coefficient of the transform at $`1+H` is an average of
 $`R` against a Gamma density with mean $`u` and standard deviation at most $`u^{-B-1}`.
 Lipschitz continuity controls the difference of this average from $`R(u)`. Cauchy's estimate,
 using a disc extending slightly to the left of $`1` inside the given region, bounds the

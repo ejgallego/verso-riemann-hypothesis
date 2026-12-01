@@ -16,8 +16,8 @@ set_option verso.blueprint.externalCode.sourceLinkTemplate ""
 htmlSplit := .never
 %%%
 
-{bpref "colength_dvd"}[Colength bounds] control how much determinant is lost when a matrix
-carries a family into an integral module. They give a
+{bpref "colength_dvd"}[Colength bounds] control the determinant cost of carrying a family
+into an integral module by a matrix. They give a
 {bpref "index_le_of_colength"}[criterion for the index of a twisted lattice].
 {bpref "height_le"}[Heights] combine local bounds over all primes with a single archimedean
 bound, which is how the {bpref "height_volume_div"}[twisted Gram determinants are compared].
@@ -85,7 +85,7 @@ $`\iota : \mathbb{C} \simeq \overline{\mathbb{Q}}_\ell`. The family may vary wit
 The clearing scalar is shared, so the archimedean contribution is paid once.
 Multiplying two families multiplies their clearing scalars and adds the bounds. For the
 {bpref "height_scaled_gram"}[scaled Gram determinant], a bound at the finite places suffices.
-The {bpref "height_nonneg_one"}[height of the constant family one] then gives the sign in the
+The {bpref "height_nonneg_one"}[height of the constant family with value one] then gives the sign in the
 {bpref "covolume_add_index_nonneg"}[covolume and index inequality].
 
 :::definition "height_le" (lean := "TauCeti.PrimePadicIso.HeightLe") (leanDocstring := "TauCeti.PrimePadicIso.HeightLe") (parent := "lattices_and_heights")
@@ -105,8 +105,8 @@ the resulting costs is a sum of the original costs over the subset where they ar
 
 :::proof "height_nonneg_one"
 Take a witness $`H` for the height of the constant family $`1`. The archimedean bound forces $`H`
-to be algebraic. Otherwise an automorphism could send $`H` to $`H+1`, so its iterates would have
-unbounded real part. Let $`n=[\mathbb{Q}(H):\mathbb{Q}]` and take the nonzero rational norm of $`H`.
+to be algebraic. Otherwise a field automorphism of $`\mathbb{C}` could send $`H` to $`H+1`,
+and its iterates would have unbounded real part. Let $`n=[\mathbb{Q}(H):\mathbb{Q}]` and take the nonzero rational norm of $`H`.
 At every place the norm is a product of $`n` conjugates. Its logarithmic bounds are therefore
 $`n\alpha` at infinity and $`n h_\ell \log \ell` at $`\ell`. Sum over the primes containing the
 support of the rational norm to apply the product formula. The result is $`0 \le nc`.

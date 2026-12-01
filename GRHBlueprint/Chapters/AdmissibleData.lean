@@ -21,7 +21,7 @@ htmlSplit := .never
 %%%
 
 Fix a positive multiple $`q_0` of $`18480 = 16 \cdot 3 \cdot 5 \cdot 7 \cdot 11` and a prime
-$`d \equiv q_0/2 - 1 \pmod{q_0}`. These parameters $`P` determine $`K = \mathbb{Q}(\sqrt{-d})`.
+$`d \equiv q_0/2 - 1 \pmod{q_0}`. These parameters form $`P` and determine $`K = \mathbb{Q}(\sqrt{-d})`.
 As the integer cut-off $`x` grows, the {bpref "admissible_data"}[admissible data] $`D` specify
 the scales, ranks, levels and weights, and the extension $`E=K(\zeta)` with $`\zeta` of order $`q_1`.
 The number $`m` of lifts is a power of $`2`, and the rank $`r` is a power of $`3`.
@@ -29,11 +29,12 @@ The number $`m` of lifts is a power of $`2`, and the rank $`r` is a power of $`3
 In the identification of the infinite places with $`(\mathbb{Z}/q_1\mathbb{Z})^\times`,
 the $`a`-places are those of class $`1` modulo $`q_0`. The $`b`-places form a
 {bpref "sparse_place_set"}[sparse subset] of class $`-1`. They have weight $`b=a/x`, and all
-other places have weight $`a/x_1`. These two weights give the two cut-offs in the
-{bpref "total_remainder_eq"}[formula for the total remainder].
+other places have weight $`a/x_1`, using integer division. These two weight values lead to the
+two cut-offs in the {bpref "total_remainder_eq"}[formula for the total remainder].
 
-The lifts $`\Theta_\vartheta`, with the inner products, conjugates and integrality of
-algebraic forms, make the space of target forms a {bpref "twisted_lattice"}[twisted lattice].
+The lifts $`\Theta_\vartheta` make the space of target forms a {bpref "twisted_lattice"}[twisted lattice].
+This uses the inner products, the action of field automorphisms on the coordinates for the
+trivial twist, and the integral modules of algebraic forms.
 A target form is {bpref "integral_vectors"}[integral] at a pair above $`\ell` if its lifts are
 integral for every allowed twist. Here $`\vartheta` is an $`m`-fold twist and it is allowed at
 $`\ell` when the norm of its modulus is prime to $`\ell`. This

@@ -10,7 +10,8 @@ open Informal
 #doc (Manual) "Integral forms are long" =>
 
 Theorem C gives a lower bound for $`c+2\delta` when an independent family spans almost all
-of the target. Here $`c` bounds logarithmic squared covolume and $`\delta` bounds index.
+of the target. Here $`c` bounds the logarithm of the squared covolume and corresponds to
+$`V` in the overview. The parameter $`\delta` bounds the logarithmic index.
 Theorem C supplies the lower side of
 {bpref "main_inequality"}[the comparison with Theorems A and B], with the
 {bpref "main_amount"}[main amount] as its leading term.
@@ -37,7 +38,8 @@ To compare twisted and untwisted covolumes, first use
 {bpref "chain_determinant_inverse_height"}[inverse ratio estimate] controls the height of
 $`Z(1)/Z(\xi_\iota)`. The {bpref "chain_determinant"}[chain determinant]
 $`Z(\xi)=\det(\Theta_\xi^*\Theta_\xi)` is the Gram determinant of the images of an orthonormal basis
-of the full target space. These two inputs enter the
+of the full target space. The auxiliary forms supply the missing vectors, and the height
+estimate controls the determinant ratio. Both enter the
 {bpref "long_forms_completion_cost"}[bound with an explicit completion cost].
 
 :::theorem "long_forms" (parent := "determinant_bound") (lean := "New.Data.integral_forms_long") (leanDocstring := "New.Data.integral_forms_long") (uses := "index_le, covolume_le, admissible_data, target_lattice, main_amount")
