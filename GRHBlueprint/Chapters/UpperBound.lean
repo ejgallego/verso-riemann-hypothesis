@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 
 open Verso.Genre
@@ -66,6 +67,8 @@ after every field automorphism of the complex numbers.
 
 :::definition "composite_lift" (lean := "New.Data.compositeLift") (leanDocstring := "New.Data.compositeLift") (uses := "admissible_data") (parent := "upper_bound")
 :::
+
+{grh_figure "seesaw"}
 
 :::theorem "seesaw_identity" (lean := "New.Data.seesaw_identity") (leanDocstring := "New.Data.seesaw_identity") (uses := "admissible_data, ramified_source_forms, upper_chain_datum, composite_lift") (parent := "upper_bound")
 :::

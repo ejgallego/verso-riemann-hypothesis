@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 
 open Verso.Genre
@@ -28,6 +29,11 @@ The errors per dimension are
 * $`f a (\log b)^4` for the size bound in Theorem A(a)
 * $`20\log(1+2b^2)\cdot f a (\log b)^3` for twice the index bound from Theorems A(b) and B
 * $`3f a (\log b)^4` for the lower bound in Theorem C
+
+In the figure, $`\dim T=d_T` is the target dimension. The two allowances in the overview are
+$`E_C=3S` and $`E_{AB}=S+2I`.
+
+{grh_figure "cancellation"}
 
 The family has $`n\ge d_T/2>0`. Hence $`m\,\mathrm{totalRemainder}` is at most twice the sum of
 these errors, which fits within $`f a (\log b)^5`.

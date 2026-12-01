@@ -1,0 +1,82 @@
+import VersoManual
+import GRHBlueprint.Diagrams.Proof
+import GRHBlueprint.Diagrams.Paths
+
+namespace GRHBlueprint.Diagrams
+
+open Lean Verso ArgParse Doc Elab Genre.Manual
+open Drawing
+
+private def sceneFor (key : String) : Option Scene :=
+  [criticalStrip, cancellation, seesaw, exchange].find? (·.id == key)
+
+private def sceneFromJson (data : Json) : Option Scene := do
+  let .str key := data | none
+  sceneFor key
+
+open Verso.Output.Html in
+private def figureHtml (scene : Scene) : Verso.Output.Html :=
+  let figureId := "grh-figure-" ++ scene.id
+  let titleId := figureId ++ "-title"
+  let descId := figureId ++ "-desc"
+  let viewBox := s!"0 0 {scene.width} {scene.height}"
+  html%{
+    <figure id={figureId} class="grh-figure">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox={viewBox}
+          width={toString scene.width} height={toString scene.height}
+          role="img" aria-labelledby={titleId} aria-describedby={descId}>
+        <title id={titleId}>{Lean.Html.text scene.title}</title>
+        <desc id={descId}>{Lean.Html.text scene.desc}</desc>
+        {Lean.Html.raw scene.svgBody}
+      </svg>
+      <figcaption>{Lean.Html.text scene.caption}</figcaption>
+    </figure>
+  }
+
+block_extension Block.grhFigure (key : String) where
+  data := Json.str key
+  traverse _ _ _ := pure none
+  toHtml := some fun _ _ _ data _ => do
+    let some scene := sceneFromJson data
+      | reportError "Invalid GRH figure data" *> pure .empty
+    pure (figureHtml scene)
+  toTeX := some fun _ _ _ data _ => do
+    let some scene := sceneFromJson data
+      | reportError "Invalid GRH figure data" *> pure .empty
+    pure (.text (scene.title ++ ". " ++ scene.desc ++ " " ++ scene.caption))
+  extraCss := [r#"
+.grh-figure {
+  max-inline-size: 40rem;
+  margin-block: 1.75rem;
+  margin-inline: auto;
+}
+.grh-figure > svg {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: auto;
+  background: #fff;
+  border: 1px solid #d7e0eb;
+  border-radius: .75rem;
+}
+.grh-figure > figcaption {
+  margin-block-start: .65rem;
+  line-height: 1.5;
+  font-size: .95em;
+}
+"#]
+
+structure FigureConfig where
+  key : String
+
+instance [Monad m] [MonadInfoTree m] [MonadLiftT CoreM m] [MonadEnv m] [MonadError m] :
+    FromArgs FigureConfig m := ⟨FigureConfig.mk <$> .positional `key .string⟩
+
+/-- Insert one of the figures defined in this module, identified by its stable key. -/
+@[block_command]
+def _root_.grh_figure : BlockCommandOf FigureConfig := fun cfg => do
+  unless (sceneFor cfg.key).isSome do
+    throwError "Unknown GRH figure '{cfg.key}'"
+  ``(Verso.Doc.Block.other (GRHBlueprint.Diagrams.Block.grhFigure $(quote cfg.key)) #[])
+
+end GRHBlueprint.Diagrams

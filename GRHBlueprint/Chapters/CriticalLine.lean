@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Statements
 import Main
 
@@ -34,6 +35,8 @@ functional equation carries a zero $`s` of $`L(\cdot,\chi)` to the reflected zer
 $`L(\cdot,\chi^{-1})`. Nonvanishing for both characters bounds both real parts by $`1/2`.
 Their sum is $`1`, so $`\operatorname{Re}s=1/2`. The character modulo $`1` has $`\zeta` as
 its $`L`-function, giving the strip conclusion for zeta as well.
+
+{grh_figure "critical-strip"}
 
 The {bpref "dirichlet_reflection"}[Dirichlet reflection lemma] and the
 {bpref "zeta_reflection"}[zeta reflection lemma] use the

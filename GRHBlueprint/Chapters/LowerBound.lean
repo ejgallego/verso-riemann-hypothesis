@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 
 open Verso.Genre
@@ -187,6 +188,8 @@ the {bpref "good_projection_integral"}[integrality estimate]. The
 {bpref "good_projection_size"}[squared-norm estimate] bounds the logarithmic cost of the projection
 by $`x^{99}`, which the parameter inequalities absorb.
 :::
+
+{grh_figure "exchange"}
 
 :::theorem "long_forms_completion_cost" (parent := "determinant_bound") (lean := "New.Data.integral_forms_long_with_completion_cost") (leanDocstring := "New.Data.integral_forms_long_with_completion_cost") (uses := "index_le, covolume_le, admissible_data, target_lattice, main_amount")
 :::
