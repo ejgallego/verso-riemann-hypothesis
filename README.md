@@ -1,10 +1,10 @@
 # Generalized Riemann Hypothesis — Verso Blueprint
 
-Standalone [Verso Blueprint](https://github.com/leanprover/verso-blueprint) covering the
-116 declarations in the community-maintained Lean 4 proof of the Generalized Riemann
-Hypothesis for Dirichlet $L$-functions. Its 13 chapters connect the lattice and analytic foundations
-to Theorem A on short forms, Theorem B on spanning, Theorem C on determinants, and the final
-nonvanishing argument.
+This [Verso Blueprint](https://github.com/leanprover/verso-blueprint) presents
+116 declarations from the community Lean 4 proof of the Generalized Riemann Hypothesis for
+Dirichlet $L$-functions. The landing page follows the argument from zeros on the critical line
+back to one cancellation. The 13 chapters develop the three estimates behind it and the
+lattice and analytic foundations. Inline references open the corresponding statements.
 
 - **Official mirror**: <https://x80.org/rh-bp/>
 - **GitHub Pages mirror**: <https://ejgallego.github.io/rh-bp/> ([`ejgallego/rh-bp`](https://github.com/ejgallego/rh-bp))
@@ -19,6 +19,9 @@ The [spine catalog](scripts/wave1_spine.json) records statement and proof depend
 For definitions, statement dependencies include the defining expression or structure fields.
 A proof dependency is additional to the statement. The catalog names each intervening Lean
 declaration when a displayed edge abbreviates several proof steps.
+
+The [VBP UX friction log](VBP_UX_FRICTION.md) records what readers see in theorem previews
+and the grouped graph, with concrete proposals for navigating this proof.
 
 ## Setup & Build
 

@@ -19,74 +19,88 @@ open Informal
 
 #doc (Manual) "Zeros on the critical line" =>
 
-Assume half-plane nonvanishing for every Dirichlet character, with the principal pole at $`s = 1`
-excepted. In the open strip $`0 < \operatorname{Re} s < 1` the functional equation pairs a zero
-$`s` of $`L(\cdot, \chi)` with the reflected zero $`1 - s` of $`L(\cdot, \chi^{-1})`. Neither lies
-to the right of $`1/2`, so both have real part $`1/2`. The character modulo $`1` has the Riemann zeta function as its $`L`-function, so the strip
-result for Dirichlet characters also gives the zeta result.
+The five public theorems record the {bpref "public_half_plane"}[zero-free half-plane], the
+{bpref "public_dirichlet_zeros"}[critical-line statement for Dirichlet characters] and its
+{bpref "public_primitive_zeros"}[primitive-character specialization], and the Riemann Hypothesis
+in {bpref "public_rh"}[Mathlib's form] and as an
+{bpref "public_zeta_zeros"}[explicit assertion about zeta zeros]. The Dirichlet critical-line
+statements concern the open strip $`0<\operatorname{Re}s<1`. The zeta statements concern zeros
+away from $`1` and the trivial zeros $`-2,-4,\ldots`.
 
-The two reflection lemmas take the half-plane statement as a hypothesis $`h`. The unconditional
-proof enters only when the public theorems at the end of this chapter apply them.
+All five start from {bpref "grh_half_plane"}[nonvanishing to the right of one half], with the pole
+at $`s=1` of the principal character excepted. In the open strip, the functional equation carries
+a zero $`s` of $`L(\cdot,\chi)` to the reflected zero $`1-s` of $`L(\cdot,\chi^{-1})`. Nonvanishing
+to the right of $`1/2` for both characters forces $`\operatorname{Re}s=1/2`. The character modulo
+$`1` has $`\zeta` as its $`L`-function, giving the strip conclusion for zeta as well.
 
-:::lemma_ "dirichlet_reflection" (lean := "New.zeros_on_line") (leanDocstring := "New.zeros_on_line") (uses := "half_plane_statement")
+The {bpref "dirichlet_reflection"}[Dirichlet reflection lemma] and the
+{bpref "zeta_reflection"}[zeta reflection lemma] use the
+{bpref "half_plane_statement"}[half-plane assertion] as a hypothesis. The public statements
+apply them with the unconditional half-plane theorem.
+
+:::lemma_ "dirichlet_reflection" (parent := "public_conclusions") (lean := "New.zeros_on_line") (leanDocstring := "New.zeros_on_line") (uses := "half_plane_statement")
 :::
 
 :::proof "dirichlet_reflection"
-The half-plane hypothesis rules out a positive meromorphic order to the right of $`1/2`
-because a positive order would give a zero away from the pole. Apply the functional-equation
-criterion for Dirichlet $`L`-functions, which identifies this zero-free half-plane condition
-with the critical-line statement in the open strip.
+The {bpref "half_plane_statement"}[half-plane hypothesis] rules out positive meromorphic order to
+the right of $`1/2`, since a positive order gives a zero away from the pole. Apply the
+functional-equation criterion for Dirichlet $`L`-functions to obtain the critical-line statement in
+the open strip.
 :::
 
-:::lemma_ "zeta_reflection" (lean := "New.zeta_zeros_on_line") (leanDocstring := "New.zeta_zeros_on_line") (uses := "half_plane_statement")
+:::lemma_ "zeta_reflection" (parent := "public_conclusions") (lean := "New.zeta_zeros_on_line") (leanDocstring := "New.zeta_zeros_on_line") (uses := "half_plane_statement")
 :::
 
 :::proof "zeta_reflection" (uses := "dirichlet_reflection")
-Use the equivalence between the Riemann Hypothesis and the critical-line assertion for
-zeta zeros in the open strip. For such a zero, apply the Dirichlet strip theorem to the
-character modulo $`1`. Its $`L`-function equals $`\zeta`, so the zero has real part $`1/2`.
+Use the equivalence between the Riemann Hypothesis and the critical-line assertion for zeta zeros
+in the open strip. For such a zero, apply the
+{bpref "dirichlet_reflection"}[Dirichlet strip theorem] to the character modulo $`1`. Its
+$`L`-function equals $`\zeta`, so the zero has real part $`1/2`.
 :::
 
-The public statements follow.
-
-:::theorem "public_half_plane" (lean := "LFunction_ne_zero_of_half_lt_re") (leanDocstring := "LFunction_ne_zero_of_half_lt_re") (uses := "half_plane_statement")
+:::theorem "public_half_plane" (parent := "public_conclusions") (lean := "LFunction_ne_zero_of_half_lt_re") (leanDocstring := "LFunction_ne_zero_of_half_lt_re") (uses := "half_plane_statement")
 :::
 
 :::proof "public_half_plane" (uses := "grh_half_plane")
-This is the main theorem in half-plane form.
+Use {bpref "grh_half_plane"}[the unconditional half-plane theorem].
 :::
 
-:::theorem "public_dirichlet_zeros" (lean := "LFunction_eq_zero_re") (leanDocstring := "LFunction_eq_zero_re")
+:::theorem "public_dirichlet_zeros" (parent := "public_conclusions") (lean := "LFunction_eq_zero_re") (leanDocstring := "LFunction_eq_zero_re")
 :::
 
 :::proof "public_dirichlet_zeros" (uses := "grh_half_plane, dirichlet_reflection")
-Apply the Dirichlet reflection lemma to the main theorem in half-plane form.
+Apply the {bpref "dirichlet_reflection"}[Dirichlet reflection lemma] to
+{bpref "grh_half_plane"}[the half-plane theorem].
 :::
 
-For a primitive character the statement is a special case: for every $`N \ge 1` and every
+The {bpref "public_dirichlet_zeros"}[strip assertion for all characters] specializes to
+primitive characters. For every $`N \ge 1` and every
 *primitive* Dirichlet character $`\chi` modulo $`N`, every zero $`s` of $`L(s, \chi)` with
 $`0 < \operatorname{Re} s < 1` has $`\operatorname{Re} s = 1/2`.
 
-:::theorem "public_primitive_zeros" (lean := "LFunction_eq_zero_re_of_isPrimitive") (leanDocstring := "LFunction_eq_zero_re_of_isPrimitive")
+:::theorem "public_primitive_zeros" (parent := "public_conclusions") (lean := "LFunction_eq_zero_re_of_isPrimitive") (leanDocstring := "LFunction_eq_zero_re_of_isPrimitive")
 :::
 
 :::proof "public_primitive_zeros" (uses := "public_dirichlet_zeros")
-Forget the primitivity hypothesis.
+Apply the {bpref "public_dirichlet_zeros"}[strip theorem for every Dirichlet character] to the
+given primitive character.
 :::
 
-Mathlib's statement of the Riemann Hypothesis says: every zero $`s \ne 1` of $`\zeta` that is not
-of the form $`s = -2(n+1)` for a natural number $`n` has $`\operatorname{Re} s = 1/2`.
+In Mathlib's statement of the Riemann Hypothesis, every zero $`s` of $`\zeta` outside
+$`\{1\}\cup\{-2(n+1):n\in\mathbb{N}\}` has $`\operatorname{Re}s=1/2`.
 
-:::theorem "public_rh" (lean := "riemannHypothesis") (leanDocstring := "riemannHypothesis")
+:::theorem "public_rh" (parent := "public_conclusions") (lean := "riemannHypothesis") (leanDocstring := "riemannHypothesis")
 :::
 
 :::proof "public_rh" (uses := "grh_half_plane, zeta_reflection")
-Apply the zeta reflection lemma to the main theorem in half-plane form.
+Apply the {bpref "zeta_reflection"}[zeta reflection lemma] to
+{bpref "grh_half_plane"}[the half-plane theorem].
 :::
 
-:::theorem "public_zeta_zeros" (lean := "riemannZeta_eq_zero_re") (leanDocstring := "riemannZeta_eq_zero_re")
+:::theorem "public_zeta_zeros" (parent := "public_conclusions") (lean := "riemannZeta_eq_zero_re") (leanDocstring := "riemannZeta_eq_zero_re")
 :::
 
 :::proof "public_zeta_zeros" (uses := "public_rh")
-This is the Riemann Hypothesis as stated in Mathlib.
+Use the {bpref "public_rh"}[Mathlib Riemann Hypothesis theorem], whose conclusion is precisely the
+explicit zeta-zero statement.
 :::

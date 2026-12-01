@@ -17,63 +17,99 @@ open Informal
 
 #doc (Manual) "Short forms and enough forms" =>
 
-The source consists of ramified forms on the Hermitian space $`X_0`, whose rank is $`k = r + 1 - m`.
-The space of target forms has complex dimension $`d_T`. The translates $`s\mathfrak{p}` ({name}`New.Data.normalizedPoincare`) of a fixed map
-$`\mathfrak{p}` from the source to the target are indexed by the finite group
-$`\bar G = \prod_w \mathrm{GL}_r(\mathbb{F}_w)` ({name}`New.Data.chosenGL`), the product over the chosen
-places $`w` above the two level primes $`p_0` and $`p_1`, where $`\mathbb{F}_w` is the residue
-field at $`w`. Theorems A and B say that the source is
-spanned by integral forms $`\varphi` whose images $`s\mathfrak{p}\varphi` have short lifts
-$`\Theta_1 s\mathfrak{p}\varphi`, that these images have small index, and that the images of few
-translates span almost all of the target.
+The {bpref "main_inequality"}[main inequality] needs a large independent family of target
+forms with two bounds on the same family. {bpref "short_span"}[Theorem A(a)] gives generators
+whose untwisted lifts are short at every conjugate. {bpref "short_index"}[Theorem A(b)] controls
+how much it costs to make the lifted images integral. {bpref "enough_forms"}[Theorem B] finds
+few translates of the source image that together span almost all of the target.
 
-:::theorem "short_span" (lean := "New.Data.span_short_integralRamified_eq_top") (leanDocstring := "New.Data.span_short_integralRamified_eq_top") (uses := "admissible_data, main_amount, total_remainder, ramified_source_forms")
+Fix {bpref "admissible_data"}[admissible data] $`D`. The source $`\mathrm{src}` consists of
+{bpref "ramified_source_forms"}[ramified forms] on the Hermitian space $`X_0` of rank
+$`k=r+1-m`. The target consists of the good forms on $`Y_0` and has complex dimension $`d_T`.
+The finite group $`\bar G=\prod_w \mathrm{GL}_r(\mathbb F_w)` acts on principal-level forms on
+$`Y_0`. The product runs over the chosen places above the two level primes, and $`\mathbb F_w`
+is the residue field at $`w`. Write $`\mathcal P` for the Poincaré map and $`e_0` for the
+projection onto the good forms. For $`s\in\bar G` the normalized map is
+$$`s\mathfrak p=c_B c_{ss}^{-1}|\bar G|e_0 s\mathcal P.`
+The common constant $`c_{ss}\ne0` comes from the {bpref "seesaw_identity"}[seesaw identity]. The
+positive rational factor $`c_B` uses the guaranteed divisibility at the finite primes. The
+{bpref "target_lattice"}[target lattice] tests integrality by lifting with $`\Theta_\vartheta`.
+At a finite embedding over $`p`, the allowed $`m`-fold twists have modulus norm prime to $`p`.
+Write $`\Theta_1` for the untwisted lift.
+
+Here $`f` counts the infinite places, $`a=xb` is the long weight, and $`m` is the number of lifts.
+The {bpref "main_amount"}[main amount] is $`mk` times the difference of the archimedean and
+finite-place contributions for one direction. The {bpref "total_remainder"}[total remainder] measures the excess of the prime
+sums at the $`a`-places over their expected main terms. The common allowance for the weighted
+local losses is $`D.\mathrm{errorUnit}=f a(\log b)^3`.
+
+:::theorem "short_span" (lean := "New.Data.span_short_integralRamified_eq_top") (leanDocstring := "New.Data.span_short_integralRamified_eq_top") (uses := "admissible_data, main_amount, total_remainder, ramified_source_forms") (parent := "upper_bound")
 :::
 
 :::proof "short_span" (uses := "short_ramified_span, upper_chain_datum, composite_lift, composite_lift_archimedean_size, good_projection_size, seesaw_identity, allowed_loss_budget")
-Use the ramified generators whose values are integral at every finite embedding and have
-conjugate squared norms at most $`\exp(D.\mathrm{errorUnit})`. For each such generator
-$`\varphi`, the normalized seesaw identity identifies the untwisted lower lift of
-$`c_{ss}^{-1}\mathcal P\varphi` with the upper composite lift. Its pointwise log squared norm is
-at most $`\mathrm{main}-m\,\mathrm{rem}+2\sum_p\mathrm{gain}(p)\log p+2D.\mathrm{errorUnit}`,
-where the sum runs over the small non-split primes. The good projection and translate pass to
-the class sum, adding at most $`x^{99}`.
+Start with the {bpref "short_ramified_span"}[short ramified generators]. They are integral at
+every finite embedding and have conjugate squared norms at most $`\exp(D.\mathrm{errorUnit})`.
+For each generator $`\varphi`, the {bpref "seesaw_identity"}[seesaw identity] identifies the
+untwisted lower lift of $`c_{ss}^{-1}\mathcal P\varphi` with the
+{bpref "composite_lift"}[upper composite lift] for an untwisted
+{bpref "upper_chain_datum"}[chain datum]. The
+{bpref "composite_lift_archimedean_size"}[size estimate for that lift] bounds its pointwise
+log squared norm by
+$`\mathrm{main}-m\,\mathrm{rem}+2\sum_p\mathrm{gain}(p)\log p+2D.\mathrm{errorUnit}`, where
+the sum runs over the non-split primes below the cutoff $`x_1`. The
+{bpref "good_projection_size"}[size bound under good projection] passes from this pointwise
+estimate to the class sum for the good translate, adding at most $`x^{99}`.
 
-The rational factor $`c_B` contributes $`2\log c_B` to the log squared norm. Its exponents are
-the negatives of $`\lfloor\mathrm{gain}(p)-\mathrm{allowedLoss}(p)\rfloor`. The weighted loss
-budget and rounding bound give
-$`\log c_B\le -\sum_p\mathrm{gain}(p)\log p+D.\mathrm{errorUnit}+b`. The gains cancel, and
-$`x^{99}+4D.\mathrm{errorUnit}+2b\le f a(\log b)^4` gives the asserted bound on the same
+At each non-split prime below $`x_1` and at the level prime $`N`, the exponent in $`c_B` is
+$`-\lfloor\mathrm{gain}(p)-\mathrm{allowedLoss}(p)\rfloor`. The
+{bpref "allowed_loss_budget"}[weighted loss budget] and the rounding bound give
+$`\log c_B\le -\sum_p\mathrm{gain}(p)\log p+D.\mathrm{errorUnit}+b`, with the same sum as
+above since the gain at $`N` vanishes. Multiplication by $`c_B` adds $`2\log c_B` to the log
+squared norm at every conjugate, so the two gain sums cancel. Finally
+$`x^{99}+4D.\mathrm{errorUnit}+2b\le f a(\log b)^4` gives the claimed bound on the original
 spanning family.
 :::
 
-:::theorem "short_index" (lean := "New.Data.indexLe_normalizedPoincare") (leanDocstring := "New.Data.indexLe_normalizedPoincare") (uses := "index_le, admissible_data, target_lattice, ramified_source_forms")
+:::theorem "short_index" (lean := "New.Data.indexLe_normalizedPoincare") (leanDocstring := "New.Data.indexLe_normalizedPoincare") (uses := "index_le, admissible_data, target_lattice, ramified_source_forms") (parent := "upper_bound")
 :::
 
 :::proof "short_index" (uses := "index_le_card_mul, composite_lift_local_divisibility, allowed_loss_budget, index_le_of_colength, good_projection_integral, seesaw_identity")
-First fix one translate $`s` and one finite embedding at a prime $`p`. Local divisibility gives
-a module $`S` with colength dividing $`p^j` in the integral source module, where
-$`j\le\mathrm{allowedLoss}(p)\dim_{\mathbb C}D.\mathrm{SourceForm}`. For its ramified members,
-the same $`S` works for every twist whose modulus has norm prime to $`p`. Apply the normalized seesaw
-identity for each such twist. The factor $`c_B` removes the integral part of the guaranteed
-valuation, leaving an integral lower lift. The normalized good projection preserves this
-integrality, so the images of the ramified members of $`S` are integral vectors of the target
-lattice at the chosen embedding.
+Fix one translate $`s` and one finite embedding at a prime $`p`. The
+{bpref "composite_lift_local_divisibility"}[local divisibility theorem] gives a module $`S`
+with {bpref "colength_dvd"}[colength dividing] $`p^j` in the integral source module,
+where $`j\le\mathrm{allowedLoss}(p)\dim_{\mathbb C}D.\mathrm{SourceForm}`. On its ramified
+members, the same $`S` works for every twist whose modulus has norm prime to $`p`. Apply the
+{bpref "seesaw_identity"}[seesaw identity] for each such twist after dividing the Poincaré
+image by $`c_{ss}`. The factor $`c_B` removes the integer part of the guaranteed valuation.
+The {bpref "good_projection_integral"}[integrality of the normalized good projection] then
+makes the images of the ramified members of $`S` into
+{bpref "integral_vectors"}[integral vectors of the target lattice] at this embedding.
 
 Pull back the colength relation along the inclusion of ramified forms and push it forward
-through $`s\mathfrak p`. The weighted sum of the allowed losses and the inequality
-$`\dim_{\mathbb C}D.\mathrm{SourceForm}\le 2\dim_{\mathbb C}\mathrm{src}` give the asserted
-index bound for a single translate. Assign each member of the given family to a translate
-whose image contains it. The index bound for the union adds the bounds for these groups.
+through $`s\mathfrak p`. To {bpref "index_le_of_colength"}[bound the index from the colengths],
+sum the local exponents weighted by $`\log p`. The
+{bpref "allowed_loss_budget"}[weighted loss budget] and
+$`\dim_{\mathbb C}D.\mathrm{SourceForm}\le 2\dim_{\mathbb C}\mathrm{src}` bound the index
+for a single translate by $`2D.\mathrm{errorUnit}\cdot\dim_{\mathbb C}\mathrm{src}`. Assign each
+member of the family to a translate whose image contains it and
+{bpref "index_le_card_mul"}[add the index bounds over the translates].
 :::
 
-:::theorem "enough_forms" (lean := "New.Data.enough_forms") (leanDocstring := "New.Data.enough_forms") (uses := "admissible_data, ramified_source_forms")
+:::theorem "enough_forms" (lean := "New.Data.enough_forms") (leanDocstring := "New.Data.enough_forms") (uses := "admissible_data, ramified_source_forms") (parent := "second_moment")
 :::
 
 :::proof "enough_forms" (uses := "spanning_target_positive, few_normalized_translates")
-The target has positive dimension. For $`\varepsilon = (8b^2)^{-1} < 1/16`, few translates of the
-image of all source forms span the target up to a missing fraction of at most
-$`16\varepsilon = 2/b^2`. Passing to
-the ramified forms loses at most their codimension for each translate, in total at most
-$`(2/b^2) d_T`.
+The {bpref "spanning_target_positive"}[target has positive dimension]. In the proof of the
+{bpref "few_normalized_translates"}[estimate for normalized translates], the greedy step on
+all source forms leaves at most $`16\varepsilon d_T=2d_T/b^2` dimensions missing for
+$`\varepsilon=(8b^2)^{-1}<1/16`. Restriction to ramified forms costs at most $`2d_T/b^2` more
+over all chosen translates, yielding rank at least $`(1-4/b^2)d_T`. The translate budget
+$`5d_T\log(1+2b^2)` bounds $`\#t` times the full source dimension and hence also bounds
+$`\#t\cdot\dim\mathrm{src}`.
 :::
+
+In the {bpref "main_inequality"}[main inequality], take a basis from the union of the
+translated generators. {bpref "covolume_le_of_norm_sq_at_le"}[Hadamard's inequality] turns
+their squared-norm bounds into the squared-covolume bound. The index estimate applies to the
+same basis, and the rank supplied by Theorem B lets {bpref "long_forms"}[Theorem C] give the
+lower bound on the combined covolume and index.

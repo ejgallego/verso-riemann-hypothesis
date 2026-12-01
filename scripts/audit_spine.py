@@ -6,7 +6,8 @@ specifies the expected chapter, declaration, native roles and axioms, prose
 realizations, and dependencies of every node. The catalog names the intermediate
 Lean declarations on compressed edges. The audit validates graph connectivity,
 statement and proof selections, VBP query results, recorded evidence,
-preview entries, rendered statements, source links, and complete page set.
+preview entries, rendered statements, source links, and complete page set. It
+also checks the narrative order, group views, and authored prose links.
 
 Use --site to audit another build directory and --catalog to supply an alternate
 expectation file. VBP_BIN can name a prebuilt vbp executable for read-only queries.
@@ -22,6 +23,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import cache as memoize
 from graphlib import CycleError, TopologicalSorter
+from itertools import zip_longest
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -60,6 +62,31 @@ FIXED_PAGES = {
 PUBLIC_CONCLUSIONS = {
     "public_half_plane", "public_dirichlet_zeros", "public_primitive_zeros", "public_rh", "public_zeta_zeros",
 }
+CHAPTER_ORDER = (
+    "CriticalLine", "OneSidedBound", "MainInequality", "ShortAndEnough", "UpperBound", "Spanning",
+    "LongForms", "LowerBound", "AdmissibleData", "PrimeSums", "PrimeRemainders", "TwistedLattice",
+    "LatticeFoundations",
+)
+CHAPTER_GROUPS = {
+    "CriticalLine": "public_conclusions",
+    "OneSidedBound": "analytic_reduction",
+    "MainInequality": "central_inequality",
+    "ShortAndEnough": "upper_bound",
+    "UpperBound": "upper_bound",
+    "Spanning": "second_moment",
+    "LongForms": "determinant_bound",
+    "LowerBound": "determinant_bound",
+    "AdmissibleData": "data_and_prime_sums",
+    "PrimeSums": "data_and_prime_sums",
+    "PrimeRemainders": "analytic_reduction",
+    "TwistedLattice": "lattices_and_heights",
+    "LatticeFoundations": "lattices_and_heights",
+}
+GROUP_EXCEPTIONS = {
+    "half_plane_statement": "public_conclusions",
+    "grh_half_plane": "public_conclusions",
+    "enough_forms": "second_moment",
+}
 CATALOG_NODE_KEYS = {
     "chapter", "decl", "source", "statementUses", "proofUses", "nativeRoles", "adopted", "axioms",
 }
@@ -69,6 +96,12 @@ SOURCE_LINK = re.compile(
 ANY_SOURCE_LINK = re.compile(r'class="bp_external_decl_source_path"')
 LIST_MARKER = re.compile(r"^[ \t]*(?:[*+-]|[0-9]+[.)])[ \t]+", re.M)
 DIV_TAG = re.compile(r"<(/?)div\b")
+AUTHORED_REFERENCE = re.compile(r'\{bpref[ \t]+"([^"]+)"\}')
+REFERENCE_TRIGGER = re.compile(
+    r'<span\b(?=[^>]*\bclass="bp_inline_preview_ref")(?=[^>]*\bdata-bp-preview-eyebrow="Reference")[^>]*>')
+REFERENCE_LINK = re.compile(r'\s*<a\b(?P<attrs>[^>]*)>(?P<body>.*?)</a>', re.S)
+HIDDEN = re.compile(r'\s(?:hidden(?=\s|=|>|$)|aria-hidden="true")')
+DOT_EDGE = re.compile(r'^\s*"([A-Za-z0-9_-]+)" -> "([A-Za-z0-9_-]+)"(?: \[|;)', re.M)
 
 failures = []
 link_revs = set()
@@ -252,9 +285,7 @@ def check_uses(label, want_s, want_p, previews, pages, uses):
         canonical = get(previews.get(key), "href")
         if canonical is None or entry.get("href") != canonical:
             fail(f"{label}: use of {target} links {entry.get('href')!r}, manifest has {canonical!r}")
-        page, _, anchor = (entry.get("href") or "").partition("#")
-        page_file = (Path(unquote(page)) / "index.html").as_posix()
-        if not anchor or f'id="{anchor}"' not in pages.get(page_file, ""):
+        if not resolves_to_page_anchor(entry.get("href") or "", pages):
             fail(f"{label}: use of {target} has no page or anchor for {entry.get('href')!r}")
     return len(got_s), len(got_p)
 
@@ -627,21 +658,154 @@ def check_keys(what, actual, expected):
              f"missing {sorted(set(expected) - set(actual))}, count {len(actual)} vs {len(expected)}")
 
 
-def check_graph(manifest):
-    """Compare the published graph to the catalog as well as the per-node queries."""
+def chapter_page(href):
+    return (Path(unquote(href.partition("#")[0])) / "index.html").as_posix()
+
+
+def resolves_to_page_anchor(href, pages):
+    anchor = unquote(href.partition("#")[2])
+    return bool(anchor) and f'id="{anchor}"' in pages.get(chapter_page(href), "")
+
+
+def check_chapter_order(pages):
+    contents = re.search(r'<ol class="section-toc">(.*?)</ol>', pages.get("index.html", ""), re.S)
+    chapter_pages = [f"{CHAPTERS[chapter]}/index.html" for chapter in CHAPTER_ORDER]
+    links = re.findall(r'<a href="([^"]+)"', contents[1]) if contents else []
+    chapter_links = [html.unescape(href) for href in links if chapter_page(href) in chapter_pages]
+    actual = [chapter_page(href) for href in chapter_links]
+    if actual != chapter_pages:
+        fail(f"landing page chapter order: {actual}, expected {chapter_pages}")
+    for href in chapter_links:
+        if not resolves_to_page_anchor(href, pages):
+            fail(f"landing page chapter link has no destination anchor: {href}")
+
+
+def html_attribute(tag, name):
+    match = re.search(rf'\s{re.escape(name)}="([^"]*)"', tag)
+    return html.unescape(match[1]) if match else None
+
+
+def check_prose_references(pages, previews, cache):
+    src_root = Path("GRHBlueprint")
+    sources = {"index.html": src_root / "Blueprint.lean"}
+    sources.update({f"{slug}/index.html": src_root / "Chapters" / f"{chapter}.lean"
+                    for chapter, slug in CHAPTERS.items()})
+    count = 0
+    for page, source in sources.items():
+        wanted = AUTHORED_REFERENCE.findall(source.read_text(encoding="utf-8"))
+        if not wanted:
+            fail(f"{page}: chapter or landing prose has no authored Blueprint reference")
+        fragment = pages.get(page, "")
+        actual = []
+        for trigger in REFERENCE_TRIGGER.finditer(fragment):
+            tag = trigger[0]
+            label = html_attribute(tag, "data-bp-preview-header-label") or ""
+            actual.append(label)
+            key = f"{label}--statement"
+            preview = previews.get(key, {})
+            href = preview.get("href") or ""
+            if (label not in NODES or html_attribute(tag, "data-bp-preview-key") != key
+                    or not cache.get(key) or not resolves_to_page_anchor(href, pages)):
+                fail(f"{page}: prose reference {label!r} has no usable statement and preview")
+            if html_attribute(tag, "data-bp-preview-header-href") != href:
+                fail(f"{page}: prose reference {label!r} has the wrong preview header link")
+            link = REFERENCE_LINK.match(fragment, trigger.end())
+            if (not link or html_attribute(link["attrs"], "href") != href or not html_text(link["body"])
+                    or HIDDEN.search(tag) or HIDDEN.search(link["attrs"])):
+                fail(f"{page}: prose reference {label!r} has no visible link to {href!r}")
+        for position, (rendered, authored) in enumerate(zip_longest(actual, wanted), start=1):
+            if rendered != authored:
+                fail(f"{page}: rendered prose reference sequence differs at position {position}: "
+                     f"found {rendered!r}, expected {authored!r}")
+                break
+        count += len(actual)
+    return count
+
+
+def check_groups(manifest, previews):
+    expected = {group: set() for group in CHAPTER_GROUPS.values()}
+    for label, row in NODES.items():
+        parent = GROUP_EXCEPTIONS.get(label, CHAPTER_GROUPS[row["chapter"]])
+        expected[parent].add(label)
+        preview = previews.get(f"{label}--statement", {})
+        if preview.get("parent") != parent:
+            fail(f"{label}: statement group {preview.get('parent')!r}, expected {parent}")
+    groups = manifest.get("groups") or []
+    check_keys("manifest group labels", [group["label"] for group in groups], expected)
+    for group in groups:
+        label = group["label"]
+        if group.get("declared") is not True or not group.get("title", "").strip():
+            fail(f"manifest group {label}: no declared title")
+        entries = group["entries"]
+        check_keys(f"manifest group {label} members", [entry["label"] for entry in entries], expected.get(label, ()))
+        for entry in entries:
+            key = f"{entry['label']}--statement"
+            if entry.get("previewKey") != key or entry.get("href") != previews.get(key, {}).get("href"):
+                fail(f"manifest group {label}: bad statement link for {entry['label']}")
+    return expected
+
+
+def check_graph(manifest, groups, pages):
+    """The graph record is the full DAG. Its variants are derived render views."""
     graphs = manifest.get("graphs") or []
     if len(graphs) != 1:
-        fail(f"manifest: expected one dependency graph, found {len(graphs)}")
+        fail(f"manifest: expected one dependency graph record, found {len(graphs)}")
         return
     graph = graphs[0]
     check_keys("dependency graph labels", [n["label"] for n in graph["nodes"]], NODES)
-    actual = []
-    for edge in graph["edges"]:
-        actual.extend((edge["source"], edge["target"], axis) for axis in edge["axes"])
+    actual = [(edge["source"], edge["target"], axis) for edge in graph["edges"] for axis in edge["axes"]]
     expected = [(dependency, consumer, axis)
                 for consumer, row in NODES.items()
                 for axis in ("statement", "proof") for dependency in row[f"{axis}Uses"]]
     check_keys("dependency graph edges", actual, expected)
+    parents = {label: group for group, members in groups.items() for label in members}
+    for node in graph["nodes"]:
+        if node.get("parent") != parents.get(node["label"]):
+            fail(f"dependency graph node {node['label']}: wrong group")
+    graph_groups = graph.get("groups") or []
+    check_keys("dependency graph group labels", [g["label"] for g in graph_groups], groups)
+    titles = {group["label"]: group.get("title") for group in manifest["groups"]}
+    for group in graph_groups:
+        label = group["label"]
+        check_keys(f"dependency graph group {label} members", group["children"], groups.get(label, ()))
+        if group.get("declared") is not True or group.get("title") != titles.get(label):
+            fail(f"dependency graph group {label}: declaration or title mismatch")
+
+    # The pinned renderer offers focused views only for parents with multiple children.
+    focus_groups = {group for group, members in groups.items() if len(members) > 1}
+    focused = {f"parent:{group}": groups[group] for group in focus_groups}
+    variants = {"full": set(NODES), "group": set(), **focused}
+    check_keys("dependency graph view keys", [v["key"] for v in graph["variants"]], variants)
+    pairs = {(source, target) for source, target, _ in expected}
+    overview_pairs = {(parents[a], parents[b]) for a, b in pairs
+                      if parents[a] != parents[b] and parents[a] in focus_groups and parents[b] in focus_groups}
+    for view in graph["variants"]:
+        key = view["key"]
+        labels = variants.get(key, set())
+        check_keys(f"dependency graph view {key} previews", [p[1] for p in view["previewKeyByNodeId"]],
+                   [f"{label}--statement" for label in labels])
+        if key != "group":
+            check_keys(f"dependency graph view {key} edges", DOT_EDGE.findall(view["dot"]),
+                       {(a, b) for a, b in pairs if a in labels and b in labels})
+        else:
+            check_keys("dependency graph group overview edges", DOT_EDGE.findall(view["dot"]), overview_pairs)
+            check_keys("dependency graph group view targets", [p[1] for p in view["selectOnNodeId"]], focused)
+            if view["hoverOnNodeId"] != view["selectOnNodeId"]:
+                fail("dependency graph group view: hover and selection targets differ")
+
+    fragment = pages.get("Dependency-Graph/index.html", "")
+    payload = re.search(r'<script type="application/json" class="bp-graph-data">(.*?)</script>', fragment, re.S)
+    try:
+        embedded = json.loads(payload[1]) if payload else None
+    except json.JSONDecodeError:
+        embedded = None
+    if embedded != graph:
+        fail("dependency graph page data does not match the manifest graph")
+    selector = re.search(r'<select[^>]*\bbp_graph_view_select\b[^>]*>(.*?)</select>', fragment, re.S)
+    options = re.findall(r'<option value="([^"]+)"', selector[1]) if selector else []
+    check_keys("dependency graph page view options", options, variants)
+    if options and options[0] != "full":
+        fail("dependency graph page does not lead with the full graph")
 
 
 def check_previews(label, row, previews, pages):
@@ -700,7 +864,11 @@ def main(argv=None):
     expected_pages = FIXED_PAGES | {f"{slug}/index.html" for slug in CHAPTERS.values()}
     pages = {p: (SITE / p).read_text(encoding="utf-8") for p in expected_pages if (SITE / p).is_file()}
     check_pages(expected_pages)
-    check_graph(manifest)
+    check_chapter_order(pages)
+    prose_refs = check_prose_references(pages, previews, cache)
+    groups = check_groups(manifest, previews)
+    check_graph(manifest, groups, pages)
+    print(f"groups={len(manifest['groups'])} prose references={prose_refs}")
 
     labels = [entry.get("label") for entry in query("labels").get("labels") or []]
     check_keys("label set mismatch", labels, NODES)

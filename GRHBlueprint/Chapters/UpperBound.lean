@@ -12,19 +12,32 @@ open Informal
 htmlSplit := .never
 %%%
 
-Two chains of theta lifts meet on the definite space $`Y_m`. The lower chain starts with the
-Poincaré image of a ramified form on $`X_0` and runs along $`Y_0,\ldots,Y_m`. The upper chain
-starts on $`X_0`, runs along $`X_0,\ldots,X_m`, and restricts to $`Y_m`. The seesaw identity lets
-us estimate the lift of the Poincaré image by estimating the upper chain. Theorem A uses the
-finite-place estimates to choose a rational normalization and bound the index of its images.
-At infinity, that same normalization cancels the prime gains appearing in the size estimate.
+{bpref "short_span"}[Theorem A(a)] bounds the squared norms of lifted generators, and
+{bpref "short_index"}[Theorem A(b)] bounds the index of their images. Both use a single
+identity on the definite space $`Y_m`. The lower chain takes the Poincaré image of a
+{bpref "ramified_source_forms"}[ramified source form] through $`Y_0,\ldots,Y_m`. The
+{bpref "composite_lift"}[upper chain] lifts the form through $`X_0,\ldots,X_m`, then restricts
+it to $`Y_m`. The {bpref "seesaw_identity"}[seesaw identity] equates the results up to one
+nonzero scalar independent of the twist.
+
+The {bpref "composite_lift_local_divisibility"}[finite-place estimates] give the exponents
+for the rational normalization and the local colengths that control the index. The
+{bpref "composite_lift_archimedean_size"}[estimate at infinity] gives a size bound for the
+untwisted lift. The rational normalization cancels the prime gains in that size bound.
+The {bpref "admissible_data"}[data] fix the field $`E`, the number $`m` of lifts, the level
+prime $`N`, and the scales $`x,b` with $`a=xb`. Write $`f` for the number of infinite places
+of $`E`. The common allowance for the weighted local losses is $`f a(\log b)^3`.
 
 # Ramified source forms and the two chains
 
-:::definition "ramified_source_forms" (lean := "New.Data.ramifiedSourceForms") (leanDocstring := "New.Data.ramifiedSourceForms") (uses := "admissible_data")
+The source for Theorem A is the subspace on which averaging over the central scalings at
+$`N` gives zero. One can reach this subspace from a short spanning family on the full source
+by taking differences of translates.
+
+:::definition "ramified_source_forms" (lean := "New.Data.ramifiedSourceForms") (leanDocstring := "New.Data.ramifiedSourceForms") (uses := "admissible_data") (parent := "upper_bound")
 :::
 
-:::lemma_ "short_ramified_span" (lean := "New.Data.span_isShort_ramifiedSourceForms_eq_top") (leanDocstring := "New.Data.span_isShort_ramifiedSourceForms_eq_top") (uses := "admissible_data, ramified_source_forms")
+:::lemma_ "short_ramified_span" (lean := "New.Data.span_isShort_ramifiedSourceForms_eq_top") (leanDocstring := "New.Data.span_isShort_ramifiedSourceForms_eq_top") (uses := "admissible_data, ramified_source_forms") (parent := "upper_bound")
 :::
 
 :::proof "short_ramified_span"
@@ -42,13 +55,19 @@ finite-place integrality and multiplies the squared-norm bound by at most four. 
 factors therefore send the short generators to ramified generators within the asserted bound.
 :::
 
-:::definition "upper_chain_datum" (lean := "New.Data.IsChainDatum") (leanDocstring := "New.Data.IsChainDatum") (uses := "admissible_data")
+A {bpref "upper_chain_datum"}[chain datum] specifies which finite translations of the kernel
+vacua appear and with what coefficients. Its joint invariance makes it compatible with the
+levels of the chain. For divisibility the key constraint is integrality away from the twist
+modulus. For size the key constraint is the bound on conjugate coefficients when that
+modulus is empty.
+
+:::definition "upper_chain_datum" (lean := "New.Data.IsChainDatum") (leanDocstring := "New.Data.IsChainDatum") (uses := "admissible_data") (parent := "upper_bound")
 :::
 
-:::definition "composite_lift" (lean := "New.Data.compositeLift") (leanDocstring := "New.Data.compositeLift") (uses := "admissible_data")
+:::definition "composite_lift" (lean := "New.Data.compositeLift") (leanDocstring := "New.Data.compositeLift") (uses := "admissible_data") (parent := "upper_bound")
 :::
 
-:::theorem "seesaw_identity" (lean := "New.Data.seesaw_identity") (leanDocstring := "New.Data.seesaw_identity") (uses := "admissible_data, ramified_source_forms, upper_chain_datum, composite_lift")
+:::theorem "seesaw_identity" (lean := "New.Data.seesaw_identity") (leanDocstring := "New.Data.seesaw_identity") (uses := "admissible_data, ramified_source_forms, upper_chain_datum, composite_lift") (parent := "upper_bound")
 :::
 
 :::proof "seesaw_identity"
@@ -62,18 +81,22 @@ The evaluated data and the weights of the finite sums express this tensor in tra
 glued vacuum. Their coefficients have a common denominator bound away from the twist modulus.
 Choose a unit to absorb the common scalar and denominator, taking the unit to be one when
 the common scalar vanishes and the rescaled tensor is zero. Then choose supported representatives
-of the translates with the same glued vacuum. This gives the chain datum and its coefficient
-bounds. The unit is independent of the twist.
+of the translates with the same glued vacuum. This gives the
+{bpref "upper_chain_datum"}[chain datum] and its coefficient bounds. The unit is independent of the twist.
 :::
 
 # Colength at exceptional primes
 
-At an exceptional prime $`p`, a full mark chooses one finite place from each conjugate pair
-induced by the $`a`-places. To recover the divisibility lost when two $`a`-places collide in
-the derivative estimate, apply the marked Hecke operators to the source before lifting. The
-operator estimate bounds the colength lost in passing to this smaller module.
+At an exceptional prime $`p<x_1`, a full mark chooses one finite place from each conjugate
+pair induced by the $`a`-places, the infinite places congruent to $`1` modulo $`q_0`.
+To recover the divisibility lost when two such places collide in the derivative estimate,
+apply the marked Hecke operators to the source before lifting. The objective is a bound for
+how far these operators are {bpref "onto_up_to_colength"}[from being onto modulo] a power
+of $`p`. The Frobenius cycle supplies the coefficients for an edge-operator estimate, and
+the individual estimates then combine into the
+{bpref "marked_hecke_product_colength"}[bound for the product].
 
-:::theorem "marked_frobenius_cycle" (lean := "New.Data.IsMarked.exists_frobeniusCycle") (leanDocstring := "New.Data.IsMarked.exists_frobeniusCycle") (uses := "admissible_data")
+:::theorem "marked_frobenius_cycle" (lean := "New.Data.IsMarked.exists_frobeniusCycle") (leanDocstring := "New.Data.IsMarked.exists_frobeniusCycle") (uses := "admissible_data") (parent := "upper_bound")
 :::
 
 :::proof "marked_frobenius_cycle"
@@ -84,7 +107,7 @@ letters alternate in parity. The residue-field Frobenius relation gives the cong
 successive letters. The order of the place named by $`-p` gives the required residue-field size.
 :::
 
-:::lemma_ "hecke_edge_colength" (lean := "New.Columns.isOntoUpToColength_scaledHeckeOperator_of_frobeniusCycle") (leanDocstring := "New.Columns.isOntoUpToColength_scaledHeckeOperator_of_frobeniusCycle") (uses := "onto_up_to_colength, admissible_data")
+:::lemma_ "hecke_edge_colength" (lean := "New.Columns.isOntoUpToColength_scaledHeckeOperator_of_frobeniusCycle") (leanDocstring := "New.Columns.isOntoUpToColength_scaledHeckeOperator_of_frobeniusCycle") (uses := "onto_up_to_colength, admissible_data") (parent := "upper_bound")
 :::
 
 :::proof "hecke_edge_colength"
@@ -99,31 +122,39 @@ scaled Hecke sum with the edge operator and lets its elementary-divisor estimate
 the source-form lattice.
 :::
 
-:::theorem "marked_hecke_colength" (lean := "New.Data.IsMarked.isOntoUpToColength_scaledHeckeOperator") (leanDocstring := "New.Data.IsMarked.isOntoUpToColength_scaledHeckeOperator") (uses := "onto_up_to_colength, admissible_data")
+:::theorem "marked_hecke_colength" (lean := "New.Data.IsMarked.isOntoUpToColength_scaledHeckeOperator") (leanDocstring := "New.Data.IsMarked.isOntoUpToColength_scaledHeckeOperator") (uses := "onto_up_to_colength, admissible_data") (parent := "upper_bound")
 :::
 
 :::proof "marked_hecke_colength" (uses := "colength_dvd, marked_frobenius_cycle, hecke_edge_colength")
 The $`a`-places inducing $`l` or its conjugate form a single orbit under the place named by
-$`-p^{o_0}`. Its cyclic enumeration gives the Frobenius cycle, and the even letters count the
-places inducing $`l`, which gives the scaling exponent $`A`. The admissible-data inequalities
-give the large-degree hypotheses with $`\theta=1/(m^2 f)` and bound the contribution of the
-cycle's divisor constant by $`12A/(mp)`. Substitution in the edge estimate gives the bound.
+$`-p^{o_0}`. Its cyclic enumeration gives the
+{bpref "marked_frobenius_cycle"}[Frobenius cycle]. The even letters count the places
+inducing $`l`, which gives the scaling exponent $`A`. The admissible-data inequalities give
+the large-degree hypotheses with $`\theta=1/(m^2 f)` and bound the contribution of the
+cycle's divisor constant by $`12A/(mp)`. Substitution in the
+{bpref "hecke_edge_colength"}[edge colength estimate] gives the bound.
 :::
 
-:::theorem "marked_hecke_product_colength" (lean := "New.Data.IsMarked.isOntoUpToColength_prod_scaledHeckeOperator_pow") (leanDocstring := "New.Data.IsMarked.isOntoUpToColength_prod_scaledHeckeOperator_pow") (uses := "onto_up_to_colength, admissible_data")
+:::theorem "marked_hecke_product_colength" (lean := "New.Data.IsMarked.isOntoUpToColength_prod_scaledHeckeOperator_pow") (leanDocstring := "New.Data.IsMarked.isOntoUpToColength_prod_scaledHeckeOperator_pow") (uses := "onto_up_to_colength, admissible_data") (parent := "upper_bound")
 :::
 
 :::proof "marked_hecke_product_colength" (uses := "colength_dvd, onto_up_to_colength_prod, marked_hecke_colength")
 Work modulo $`p^{j_p}` in the module of integral source forms. The determinant exponents for
-colength add under composition of operators that preserve the module. Apply the single-operator
-bound to the list of marked places repeated $`m` times. The sum of their scaling exponents
+{bpref "colength_dvd"}[colength] add under
+{bpref "onto_up_to_colength_prod"}[composition of operators preserving the module]. Apply
+the {bpref "marked_hecke_colength"}[single-operator bound] to the list of marked places
+repeated $`m` times. The sum of their scaling exponents
 counts $`a` times the number of $`a`-places inducing a marked place. The resulting total cost
 per dimension is at most $`\mathrm{loss}(p)`.
 :::
 
 # Finite-place divisibility
 
-:::theorem "composite_lift_local_divisibility" (lean := "New.Data.exists_colengthDvd_gaugeLe_compositeLift") (leanDocstring := "New.Data.exists_colengthDvd_gaugeLe_compositeLift") (uses := "colength_dvd, admissible_data, ramified_source_forms, upper_chain_datum, composite_lift")
+The divisibility estimate has two parts. It constructs a submodule of bounded
+{bpref "colength_dvd"}[colength], then bounds the lift on the ramified forms in that module
+uniformly over twists whose modulus has norm prime to $`p`.
+
+:::theorem "composite_lift_local_divisibility" (lean := "New.Data.exists_colengthDvd_gaugeLe_compositeLift") (leanDocstring := "New.Data.exists_colengthDvd_gaugeLe_compositeLift") (uses := "colength_dvd, admissible_data, ramified_source_forms, upper_chain_datum, composite_lift") (parent := "upper_bound")
 :::
 
 :::proof "composite_lift_local_divisibility" (uses := "onto_up_to_colength, marked_hecke_product_colength, colength_of_det")
@@ -135,18 +166,22 @@ For an exceptional prime, write $`M_p` for the integral source module and $`Y` f
 of the scaled operators of a full mark. Use $`Y^m M_p+p^{j_p}M_p`. Moving the marked operators
 through the $`m` lifts to the kernels removes the collision terms and leaves transfer losses
 within the allowance. On $`p^{j_p}M_p`, the added power pays for all collisions directly. The
-ultrametric estimate extends the bound to the sum, whose colength is controlled by the product
-estimate. At $`N`, use the module on which $`\mathrm{Up}^{m/2}` gives integrality in the
-adapted lattice. This replaces the glued lifts on ramified forms by direct lifts with controlled
-loss. The level-prime colength estimate controls the cost of the new module.
+ultrametric estimate extends the bound to the sum, whose colength is controlled by the
+{bpref "marked_hecke_product_colength"}[product estimate]. At $`N`, use the module on which
+$`\mathrm{Up}^{m/2}` gives integrality in the adapted lattice. This replaces the glued lifts on ramified forms by direct lifts with controlled
+loss. A {bpref "colength_of_det"}[determinant bound] controls the colength of the new module.
 :::
 
-:::lemma_ "allowed_loss_budget" (lean := "New.Data.sum_allowedLoss_mul_log_le") (leanDocstring := "New.Data.sum_allowedLoss_mul_log_le") (uses := "admissible_data")
+Each prime contributes its allowed loss weighted by $`\log p`. The following bound on the
+sum is what makes both the normalization in {bpref "short_span"}[A(a)] and the passage to
+a global index in {bpref "short_index"}[A(b)] quantitative.
+
+:::lemma_ "allowed_loss_budget" (lean := "New.Data.sum_allowedLoss_mul_log_le") (leanDocstring := "New.Data.sum_allowedLoss_mul_log_le") (uses := "admissible_data") (parent := "upper_bound")
 :::
 
 :::proof "allowed_loss_budget"
 For a contributing prime below $`x_1`, use $`c=p` or write $`p=mc\pm1` when it lies in one of
-the two exceptional congruence classes for the loss formula. In the latter case $`m/p\le 2/c`,
+the two congruence classes $`p\equiv\pm1\pmod m` that incur the larger loss. In the latter case $`m/p\le 2/c`,
 so each weighted loss is bounded by a fixed multiple of $`1/c`. The term at level $`N` has a
 bound of the same form with $`c=1`. At most four terms use each $`c`. The harmonic sum up to
 $`x_1` and the scale inequalities give $`f a(\log b)^3`.
@@ -154,7 +189,13 @@ $`x_1` and the scale inequalities give $`f a(\log b)^3`.
 
 # Size at infinity and passage to the target
 
-:::theorem "composite_lift_archimedean_size" (lean := "New.Data.weylNormSq_compositeLift_le") (leanDocstring := "New.Data.weylNormSq_compositeLift_le") (uses := "admissible_data, main_amount, total_remainder, upper_chain_datum, composite_lift")
+The untwisted composite lift has two kinds of contributions to its log squared norm. The
+{bpref "jet_size"}[jet sizes] enter through the archimedean kernels. The
+{bpref "prime_sum"}[prime sums] enter when that estimate is expressed in terms of the
+{bpref "main_amount"}[main amount], the {bpref "total_remainder"}[total remainder], and the
+finite-place gains that the normalization will cancel.
+
+:::theorem "composite_lift_archimedean_size" (lean := "New.Data.weylNormSq_compositeLift_le") (leanDocstring := "New.Data.weylNormSq_compositeLift_le") (uses := "admissible_data, main_amount, total_remainder, upper_chain_datum, composite_lift") (parent := "upper_bound")
 :::
 
 :::proof "composite_lift_archimedean_size"
@@ -169,9 +210,11 @@ gives the exponent in the statement.
 
 For a principal-level form $`z` on $`Y_0`, the normalized good projection replaces $`z` by
 $`|\bar G| e_0 s z`. Equivariance of the lower chain expresses the resulting lift as a sum of
-right translates of the lift of $`z`. This gives two estimates for the same operation.
+right translates of the lift of $`z`. This both
+{bpref "good_projection_integral"}[preserves integrality] for the index estimate and
+{bpref "good_projection_size"}[controls the class sum] for the size estimate.
 
-:::lemma_ "good_projection_integral" (lean := "New.Data.goodProjTranslate_mem_integralForms") (leanDocstring := "New.Data.goodProjTranslate_mem_integralForms") (uses := "admissible_data")
+:::lemma_ "good_projection_integral" (lean := "New.Data.goodProjTranslate_mem_integralForms") (leanDocstring := "New.Data.goodProjTranslate_mem_integralForms") (uses := "admissible_data") (parent := "upper_bound")
 :::
 
 :::proof "good_projection_integral"
@@ -181,7 +224,7 @@ ultrametric inequality then gives integrality for the whole sum, with the scalar
 through by linearity.
 :::
 
-:::lemma_ "good_projection_size" (lean := "New.Data.normSqAt_goodProjTranslate_le") (leanDocstring := "New.Data.normSqAt_goodProjTranslate_le") (uses := "admissible_data")
+:::lemma_ "good_projection_size" (lean := "New.Data.normSqAt_goodProjTranslate_le") (leanDocstring := "New.Data.normSqAt_goodProjTranslate_le") (uses := "admissible_data") (parent := "upper_bound")
 :::
 
 :::proof "good_projection_size"
@@ -191,3 +234,7 @@ bounds each norm by $`|\bar G|^2\sqrt{\exp B}`. Squaring and summing over the ad
 the extra factor, since the class number is at most $`\exp(x^{30})` and
 $`x^{30}+4\log|\bar G|\le x^{99}`.
 :::
+
+{bpref "short_span"}[Theorem A(a)] combines the untwisted estimate with the archimedean cost of
+the rational normalization. {bpref "short_index"}[Theorem A(b)] combines the local submodules
+with {bpref "index_le_of_colength"}[the twisted lattice's index estimate].

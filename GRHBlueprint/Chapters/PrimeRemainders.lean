@@ -17,25 +17,32 @@ open Informal
 htmlSplit := .never
 %%%
 
-For a fixed modulus $`q` and an odd prime $`d` prime to $`q`, the weighted count uses prime
-powers in the class $`1` modulo $`q` and assigns weight zero to those with Legendre symbol $`1`.
+Fix a modulus $`q` and an odd prime $`d` prime to $`q`. The
+{bpref "lambda_k_residue_class"}[weights] $`\lambda(n)` select prime powers in the class $`1` modulo
+$`q` and vanish on those with Legendre symbol $`1`. The {bpref "prime_remainder"}[remainder]
+$`R_q(y)` is the smoothed sum of these weights after subtracting the logarithmic main term
+and the constant. It is the error that appears at two cut-offs in the
+{bpref "total_remainder_eq"}[total remainder formula].
+
 Write $`E_\psi(s)` for the entire Dirichlet $`L`-function of $`\psi`, obtained by multiplying by
 $`s-1` for the principal character. Write $`\psi\chi_K` for the quadratic twist by the Legendre
-symbol modulo $`d`. The same Laplace transform connects the weighted remainder to zero
-multiplicities and gives its decay on the logarithmic scale.
+symbol modulo $`d`. The {bpref "integral_prime_remainder"}[Laplace transform of the remainder]
+is expressed through a {bpref "log_deriv_mean"}[mean of logarithmic derivatives] $`G_q`.
+Its residues compare zero multiplicities for the {bpref "one_sided_criterion"}[one-sided criterion].
+Bounds on the transform give the decay needed at the larger cut-off.
 
 # The smoothed remainder
 
-:::definition "lambda_k_residue_class" (lean := "New.lambdaKResidueClass") (leanDocstring := "New.lambdaKResidueClass")
+:::definition "lambda_k_residue_class" (lean := "New.lambdaKResidueClass") (leanDocstring := "New.lambdaKResidueClass") (parent := "analytic_reduction")
 :::
 
-:::definition "log_deriv_mean" (lean := "New.logDerivMean") (leanDocstring := "New.logDerivMean")
+:::definition "log_deriv_mean" (lean := "New.logDerivMean") (leanDocstring := "New.logDerivMean") (parent := "analytic_reduction")
 :::
 
-:::definition "prime_remainder" (lean := "New.primeRemainder") (leanDocstring := "New.primeRemainder") (uses := "log_deriv_mean, lambda_k_residue_class")
+:::definition "prime_remainder" (lean := "New.primeRemainder") (leanDocstring := "New.primeRemainder") (uses := "log_deriv_mean, lambda_k_residue_class") (parent := "analytic_reduction")
 :::
 
-:::lemma_ "prime_remainder_window" (lean := "New.primeRemainder_eq_sum") (leanDocstring := "New.primeRemainder_eq_sum") (uses := "lambda_k_residue_class, log_deriv_mean, prime_remainder")
+:::lemma_ "prime_remainder_window" (lean := "New.primeRemainder_eq_sum") (leanDocstring := "New.primeRemainder_eq_sum") (uses := "lambda_k_residue_class, log_deriv_mean, prime_remainder") (parent := "analytic_reduction")
 :::
 
 :::proof "prime_remainder_window"
@@ -43,7 +50,7 @@ Use the positive part of the reciprocal difference to extend the sum to $`A`. Te
 $`n>z` vanish. Pull the positive factor $`A` into the positive part to obtain the scaled formula.
 :::
 
-:::lemma_ "prime_remainder_series" (lean := "New.LSeries_lambdaKResidueClass_eq_add_logDerivMean") (leanDocstring := "New.LSeries_lambdaKResidueClass_eq_add_logDerivMean") (uses := "lambda_k_residue_class, log_deriv_mean")
+:::lemma_ "prime_remainder_series" (lean := "New.LSeries_lambdaKResidueClass_eq_add_logDerivMean") (leanDocstring := "New.LSeries_lambdaKResidueClass_eq_add_logDerivMean") (uses := "lambda_k_residue_class, log_deriv_mean") (parent := "analytic_reduction")
 :::
 
 :::proof "prime_remainder_series"
@@ -54,33 +61,37 @@ from the untwisted factor leaves a contribution $`1/(s-1)` to the sum before ave
 the constant subtracted in $`G_q`, this gives the term $`s/(\varphi(q)(s-1))`.
 :::
 
-:::lemma_ "integral_prime_remainder" (lean := "New.integral_primeRemainder") (leanDocstring := "New.integral_primeRemainder") (uses := "log_deriv_mean, prime_remainder")
+:::lemma_ "integral_prime_remainder" (lean := "New.integral_primeRemainder") (leanDocstring := "New.integral_primeRemainder") (uses := "log_deriv_mean, prime_remainder") (parent := "analytic_reduction")
 :::
 
 :::proof "integral_prime_remainder" (uses := "lambda_k_residue_class, prime_remainder_series")
 Write the weighted sum as the Riesz sum with kernel $`(y/n-1)_+`, divided by $`y`. Its transform
 after $`y=e^v` introduces the factor $`1/(s(s-1))` multiplying the Dirichlet series. Insert the
-series formula. The transform of $`v/\varphi(q)` cancels the resulting principal term, and the
+{bpref "prime_remainder_series"}[series formula]. The transform of $`v/\varphi(q)` cancels the resulting principal term, and the
 constant contributes $`-c_q/(s-1)`.
 :::
 
 # Poles and the one-sided criterion
 
-:::definition "polar_function" (lean := "New.IsPolar") (leanDocstring := "New.IsPolar")
+A {bpref "polar_function"}[polar function] has a transform that continues meromorphically
+with at most simple poles. Here their residues compare total orders of zeros before and
+after quadratic twisting.
+
+:::definition "polar_function" (lean := "New.IsPolar") (leanDocstring := "New.IsPolar") (parent := "analytic_reduction")
 :::
 
-:::lemma_ "polar_prime_remainder" (lean := "New.isPolar_primeRemainder") (leanDocstring := "New.isPolar_primeRemainder") (uses := "prime_remainder, polar_function")
+:::lemma_ "polar_prime_remainder" (lean := "New.isPolar_primeRemainder") (leanDocstring := "New.isPolar_primeRemainder") (uses := "prime_remainder, polar_function") (parent := "analytic_reduction")
 :::
 
 :::proof "polar_prime_remainder" (uses := "lambda_k_residue_class, log_deriv_mean, integral_prime_remainder")
-Continue the transform using the quotient in the transform formula. Its numerator is
+Continue the transform using the quotient in the {bpref "integral_prime_remainder"}[transform formula]. Its numerator is
 holomorphic at $`1` and vanishes there because $`G_q(1)` is real. At another point $`\rho` with
 $`\operatorname{Re}\rho>0`, the residue of the logarithmic derivative of an entire factor is
 its order of vanishing. Taking the difference of the orders and dividing by the remaining
 factors gives the residue in the statement.
 :::
 
-:::lemma_ "landau_residue_vanishes" (lean := "New.IsPolar.landau") (leanDocstring := "New.IsPolar.landau") (uses := "polar_function")
+:::lemma_ "landau_residue_vanishes" (lean := "New.IsPolar.landau") (leanDocstring := "New.IsPolar.landau") (uses := "polar_function") (parent := "analytic_reduction")
 :::
 
 :::proof "landau_residue_vanishes"
@@ -91,18 +102,19 @@ nonnegative meromorphic order throughout $`\operatorname{Re}s>\beta`, so its res
 vanish.
 :::
 
-:::theorem "zero_orders_eq" (lean := "New.sum_entireL_orders_eq_twisted_of_primeRemainder_le") (leanDocstring := "New.sum_entireL_orders_eq_twisted_of_primeRemainder_le") (uses := "prime_remainder")
+:::theorem "zero_orders_eq" (lean := "New.sum_entireL_orders_eq_twisted_of_primeRemainder_le") (leanDocstring := "New.sum_entireL_orders_eq_twisted_of_primeRemainder_le") (uses := "prime_remainder") (parent := "analytic_reduction")
 :::
 
 :::proof "zero_orders_eq" (uses := "polar_function, polar_prime_remainder, landau_residue_vanishes")
-The residue at a real $`x` with $`\beta<x<1` is nonnegative by the comparison of orders and
-the positive denominator. At $`x\ge 1` both sums of orders vanish by nonvanishing there.
+By the {bpref "polar_prime_remainder"}[residue formula], the residue at a real $`x` with
+$`\beta<x<1` is nonnegative by the comparison of orders and the positive denominator. At $`x\ge 1` both sums of orders vanish by nonvanishing there.
 The one-sided bound on $`R_q` becomes an exponential upper bound after $`x=e^v`.
-Landau's lemma gives zero residue at the chosen complex point. Away from $`1` the residue
+{bpref "landau_residue_vanishes"}[Landau's lemma] gives zero residue at the chosen complex
+point. Away from $`1` the residue
 formula then gives equality of the orders. At $`1` both are already zero.
 :::
 
-:::lemma_ "quadratic_twist_choice" (lean := "New.exists_entireL_quadTwist_ne_zero") (leanDocstring := "New.exists_entireL_quadTwist_ne_zero")
+:::lemma_ "quadratic_twist_choice" (lean := "New.exists_entireL_quadTwist_ne_zero") (leanDocstring := "New.exists_entireL_quadTwist_ne_zero") (parent := "analytic_reduction")
 :::
 
 :::proof "quadratic_twist_choice"
@@ -113,13 +125,19 @@ whereas the sum over the class diverges. A prime outside the bad set supplies si
 nonvanishing for all of the twists in the box.
 :::
 
+The {bpref "quadratic_twist_choice"}[prime selection] makes the twisted orders vanish
+throughout the box containing the point in question. The
+{bpref "zero_orders_eq"}[comparison of zero orders] then supplies the
+{bpref "one_sided_criterion"}[one-sided criterion] for nonvanishing.
+
 # Decay and variation
 
-For the un-smoothed count write $`\mathcal{E}_q(t)=\sum_{n\le t}\lambda(n)-t/\varphi(q)`.
-The identity below and Chebyshev's bound control the change of $`R_q`. The same control in
-the variable $`v=\log y` provides the regularity needed in the Tauberian estimate.
+For the unsmoothed count write $`\mathcal{E}_q(t)=\sum_{n\le t}\lambda(n)-t/\varphi(q)`.
+The {bpref "count_error_integral"}[integral of this count error] and Chebyshev's bound
+control the change in $`R_q`. In the variable $`v=\log y` the same estimate supplies
+the regularity needed to prove {bpref "prime_remainder_decay"}[decay at fixed modulus].
 
-:::lemma_ "count_error_integral" (lean := "New.primeRemainder_eq_integral_countError_sub") (leanDocstring := "New.primeRemainder_eq_integral_countError_sub") (uses := "log_deriv_mean, prime_remainder")
+:::lemma_ "count_error_integral" (lean := "New.primeRemainder_eq_integral_countError_sub") (leanDocstring := "New.primeRemainder_eq_integral_countError_sub") (uses := "log_deriv_mean, prime_remainder") (parent := "analytic_reduction")
 :::
 
 :::proof "count_error_integral" (uses := "lambda_k_residue_class")
@@ -128,17 +146,18 @@ $`\lambda(n)\int_n^y t^{-2}\,dt`. Integrating the main count $`t/\varphi(q)` aga
 subtracts $`\log y/\varphi(q)`, leaving the constant in the stated identity.
 :::
 
-:::lemma_ "prime_remainder_variation" (lean := "New.abs_primeRemainder_sub_le") (leanDocstring := "New.abs_primeRemainder_sub_le") (uses := "prime_remainder")
+:::lemma_ "prime_remainder_variation" (lean := "New.abs_primeRemainder_sub_le") (leanDocstring := "New.abs_primeRemainder_sub_le") (uses := "prime_remainder") (parent := "analytic_reduction")
 :::
 
 :::proof "prime_remainder_variation" (uses := "count_error_integral")
 Since $`0\le \lambda(n)\le 2\Lambda(n)`, Chebyshev's bound gives
-$`|\mathcal{E}_q(t)|\le 13t`. Integrating over $`[y,z]` gives the bound
+$`|\mathcal{E}_q(t)|\le 13t`. Apply the {bpref "count_error_integral"}[integral identity]
+over $`[y,z]` to get the bound
 $`13\log(z/y)`, which is at most $`13(z-y)/y`. The logarithmic bound also states that
 $`v\mapsto R_q(e^v)` is $`13`-Lipschitz on $`v\ge 0`.
 :::
 
-:::lemma_ "prime_remainder_log_variation" (lean := "New.abs_primeRemainder_exp_sub_le") (leanDocstring := "New.abs_primeRemainder_exp_sub_le") (uses := "prime_remainder")
+:::lemma_ "prime_remainder_log_variation" (lean := "New.abs_primeRemainder_exp_sub_le") (leanDocstring := "New.abs_primeRemainder_exp_sub_le") (uses := "prime_remainder") (parent := "analytic_reduction")
 :::
 
 :::proof "prime_remainder_log_variation" (uses := "count_error_integral")
@@ -146,7 +165,7 @@ Apply the logarithmic variation estimate with $`y=e^u` and $`z=e^v`. The logarit
 ratio is $`v-u`.
 :::
 
-:::lemma_ "log_deriv_mean_growth" (lean := "New.eventually_norm_logDerivMean_div_le") (leanDocstring := "New.eventually_norm_logDerivMean_div_le") (uses := "log_deriv_mean")
+:::lemma_ "log_deriv_mean_growth" (lean := "New.eventually_norm_logDerivMean_div_le") (leanDocstring := "New.eventually_norm_logDerivMean_div_le") (uses := "log_deriv_mean") (parent := "analytic_reduction")
 :::
 
 :::proof "log_deriv_mean_growth"
@@ -158,7 +177,7 @@ large $`\ell`, division by $`s` costs at most a factor of two, absorbed by the e
 of $`\ell`.
 :::
 
-:::theorem "tauberian_decay" (lean := "New.eventually_abs_le_inv_pow_of_transform") (leanDocstring := "New.eventually_abs_le_inv_pow_of_transform")
+:::theorem "tauberian_decay" (lean := "New.eventually_abs_le_inv_pow_of_transform") (leanDocstring := "New.eventually_abs_le_inv_pow_of_transform") (parent := "analytic_reduction")
 :::
 
 :::proof "tauberian_decay"
@@ -169,12 +188,19 @@ using a disc extending slightly to the left of $`1` inside the given region, bou
 coefficient by $`u^{-B-1}`. The two errors sum to at most $`u^{-B}` for large $`u`.
 :::
 
-:::theorem "prime_remainder_decay" (lean := "New.eventually_abs_primeRemainder_exp_le_inv_pow") (leanDocstring := "New.eventually_abs_primeRemainder_exp_le_inv_pow") (uses := "prime_remainder")
+:::theorem "prime_remainder_decay" (lean := "New.eventually_abs_primeRemainder_exp_le_inv_pow") (leanDocstring := "New.eventually_abs_primeRemainder_exp_le_inv_pow") (uses := "prime_remainder") (parent := "analytic_reduction")
 :::
 
 :::proof "prime_remainder_decay" (uses := "lambda_k_residue_class, log_deriv_mean, integral_prime_remainder, prime_remainder_log_variation, log_deriv_mean_growth, tauberian_decay")
-Take $`F(s)=G_q(s)/s` and $`R(v)=R_q(e^v)` in the Tauberian theorem. The transform has the
-required divided-difference form since $`G_q(1)` is real. The logarithmic variation bound
-gives the Lipschitz hypothesis, and the bound on $`G_q(s)/s` supplies the region of holomorphy
-and growth. This yields the estimate for every $`B`.
+Take $`F(s)=G_q(s)/s` and $`R(v)=R_q(e^v)` in the
+{bpref "tauberian_decay"}[Tauberian theorem]. The transform has the required divided-difference
+form since $`G_q(1)` is real. The {bpref "prime_remainder_log_variation"}[logarithmic variation bound]
+gives the Lipschitz hypothesis. The {bpref "log_deriv_mean_growth"}[growth estimate] for $`F`
+supplies the region of holomorphy and the norm bound.
+This yields the estimate for every $`B`.
 :::
+
+At the two moduli $`q_0` and $`1`, this decay makes the errors
+{bpref "prime_remainder_cutoff"}[small at the larger cut-off]. The
+{bpref "prime_remainder_variation"}[variation estimate on the original scale] is used
+when passing {bpref "one_sided_bound"}[from integer to real cut-offs].

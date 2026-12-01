@@ -9,13 +9,18 @@ open Informal
 
 #doc (Manual) "The main inequality" =>
 
-Theorems A and B give a family of $`n\le d_T` independent target forms, a bound $`V` for
-the logarithm of the squared covolume of its untwisted lifts, and a bound $`\delta` for its
-index. Here $`d_T` is the target dimension. Theorem C supplies the lower bound for
-$`V+2\delta`. Up to the errors below, the comparison is
+The three theorems compare bounds for the same independent family of $`n\le d_T` forms in
+the {bpref "target_lattice"}[target lattice]. {bpref "short_span"}[Theorem A(a)] supplies short
+vectors, {bpref "short_index"}[Theorem A(b)] controls their index, and
+{bpref "enough_forms"}[Theorem B] ensures that the family spans nearly all $`d_T` dimensions.
+Let $`V` be a {bpref "covolume_le"}[logarithmic bound for the squared covolume] of its untwisted
+lifts, and let $`\delta` be a bound for its {bpref "index_le"}[index].
+{bpref "long_forms"}[Theorem C] bounds $`V+2\delta` from below. Up to the errors below, the
+comparison is
 $$`\mathrm{mainAmount}\le \frac{V+2\delta}{d_T}\le \mathrm{mainAmount}-\frac{n}{d_T}\,m\,\mathrm{totalRemainder},`
-where the total remainder sums the excess of the prime sum at each $`a`-place over its
-main term.
+where the {bpref "main_amount"}[main amount] is common to both bounds and the
+{bpref "total_remainder"}[total remainder] sums the excess of the prime sum at each $`a`-place
+over its main term.
 
 The errors per dimension are
 
@@ -26,21 +31,26 @@ The errors per dimension are
 The family has $`n\ge d_T/2>0`. Hence $`m\,\mathrm{totalRemainder}` is at most twice the sum of
 these errors, which fits within $`f a (\log b)^5`.
 
-:::theorem "main_inequality" (lean := "New.star_inequality") (leanDocstring := "New.star_inequality") (uses := "admissible_data, total_remainder")
+:::theorem "main_inequality" (lean := "New.star_inequality") (leanDocstring := "New.star_inequality") (uses := "admissible_data, total_remainder") (parent := "central_inequality")
 :::
 
 :::proof "main_inequality" (uses := "index_le, norm_sq_at, covolume_le, covolume_le_of_norm_sq_at_le, target_lattice, main_amount, main_amount_nonneg, ramified_source_forms, short_span, short_index, enough_forms, long_forms")
-Choose the translates given by Theorem B. For each of them, the images of the short integral
-source forms span the full translated image by Theorem A(a). Take a basis from the union of
-these images, so $`n\ge (1-4/b^2)d_T`. Each basis vector's untwisted lift has all its conjugate
-squared norms bounded by Theorem A(a). Hadamard's inequality gives $`V` by multiplying the
-logarithmic squared-norm bound by $`n`. Theorem A(b) bounds the index by $`2 f a (\log b)^3` times
-the complex dimension of the ramified source forms times the number of chosen translates.
-Apply the translate budget from Theorem B to obtain $`\delta`.
+Choose the translates given by {bpref "enough_forms"}[Theorem B]. For each of them, the
+images of the short integral source forms span the full translated image by
+{bpref "short_span"}[Theorem A(a)]. Take a basis from the union of these images, so
+$`n\ge (1-4/b^2)d_T`. The same theorem bounds the {bpref "norm_sq_at"}[squared norm] of each untwisted lift at
+every conjugate. The {bpref "covolume_le_of_norm_sq_at_le"}[covolume bound from Hadamard’s inequality]
+multiplies the logarithmic squared-norm bound by $`n` to give $`V`.
+{bpref "short_index"}[Theorem A(b)] bounds the index by $`2 f a (\log b)^3` times the complex
+dimension of the {bpref "ramified_source_forms"}[ramified source forms] times the number of
+chosen translates. Apply the translate budget from Theorem B to obtain $`\delta`.
 
-Apply Theorem C to this same family. Since the main amount is nonnegative, the main amount
-plus the size error is also nonnegative. Replace its coefficient $`n` on the upper side by
-$`d_T` and cancel the main amount against the lower side. The remaining term
-$`n m\,\mathrm{totalRemainder}` is at most $`d_T` times the combined errors. Dividing by $`n`
-and using $`d_T\le 2n` gives the bound.
+Apply {bpref "long_forms"}[Theorem C] to this same family. Because the
+{bpref "main_amount_nonneg"}[main amount is nonnegative], the main amount plus the size error
+is also nonnegative. Replace its coefficient $`n` on the upper side by $`d_T` and cancel the
+main amount against the lower side. The remaining term $`n m\,\mathrm{totalRemainder}` is at
+most $`d_T` times the combined errors. Dividing by $`n` and using $`d_T\le 2n` gives the bound.
 :::
+
+The {bpref "remainder_at_data"}[prime-remainder estimate at admissible data] puts this bound
+into the form used by the one-sided nonvanishing criterion.

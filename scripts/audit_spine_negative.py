@@ -103,6 +103,11 @@ def edit(path, old, new, count=1):
     path.write_text(text.replace(old, new, count), encoding="utf-8")
 
 
+def redirect_use(result):
+    links = {entry["label"]: entry for entry in result["uses"]}
+    links["grh_half_plane"]["href"] = links["zeta_reflection"]["href"]
+
+
 def swap_document(result):
     rh = answer("status", "public_rh")
     realization(result, "markdown")["value"]["documents"] = realization(rh, "markdown")["value"]["documents"]
@@ -186,6 +191,95 @@ def erase_graph_edge(html_dir):
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
+def move_group_member(html_dir):
+    path = html_dir / "-verso-data/blueprint-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    groups = {group["label"]: group for group in data["groups"]}
+    public = groups["public_conclusions"]["entries"]
+    member = next(entry for entry in public if entry["label"] == "public_half_plane")
+    public.remove(member)
+    groups["analytic_reduction"]["entries"].append(member)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def erase_group_view(html_dir):
+    path = html_dir / "-verso-data/blueprint-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    views = data["graphs"][0]["variants"]
+    count = len(views)
+    data["graphs"][0]["variants"] = [v for v in views if v["key"] != "parent:second_moment"]
+    assert len(data["graphs"][0]["variants"]) == count - 1
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def erase_overview_edge(html_dir):
+    path = html_dir / "-verso-data/blueprint-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    graph = data["graphs"][0]
+    overview = next(view for view in graph["variants"] if view["key"] == "group")
+    dot = overview["dot"]
+    edge = _reference.DOT_EDGE.search(dot)
+    assert edge is not None
+    overview["dot"] = dot[:edge.start()] + dot[dot.index("\n", edge.end()) + 1:]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    page = html_dir / "Dependency-Graph/index.html"
+    text = page.read_text(encoding="utf-8")
+    payload = re.search(r'<script type="application/json" class="bp-graph-data">(.*?)</script>', text, re.S)
+    assert payload is not None
+    page.write_text(text[:payload.start(1)] + json.dumps(graph) + text[payload.end(1):], encoding="utf-8")
+
+
+def misdirect_landing_reference(html_dir):
+    page = html_dir / "index.html"
+    text = page.read_text(encoding="utf-8")
+    trigger = _reference.REFERENCE_TRIGGER.search(text)
+    assert trigger is not None
+    rendered = _reference.REFERENCE_LINK.match(text, trigger.end())
+    assert rendered is not None
+    href = _reference.html_attribute(rendered["attrs"], "href")
+    assert href
+    data = json.loads((html_dir / "-verso-data/blueprint-manifest.json").read_text(encoding="utf-8"))
+    other = next(p["href"] for p in data["previews"]
+                 if p["key"] in {"main_inequality--statement", "enough_forms--statement"} and p["href"] != href)
+    changed = rendered[0].replace(f'href="{href}"', f'href="{other}"', 1)
+    assert changed != rendered[0]
+    page.write_text(text[:rendered.start()] + changed + text[rendered.end():], encoding="utf-8")
+
+
+def swap_landing_references(html_dir):
+    page = html_dir / "index.html"
+    text = page.read_text(encoding="utf-8")
+    first, second = list(_reference.REFERENCE_TRIGGER.finditer(text))[:2]
+    assert (_reference.html_attribute(first[0], "data-bp-preview-header-label")
+            != _reference.html_attribute(second[0], "data-bp-preview-header-label"))
+    ends = []
+    for trigger in (first, second):
+        link = _reference.REFERENCE_LINK.match(text, trigger.end())
+        assert link is not None and text.startswith("</span>", link.end())
+        ends.append(link.end() + len("</span>"))
+    first_end, second_end = ends
+    changed = (text[:first.start()] + text[second.start():second_end] + text[first_end:second.start()]
+               + text[first.start():first_end] + text[second_end:])
+    page.write_text(changed, encoding="utf-8")
+
+
+def swap_landing_chapters(html_dir):
+    page = html_dir / "index.html"
+    text = page.read_text(encoding="utf-8")
+    toc = re.search(r'<ol class="section-toc">(.*?)</ol>', text, re.S)
+    assert toc is not None
+    chapters = json.loads(CATALOG.read_text(encoding="utf-8"))["chapters"]
+    slugs = {chapters[chapter] for chapter in ("CriticalLine", "OneSidedBound")}
+    links = [m for m in re.finditer(r'<a href="([^"]+)"[^>]*>.*?</a>', toc[1], re.S)
+             if m[1].partition("/#")[0] in slugs]
+    assert len(links) == 2
+    first, second = links
+    body = toc[1]
+    changed = body[:first.start()] + second[0] + body[first.end():second.start()] + first[0] + body[second.end():]
+    page.write_text(text[:toc.start(1)] + changed + text[toc.end(1):], encoding="utf-8")
+
+
 def wrong_tau_source(html_dir):
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     chapter = catalog["chapters"][catalog["nodes"]["height_le"]["chapter"]]
@@ -229,7 +323,7 @@ CASES = [
     ("empty combined uses for public_rh", r"public_rh: combined uses \[\]",
      on("public_rh", "uses", lambda r: r.__setitem__("uses", [])), None),
     ("use links another existing anchor", r"public_rh: use of grh_half_plane links",
-     on("public_rh", "uses", lambda r: r["uses"][0].__setitem__("href", r["uses"][1]["href"])), None),
+     on("public_rh", "uses", redirect_use), None),
     ("proof witness project changed", r"main_inequality/proof: witness =",
      on("main_inequality", "status",
         lambda r: native(r, "proof")[1]["declaration"]["context"].__setitem__("project", "Other")), None),
@@ -293,6 +387,17 @@ CASES = [
     ("published graph edge removed", r"dependency graph edges: .*missing", None, erase_graph_edge),
     ("rendered proof anchor removed", r"long_forms: proof preview is missing the expected anchor",
      None, erase_proof_anchor),
+    ("declaration moved to the wrong group", r"manifest group public_conclusions members: .*public_half_plane",
+     None, move_group_member),
+    ("focused group view removed", r"dependency graph view keys: .*parent:second_moment",
+     None, erase_group_view),
+    ("group overview edge removed from manifest and page", r"dependency graph group overview edges: .*missing",
+     None, erase_overview_edge),
+    ("landing prose reference pointed at another valid statement", r"index.html: prose reference .*no visible link",
+     None, misdirect_landing_reference),
+    ("whole valid prose references swapped", r"index.html: rendered prose reference sequence differs at position 1",
+     None, swap_landing_references),
+    ("destination and reduction chapters swapped", r"landing page chapter order:", None, swap_landing_chapters),
 ]
 
 

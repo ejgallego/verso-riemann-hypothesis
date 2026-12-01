@@ -13,32 +13,41 @@ open Informal
 htmlSplit := .never
 %%%
 
-Each derivative contributes an archimedean size and a guaranteed prime divisibility. Their
-difference, summed over places, is the cost of one direction. For the derivatives of order $`a` at
-the $`a`-places, summing the divisibilities over places gives a second quantity, the total
-remainder. It retains the contribution of the weighted prime-counting error at the two cut-offs.
+In the {bpref "admissible_data"}[admissible data], each derivative has an archimedean size
+and a guaranteed prime divisibility. Their difference, summed over places, is the
+{bpref "direction_amount"}[cost of one direction]. The {bpref "main_amount"}[main amount]
+is $`mk` times this cost. It is the term that cancels in
+{bpref "main_inequality"}[the main inequality].
 
-:::definition "prime_sum" (lean := "New.Data.primeSum") (leanDocstring := "New.Data.primeSum") (uses := "admissible_data, lambda_k_residue_class")
+For derivatives of order $`a` at the $`a`-places, subtract the expected value from each prime
+sum and add the differences. The resulting {bpref "total_remainder"}[total remainder] retains
+the {bpref "prime_remainder"}[weighted prime-counting errors] at $`x` and $`x_1`.
+
+:::definition "prime_sum" (lean := "New.Data.primeSum") (leanDocstring := "New.Data.primeSum") (uses := "admissible_data, lambda_k_residue_class") (parent := "data_and_prime_sums")
 :::
 
-:::definition "jet_size" (lean := "New.Data.jetSize") (leanDocstring := "New.Data.jetSize") (uses := "admissible_data")
+:::definition "jet_size" (lean := "New.Data.jetSize") (leanDocstring := "New.Data.jetSize") (uses := "admissible_data") (parent := "data_and_prime_sums")
 :::
 
-:::definition "direction_amount" (lean := "New.Data.directionAmount") (leanDocstring := "New.Data.directionAmount") (uses := "admissible_data, prime_sum, jet_size")
+:::definition "direction_amount" (lean := "New.Data.directionAmount") (leanDocstring := "New.Data.directionAmount") (uses := "admissible_data, prime_sum, jet_size") (parent := "data_and_prime_sums")
 :::
 
-:::definition "main_amount" (lean := "New.Data.mainAmount") (leanDocstring := "New.Data.mainAmount") (uses := "admissible_data, direction_amount")
+:::definition "main_amount" (lean := "New.Data.mainAmount") (leanDocstring := "New.Data.mainAmount") (uses := "admissible_data, direction_amount") (parent := "data_and_prime_sums")
 :::
 
-:::definition "main_prime_sum" (lean := "New.Data.mainPrimeSum") (leanDocstring := "New.Data.mainPrimeSum") (uses := "admissible_data, log_deriv_mean")
+:::definition "main_prime_sum" (lean := "New.Data.mainPrimeSum") (leanDocstring := "New.Data.mainPrimeSum") (uses := "admissible_data, log_deriv_mean") (parent := "data_and_prime_sums")
 :::
 
-:::definition "total_remainder" (lean := "New.Data.totalRemainder") (leanDocstring := "New.Data.totalRemainder") (uses := "admissible_data, prime_sum, main_prime_sum")
+:::definition "total_remainder" (lean := "New.Data.totalRemainder") (leanDocstring := "New.Data.totalRemainder") (uses := "admissible_data, prime_sum, main_prime_sum") (parent := "data_and_prime_sums")
 :::
 
 # Summing over the places
 
-:::lemma_ "b_place_count" (lean := "New.Data.card_filter_mem_bPlaces") (leanDocstring := "New.Data.card_filter_mem_bPlaces") (uses := "admissible_data")
+The class of each integer modulo $`q_0` determines which weights occur when the order-$`a`
+prime sums are added. This class count explains how the modulus $`q_0` enters the
+{bpref "remainder_at_data"}[remainder estimate at the admissible data].
+
+:::lemma_ "b_place_count" (lean := "New.Data.card_filter_mem_bPlaces") (leanDocstring := "New.Data.card_filter_mem_bPlaces") (uses := "admissible_data") (parent := "data_and_prime_sums")
 :::
 
 :::proof "b_place_count"
@@ -47,50 +56,52 @@ when $`n \equiv 1 \pmod{q_0}`. In that case multiplication by the place of $`-n`
 from the qualifying $`a`-places to the $`b`-places.
 :::
 
-:::lemma_ "sum_a_places_prime_sum" (lean := "New.Data.sum_aPlaces_primeSum") (leanDocstring := "New.Data.sum_aPlaces_primeSum") (uses := "admissible_data, log_deriv_mean, prime_remainder, prime_sum")
+:::lemma_ "sum_a_places_prime_sum" (lean := "New.Data.sum_aPlaces_primeSum") (leanDocstring := "New.Data.sum_aPlaces_primeSum") (uses := "admissible_data, log_deriv_mean, prime_remainder, prime_sum") (parent := "data_and_prime_sums")
 :::
 
 :::proof "sum_a_places_prime_sum" (uses := "lambda_k_residue_class, b_place_count, prime_remainder_window")
 Exchange the sums over integers and places. At every place start with the weight $`a/x_1`. For the
-integers in the class $`1` modulo $`q_0`, the place count gives exactly $`\#\Phi_b` corrections
-from weight $`a/x_1` to weight $`a/x`. Use the positive-part formula for the remainder on the
-unrestricted sum at $`x_1` and on the two sums in the class $`1` at $`x` and $`x_1`.
+integers in the class $`1` modulo $`q_0`, the {bpref "b_place_count"}[place count] gives
+exactly $`\#\Phi_b` corrections from weight $`a/x_1` to weight $`a/x`. Use the
+{bpref "prime_remainder_window"}[positive-part formula for the remainder] on the unrestricted
+sum at $`x_1` and on the two sums in the class $`1` at $`x` and $`x_1`.
 Subtracting the latter removes the constant $`c_{q_0}`.
 :::
 
-:::lemma_ "total_remainder_eq" (lean := "New.Data.totalRemainder_eq") (leanDocstring := "New.Data.totalRemainder_eq") (uses := "admissible_data, prime_remainder, total_remainder")
+:::lemma_ "total_remainder_eq" (lean := "New.Data.totalRemainder_eq") (leanDocstring := "New.Data.totalRemainder_eq") (uses := "admissible_data, prime_remainder, total_remainder") (parent := "data_and_prime_sums")
 :::
 
 :::proof "total_remainder_eq" (uses := "log_deriv_mean, prime_sum, main_prime_sum, sum_a_places_prime_sum")
-In the expected value, sum the logarithms of the weights by using $`a/x_1` everywhere and
-then replacing it by $`a/x` on $`\Phi_b`. Since $`f=\#\Phi_a\varphi(q_0)`,
-$`\#\Phi_a` times the expected value is exactly the logarithmic and constant contribution
-in the sum of the prime sums. Subtract it to obtain the remainder.
+For the {bpref "main_prime_sum"}[expected value], sum the logarithms of the weights by
+starting with $`a/x_1` everywhere and replacing it by $`a/x` on $`\Phi_b`. Since
+$`f=\#\Phi_a\varphi(q_0)`, $`\#\Phi_a` times the expected value is exactly the logarithmic
+and constant contribution in the {bpref "sum_a_places_prime_sum"}[sum over the a-places].
+Subtract it to obtain the remainder.
 :::
 
 # The size of one direction
 
-:::lemma_ "direction_amount_bounds" (lean := "New.Data.directionAmount_mem_Icc") (leanDocstring := "New.Data.directionAmount_mem_Icc") (uses := "admissible_data, direction_amount")
+:::lemma_ "direction_amount_bounds" (lean := "New.Data.directionAmount_mem_Icc") (leanDocstring := "New.Data.directionAmount_mem_Icc") (uses := "admissible_data, direction_amount") (parent := "data_and_prime_sums")
 :::
 
 :::proof "direction_amount_bounds" (uses := "prime_sum, jet_size")
-At weight $`y=\kappa(\tau)` the prime sum lies in $`[0,y\log b]` and the jet size lies in
-$`[20y\log b,25y\log b]`. Thus each difference is between $`y\log b` and $`25y\log b`.
+At weight $`y=\kappa(\tau)` the {bpref "prime_sum"}[prime sum] lies in $`[0,y\log b]`
+and the {bpref "jet_size"}[jet size] lies in $`[20y\log b,25y\log b]`. Thus each difference is between $`y\log b` and $`25y\log b`.
 For the lower bound keep only the $`b`-places, each of weight $`b`, and use
 $`\#\Phi_b\log b \ge \#\Phi_a`. For the upper bound use $`y\le b` at every place.
 :::
 
-:::lemma_ "main_amount_lower" (lean := "New.Data.le_mainAmount") (leanDocstring := "New.Data.le_mainAmount") (uses := "admissible_data, main_amount")
+:::lemma_ "main_amount_lower" (lean := "New.Data.le_mainAmount") (leanDocstring := "New.Data.le_mainAmount") (uses := "admissible_data, main_amount") (parent := "data_and_prime_sums")
 :::
 
 :::proof "main_amount_lower" (uses := "direction_amount, direction_amount_bounds")
 Compare the logarithmic bounds for the parameters to obtain $`x^4 f a \le mkb\,\#\Phi_a`.
-The lower bound for the direction amount then gives $`mkb\,\#\Phi_a \le \mathrm{main}`.
+The {bpref "direction_amount_bounds"}[lower bound for the direction amount] then gives $`mkb\,\#\Phi_a \le \mathrm{main}`.
 :::
 
-:::lemma_ "main_amount_nonneg" (lean := "New.Data.mainAmount_nonneg") (leanDocstring := "New.Data.mainAmount_nonneg") (uses := "admissible_data, main_amount")
+:::lemma_ "main_amount_nonneg" (lean := "New.Data.mainAmount_nonneg") (leanDocstring := "New.Data.mainAmount_nonneg") (uses := "admissible_data, main_amount") (parent := "data_and_prime_sums")
 :::
 
 :::proof "main_amount_nonneg" (uses := "main_amount_lower")
-The lower bound $`x^4 f a` is nonnegative.
+The {bpref "main_amount_lower"}[lower bound] $`x^4 f a` is nonnegative.
 :::
