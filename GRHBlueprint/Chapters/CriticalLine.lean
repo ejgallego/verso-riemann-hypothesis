@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import VersoBlueprint.Realizations.Authoring
 import GRHBlueprint.Diagrams
 import Statements
 import Main
@@ -17,6 +18,30 @@ Chapter intro: leading module docstring of `New/Main.lean`.
 open Verso.Genre
 open Verso.Genre.Manual
 open Informal
+
+-- Link the public theorem's compiled proof to the statement it discharges.
+open Lean Elab Command Realizations Translations in
+run_cmd liftCoreM do
+  let project := `GRHBlueprint
+  let base : RealizationKey := ⟨`public_half_plane, `lean⟩
+  let proof := base.forRole `proof
+  let statement := base.forRole `statement
+  let witness : ObjectKey := ⟨⟨`lean, project⟩, "LFunction_ne_zero_of_half_lt_re"⟩
+  let link : TranslationKey := ⟨project, `halfPlaneProof⟩
+  let support : RequirementKey := ⟨.translation link, `nativeSupport⟩
+  Realizations.Authoring.configureProject project
+  Realizations.Authoring.stage `halfPlaneProof {
+    translations := #[{
+      key := link
+      kind := `proves
+      source := #[{ realization := proof }]
+      target := #[{ realization := statement }]
+      required := #[support] }]
+    requirements := #[{
+      key := support
+      expected := .proves witness
+      coverage := .dependencyClosure
+      prerequisites := #[⟨.declaration proof witness, `proof⟩] }] }
 
 #doc (Manual) "Zeros on the critical line" =>
 
@@ -63,7 +88,27 @@ in the open strip. For such a zero, apply the
 $`L`-function equals $`\zeta`, so the zero has real part $`1/2`.
 :::
 
+:::source_document "grh-public-theorems"
+%%%
+title := "Public GRH theorems (community Lean source, cebbd892)"
+kind := .text
+%%%
+:::
+
 :::theorem "public_half_plane" (parent := "public_conclusions") (lean := "LFunction_ne_zero_of_half_lt_re") (leanDocstring := "LFunction_ne_zero_of_half_lt_re") (uses := "half_plane_statement")
+%%%
+source := {
+  document := "grh-public-theorems"
+  spans := #[{
+    anchor := "LFunction_ne_zero_of_half_lt_re"
+    text := some {
+      path := "src/Main.lean"
+      startLine := 14
+      endLine := 17
+    }
+  }]
+}
+%%%
 :::
 
 :::proof "public_half_plane" (uses := "grh_half_plane")

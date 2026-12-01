@@ -290,6 +290,47 @@ def check_uses(label, want_s, want_p, previews, pages, uses):
     return len(got_s), len(got_p)
 
 
+def check_half_plane_relation(label, decl, axioms, assessment):
+    """Check the native proof-to-statement relation and its additional evidence."""
+    link = {"project": PROJECT, "name": "halfPlaneProof"}
+    support = {"subject": {"translation": {"key": link}}, "name": "nativeSupport"}
+    proof = realization_key(label, "lean", "proof")
+    statement = realization_key(label, "lean", "statement")
+    witness = lean_object(decl)
+    expected_link = {"kind": "proves", "source": [{"realization": proof}],
+                     "target": [{"realization": statement}], "required": [support]}
+    links = [row for row in assessment.get("translations") or []
+             if get(row, "value", "key") == link]
+    if len(links) != 1 or get(links[0], "result", "status") != "complete" or any(
+            get(links[0], "value", key) != value for key, value in expected_link.items()):
+        fail(f"{label}: halfPlaneProof must be a complete native proof-to-statement relation")
+
+    expected_requirement = {
+        "key": support, "expected": {"proves": {"witness": witness}},
+        "coverage": "dependencyClosure", "prerequisites": [native_requirement(label, decl, "proof")],
+    }
+    requirements = [row for row in assessment.get("requirements") or []
+                    if get(row, "value", "key") == support]
+    if len(requirements) != 1 or requirements[0].get("value") != expected_requirement or (
+            get(requirements[0], "result", "status") != "complete"):
+        fail(f"{label}: halfPlaneProof has no complete typed requirement for {decl}")
+
+    observed = [row for row in assessment.get("evidence") or [] if row.get("requirement") == support]
+    if len(observed) != 1:
+        fail(f"{label}: halfPlaneProof has {len(observed)} support observations, expected 1")
+    else:
+        ev = observed[0]
+        obs = get(ev, "observation", "check", "observation") or {}
+        checks = {"declaration": witness, "outcome": "passed", "coverage": "dependencyClosure",
+                  "proposition": True, "validator": "lean.ownTypeProof"}
+        assumptions = obs.get("assumptions")
+        if (any(obs.get(key) != value for key, value in checks.items())
+                or not isinstance(assumptions, list) or sorted(assumptions) != sorted(axioms)
+                or get(ev, "suitability", "matchesCurrentRequirement") is not True):
+            fail(f"{label}: halfPlaneProof lacks current Lean evidence for {decl} with axioms {axioms}")
+    return support
+
+
 def check_status(label, row, previews, status):
     decl, source, roles = row["decl"], row["source"], row["nativeRoles"]
     want_s, want_p, axioms = row["statementUses"], row["proofUses"], row["axioms"]
@@ -356,9 +397,15 @@ def check_status(label, row, previews, status):
     if bool(adopted) != row["adopted"]:
         fail(f"{label}: manifest adoptedStatementAvailable = {adopted!r}")
 
-    # Native evidence, bound to its requirement.
+    # The proof relation has its own typed contract, separate from declaration roles.
+    relation_support = (check_half_plane_relation(label, decl, axioms, assessment)
+                        if label == "public_half_plane" else None)
+
+    # Native declaration evidence, bound to its requirement.
     native = {}
     for ev in assessment.get("evidence") or []:
+        if relation_support is not None and ev.get("requirement") == relation_support:
+            continue
         obs = get(ev, "observation", "check", "observation")
         if obs is None or get(obs, "declaration", "context", "language") != "lean":
             continue

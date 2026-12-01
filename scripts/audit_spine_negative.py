@@ -327,6 +327,9 @@ CASES = [
     ("proof witness project changed", r"main_inequality/proof: witness =",
      on("main_inequality", "status",
         lambda r: native(r, "proof")[1]["declaration"]["context"].__setitem__("project", "Other")), None),
+    ("native half-plane proof relation loses its witness",
+     r"public_half_plane: halfPlaneProof lacks current Lean evidence",
+     on("public_half_plane", "status", lambda r: native(r, "nativeSupport")[1].pop("declaration")), None),
     ("requirement node changed", r"main_inequality/proof: requirement =",
      on("main_inequality", "status", lambda r: native(r, "proof")[0]["requirement"]["subject"]
         ["declaration"]["key"].__setitem__("node", "long_forms")), None),

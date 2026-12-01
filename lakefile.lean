@@ -21,14 +21,15 @@ require Qq from "./riemann-hypothesis/.lake/packages/Qq"
 require batteries from "./riemann-hypothesis/.lake/packages/batteries"
 require Cli from "./riemann-hypothesis/.lake/packages/Cli"
 require GRH from "./riemann-hypothesis"
--- Published `origin/feat/realization-display` on Lean `v4.37.0-rc1`.
+-- Merged Visual Refresh (#509) and `feat/realization-display` on Lean `v4.37.0-rc1`.
 require VersoBlueprint from git
-  "https://github.com/leanprover/verso-blueprint"@"7b227808f481e9766884c701e6f9a0481dfe32f8"
+  "https://github.com/leanprover/verso-blueprint"@"e2e042fc737d5665121fc3e745153616dd0d212c"
 
 package GRHBlueprint where
   precompileModules := false
   leanOptions := #[
     ⟨`weak.verso.blueprint.project, "GRHBlueprint"⟩,
+    ⟨`weak.verso.blueprint.relationPanels.openOnHover, true⟩,
     -- Link GRH declarations to the pinned `leanprover-community/riemann-hypothesis` commit.
     ⟨`weak.verso.blueprint.externalCode.sourceLinkTemplate,
       "https://github.com/leanprover-community/riemann-hypothesis/blob/cebbd89278ddbc159aa0b878fbd4061705b62c22/{repoRelpath}#L{line}-L{endLine}"⟩]

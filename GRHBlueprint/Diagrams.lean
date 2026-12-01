@@ -55,11 +55,12 @@ block_extension Block.grhFigure (key : String) where
   box-sizing: border-box;
   inline-size: 100%;
   block-size: auto;
-  background: #fff;
-  border: 1px solid #d7e0eb;
-  border-radius: .75rem;
+  background: var(--bp-color-surface, #ffffff);
+  border: 1px solid var(--bp-color-border-panel, #dbe4ee);
+  border-radius: var(--bp-radius-lg, 0.5rem);
 }
 .grh-figure > figcaption {
+  color: var(--bp-color-text-muted, #334155);
   margin-block-start: .65rem;
   line-height: 1.5;
   font-size: .95em;
