@@ -12,21 +12,23 @@ def longForms : Scene where
   desc :=
     "Complete the n independent forms to a basis with n′ auxiliary forms, one per missing " ++
     "dimension. The lifted Gram determinant is the squared volume Z of the whole lift times a " ++
-    "basis determinant that cancels between twists. At each pair ι, use the same local twist for " ++
-    "both ratios. The family of twisted to untwisted squared-volume ratios has height at most c + " ++
-    "2δ + n′(2x₁²b² + b). The reciprocal family has height at most the target dimension times (b + " ++
-    "S − M), where M is the main amount and S = f a (log b)⁴. Their pointwise product is one, so " ++
-    "the two signed upper bounds sum to at least zero. Near-full rank gives at most 4/b² times the " ++
-    "target dimension in missing directions. Since 4(2x₁² + 1/b) ≤ b, completion costs at most b " ++
-    "times the target dimension. Using b ≤ S for both error terms gives c + 2δ at least the target " ++
-    "dimension times (M − 3S)."
+    "basis determinant that cancels between twists. Choose the local twists supplied by the " ++
+    "inverse-height estimate. At each pair ι, use the same twist for both ratios. The family of " ++
+    "twisted to untwisted squared-volume ratios has height at most c + 2δ + n′(2x₁²b² + b). The " ++
+    "reciprocal family has height at most the target dimension times (b + S − M), where M is the " ++
+    "main amount and S = f a (log b)⁴. Their pointwise product is one, so the two signed upper " ++
+    "bounds sum to at least zero. Near-full rank gives at most 4/b² times the target dimension in " ++
+    "missing directions. Since 4(2x₁² + 1/b) ≤ b, completion costs at most b times the target " ++
+    "dimension. Using b ≤ S for both error terms gives c + 2δ at least the target dimension times " ++
+    "(M − 3S)."
   caption :=
     "Fix admissible data. Suppose the independent forms span at least a fraction 1 − 4/b² of the " ++
     "target dimension. Here M is the main amount and S = f a (log b)⁴. The certificates c (V in " ++
-    "the overview) and δ bound the log squared covolume and the logarithmic index of this same " ++
-    "family. The Gram pairing uses ι and its conjugate, hence two index costs. Each height bound " ++
-    "applies to a whole family of ratios indexed by ι. The conclusion bounds the joint quantity " ++
-    "for the family."
+    "the overview) and δ bound the logarithm of the squared covolume and the logarithmic index of " ++
+    "this same family. The Gram pairing uses ι and its conjugate, hence two index costs. For each " ++
+    "height bound, one nonzero multiplier controls the finite-place denominators across all ι. The " ++
+    "budget adds a logarithmic bound on the multiplier’s archimedean conjugates to the denominator " ++
+    "losses over any finite set of primes."
   body := #[
     text 320 35 "Why a nearly full family is long" 32 ink 700 "middle",
     rect 24 72 592 180 blueTint,
@@ -49,9 +51,9 @@ def longForms : Scene where
     line 24 838 616 838 outline 1,
     text 44 871 "Absorb the two error terms" 27 amber 700,
     formula 320 915 29 ["n′ ≤ 4d", subscript "T", "/b²     4(2x₁² + 1/b) ≤ b ≤ S"],
-    formula 320 959 28 ["Completion cost ≤ d", subscript "T", " b"],
+    formula 320 959 28 ["n′(2x₁²b² + b) ≤ 4d", subscript "T", "(2x₁² + 1/b) ≤ d", subscript "T", " b"],
     rect 24 997 592 103 amberTint amber,
     formula 320 1026 34 ["d", subscript "T", "(M − 3S) ≤ c + 2δ"] amber,
-    text 320 1080 "Joint bound for the family" 24 ink 600 "middle"]
+    text 320 1080 "Theorem C · joint bound for the family" 24 ink 600 "middle"]
 
 end GRHBlueprint.Diagrams

@@ -48,6 +48,9 @@ instance : Backend FigureSvg where
   strokeTrace _ inner := inner
   compile mark inner := (#[DrawCmd.pushForeign mark] ++ inner).push (.popForeign mark)
 
+/-- Use a sans face with a single, precomposed not-equal glyph in both SVG text renderers. -/
+private def figureFontFamily := "Liberation Sans, Arial, DejaVu Sans, sans-serif"
+
 private def cssColor (color : Color) : String := s!"rgb({color.r},{color.g},{color.b})"
 
 private def formulaSpanSvg (span : FormulaSpan) : String :=
@@ -62,7 +65,7 @@ instance : BackendRender FigureSvg where
   renderOpen
     | .formula size color spans =>
       "<text text-anchor=\"middle\" dominant-baseline=\"central\" transform=\"scale(1,-1)\" " ++
-      "xml:space=\"preserve\" font-family=\"system-ui, sans-serif\" font-weight=\"bold\" " ++
+      s!"xml:space=\"preserve\" font-family=\"{figureFontFamily}\" font-weight=\"bold\" " ++
       s!"font-size=\"{size}\" fill=\"{cssColor color}\">" ++
       "".intercalate (spans.map formulaSpanSvg) ++ "</text>"
     | .link href label =>
@@ -103,7 +106,7 @@ def text (x y : Float) (s : String) (size : Nat := 26) (color : Color := ink)
     | "end" => .«end»
     | _ => .start
   place x y (Diagram.text s {
-    fontFamily := "system-ui, sans-serif", fontSize := size.toFloat, color,
+    fontFamily := figureFontFamily, fontSize := size.toFloat, color,
     bold := weight ≥ 600, anchor := align })
 
 /-- A centered math label with SVG subscripts that flow with the adjacent spans. -/
