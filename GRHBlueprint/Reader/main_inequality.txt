@@ -1,0 +1,10 @@
+For every admissible choice of data, let R be the sum over the a-places of
+the order-a prime sum minus its main term. If m is the number of lifts, f the
+number of infinite places, a = xb the long order, and b the weight at the
+b-places, then
+
+    mR ≤ f a (log b)⁵.
+
+Here q₀ is a multiple of 18480 and d is a prime congruent to q₀/2 − 1 modulo
+q₀. The admissible scales satisfy (log b)¹⁰⁰ ≤ x, x¹⁰⁰⁰ ≤ x₁, x₁¹⁰⁰ ≤ b, and
+log log b ≥ 100 C, where C depends only on the parameters.

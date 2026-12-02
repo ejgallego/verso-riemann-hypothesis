@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Negative controls for scripts/audit_spine.py.
 
-Each case mutates query answers, site files, or catalog rows on a disposable
-copy of the generated HTML. It passes when the audit exits nonzero and reports
+Each case mutates query answers, site files, Reader text, or catalog rows on
+disposable copies. It passes when the audit exits nonzero and reports
 the expected failure. The original copy must pass. Run from the repository
 root after building the site.
 """
@@ -39,7 +39,7 @@ def answer(*args):
     return copy.deepcopy(_answers[args])
 
 
-def run(name, expect=None, mutate=None, files=None, catalog_change=None):
+def run(name, expect=None, mutate=None, files=None, catalog_change=None, reader_change=None):
     """Run the audit on a fresh copy; `expect` is a regex one FAIL line must match."""
     site = WORK / "case"
     shutil.rmtree(site, ignore_errors=True)
@@ -53,6 +53,10 @@ def run(name, expect=None, mutate=None, files=None, catalog_change=None):
         catalog = WORK / "case_catalog.json"
         catalog.write_text(json.dumps(data), encoding="utf-8")
     audit = load_audit()
+    if reader_change:
+        audit.READER_ROOT = site / "Reader"
+        shutil.copytree(_reference.READER_ROOT, audit.READER_ROOT)
+        reader_change(audit.READER_ROOT)
     audit.query = lambda *args: (mutate or (lambda a, r: r))(args, answer(*args))
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
@@ -111,6 +115,18 @@ def redirect_use(result):
 def swap_document(result):
     rh = answer("status", "public_rh")
     realization(result, "markdown")["value"]["documents"] = realization(rh, "markdown")["value"]["documents"]
+
+
+def erase_reader_selection(result):
+    selections = assessment(result)["reviewSelections"]
+    selection = next(row for row in selections if row["judgment"] == "public_half_plane.astraReaderReview")
+    selections.remove(selection)
+
+
+def stale_reader_evidence(result):
+    evidence = next(row for row in assessment(result)["evidence"]
+                    if row["id"] == "public_half_plane.astraReaderReview")
+    evidence["suitability"] = {"matchesCurrentRequirement": False, "mismatch": "stale-content"}
 
 
 def alter_chapter_body(html_dir):
@@ -432,6 +448,12 @@ CASES = [
     ("native half-plane proof relation loses its witness",
      r"public_half_plane: halfPlaneProof lacks current Lean evidence",
      on("public_half_plane", "status", lambda r: native(r, "nativeSupport")[1].pop("declaration")), None),
+    ("Astra Reader review selection omitted",
+     r"public_half_plane: Reader correspondence has no selected Astra review",
+     on("public_half_plane", "status", erase_reader_selection), None),
+    ("selected Reader evidence marked stale",
+     r"public_half_plane: Reader correspondence lacks current passing Astra evidence",
+     on("public_half_plane", "status", stale_reader_evidence), None),
     ("requirement node changed", r"main_inequality/proof: requirement =",
      on("main_inequality", "status", lambda r: native(r, "proof")[0]["requirement"]["subject"]
         ["declaration"]["key"].__setitem__("node", "long_forms")), None),
@@ -555,8 +577,11 @@ def main():
         results = [run("baseline")]
         results += [run(name, expect, mutate, files) for name, expect, mutate, files in cases]
         results += [run(name, expect, catalog_change=change) for name, expect, change in CATALOG_CASES]
+        results.append(run("Reader source pole exception s = 1 -> s = 0 without rebinding",
+                           r"public_half_plane: captured Reader text differs",
+                           reader_change=lambda d: edit(d / "public_half_plane.txt", "s = 1", "s = 0")))
     caught = sum(results[1:])
-    controls = len(cases) + len(CATALOG_CASES)
+    controls = len(results) - 1
     print(f"baseline {'passes' if results[0] else 'FAILS'}; {caught}/{controls} mutations caught")
     sys.exit(0 if all(results) else 1)
 

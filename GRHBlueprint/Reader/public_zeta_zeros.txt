@@ -1,0 +1,2 @@
+Every complex zero s of the Riemann zeta function has real part 1/2
+once s = 1 and the negative even integers −2, −4, −6, … are excluded.

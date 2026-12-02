@@ -1,0 +1,12 @@
+For every admissible choice of data, the complex space of ramified source
+forms is spanned by forms φ with both of the following properties. First, φ
+is integral at every ℓ-adic place of ℂ for every prime ℓ. Second, for every
+element s of the chosen finite translation group and every field automorphism
+σ of ℂ,
+
+    ‖Θ₁(Pₛ φ)‖_σ² ≤ exp(M − mR + f a (log b)⁴).
+
+Pₛ is the normalized Poincaré map for s, and Θ₁ is the chain of m untwisted
+lifts. The norm is taken after conjugation by σ. Here M is the main amount, R
+is the total prime-sum remainder at the a-places, f counts the infinite
+places, a = xb is the long order, and b is the weight at the b-places.

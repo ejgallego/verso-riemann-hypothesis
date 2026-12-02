@@ -1,0 +1,3 @@
+For every positive modulus N and every Dirichlet character χ modulo N,
+L(s, χ) is nonzero at every complex s with Re(s) > 1/2, except that no
+assertion is made at s = 1 for the principal character.

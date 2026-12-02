@@ -16,6 +16,11 @@ docstring, `DirichletLNonvanishingRightOfHalf` and `New.Data.targetDim_pos`, hav
 statements. Proof blocks explain the formal argument. Each source link goes to the owning
 repository at its pinned revision, including TauCeti’s definition of height.
 
+The five public theorems, the main inequality, Theorem A(a), and the upper-chain datum
+have a **Reader** view. Use **View as** on their chapter pages or compare the Reader and
+Markdown statements on a card. Each correspondence records a review of the exact
+[Reader text](GRHBlueprint/Reader/) and adopted docstring.
+
 The [spine catalog](scripts/wave1_spine.json) records statement and proof dependencies separately.
 For definitions, statement dependencies include the defining expression or structure fields.
 A proof dependency is additional to the statement. The catalog names each intervening Lean

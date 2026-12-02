@@ -1,0 +1,3 @@
+For every positive modulus N and every primitive Dirichlet character χ
+modulo N, each complex zero s of L(s, χ) with 0 < Re(s) < 1 lies on
+the line Re(s) = 1/2.

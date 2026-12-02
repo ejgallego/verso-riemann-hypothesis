@@ -1,0 +1,3 @@
+The Riemann hypothesis holds in Mathlib’s formulation. If a complex number s
+is a zero of the Riemann zeta function, s ≠ 1, and s is outside the sequence
+−2, −4, −6, …, then Re(s) = 1/2.

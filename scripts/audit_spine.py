@@ -7,7 +7,8 @@ realizations, and dependencies of every node. The catalog names the intermediate
 Lean declarations on compressed edges. The audit validates graph connectivity,
 statement and proof selections, VBP query results, recorded evidence,
 preview entries, rendered statements, source links, figures, and the complete page set. It
-also checks the narrative order, group views, and authored prose links.
+also checks the narrative order, group views, authored prose links, and the
+Reader statements with their selected correspondence reviews.
 
 Use --site to audit another build directory and --catalog to supply an alternate
 expectation file. VBP_BIN can name a prebuilt vbp executable for read-only queries.
@@ -33,6 +34,7 @@ SITE_ROOT = Path("_out/site")
 SITE = SITE_ROOT / "html-multi"
 GRH = Path("riemann-hypothesis")
 GRH_SRC = GRH / "src"
+READER_ROOT = Path("GRHBlueprint/Reader")
 CATALOG = Path(__file__).with_name("wave1_spine.json")
 PROJECT = "GRHBlueprint"
 # Published revision of GRH sources linked from the site (lakefile.lean sourceLinkTemplate).
@@ -64,6 +66,8 @@ FIXED_PAGES = {
 PUBLIC_CONCLUSIONS = {
     "public_half_plane", "public_dirichlet_zeros", "public_primitive_zeros", "public_rh", "public_zeta_zeros",
 }
+READER_STATEMENTS = PUBLIC_CONCLUSIONS | {"main_inequality", "short_span", "upper_chain_datum"}
+READER_VIEWS = {"lean": "Lean", "markdown": "Markdown", "reader": "Reader"}
 CHAPTER_ORDER = (
     "CriticalLine", "OneSidedBound", "MainInequality", "ShortAndEnough", "UpperBound", "Spanning",
     "LongForms", "LowerBound", "AdmissibleData", "PrimeSums", "PrimeRemainders", "TwistedLattice",
@@ -221,6 +225,11 @@ def enc(name):
 
 def realization_key(label, language, role):
     return {"name": f'«["{enc(language)}","{enc(role)}"]»', "node": label}
+
+
+def reader_document(label):
+    return {"context": {"language": "reader", "project": PROJECT},
+            "path": f"GRHBlueprint/Reader/{label}.txt"}
 
 
 def chapter_path(label):
@@ -422,6 +431,50 @@ def check_half_plane_relation(label, decl, axioms, assessment):
     return support
 
 
+def check_reader_review(label, assessment):
+    """Require the selected, current Astra judgment on the typed claim."""
+    translation = {"project": PROJECT, "name": f"{label}.readerCorrespondence"}
+    claim = {"translation": translation, "name": "statement"}
+    requirement = {"subject": {"claim": {"key": claim}}, "name": "checkCorrespondence"}
+    criterion = {"criterion": "mathematicalCorrespondence", "reviewer": "Astra"}
+    judgment = f"{label}.astraReaderReview"
+    expected_translation = {
+        "kind": "correspondence", "required": [],
+        "source": [{"realization": realization_key(label, "reader", "statement")}],
+        "target": [{"realization": realization_key(label, "markdown", "statement")}],
+    }
+    expected_requirement = {"key": requirement, "expected": {"review": criterion},
+                            "coverage": "subject", "prerequisites": []}
+    for entries, key, expected in (
+        ("translations", translation, expected_translation),
+        ("claims", claim, {"required": [requirement], "assumptions": []}),
+        ("requirements", requirement, expected_requirement),
+    ):
+        rows = [r for r in assessment.get(entries) or [] if get(r, "value", "key") == key]
+        if (len(rows) != 1 or any(get(rows[0], "value", k) != v for k, v in expected.items())
+                or get(rows[0], "result", "status") != "complete"
+                or get(rows[0], "result", "localComplete") is not True
+                or get(rows[0], "result", "diagnostics")):
+            fail(f"{label}: Reader correspondence has no complete typed {entries} record")
+    selections = [r for r in assessment.get("reviewSelections") or []
+                  if r.get("requirement") == requirement]
+    if selections != [{"requirement": requirement, "judgment": judgment}]:
+        fail(f"{label}: Reader correspondence has no selected Astra review {judgment}")
+    evidence = [r for r in assessment.get("evidence") or [] if r.get("requirement") == requirement]
+    expected_observation = criterion | {"outcome": "passed", "coverage": "subject"}
+    if len(evidence) != 1:
+        fail(f"{label}: Reader correspondence has {len(evidence)} review observations, expected 1")
+    else:
+        ev = evidence[0]
+        observation = get(ev, "observation", "review", "observation") or {}
+        if (ev.get("id") != judgment or ev.get("selectedCurrentReview") is not True
+                or get(ev, "suitability", "matchesCurrentRequirement") is not True
+                or get(ev, "suitability", "mismatch") is not None
+                or any(observation.get(k) != v for k, v in expected_observation.items())
+                or not (observation.get("explanation") or "").strip()):
+            fail(f"{label}: Reader correspondence lacks current passing Astra evidence")
+
+
 def check_status(label, row, previews, status):
     decl, source, roles = row["decl"], row["source"], row["nativeRoles"]
     want_s, want_p, axioms = row["statementUses"], row["proofUses"], row["axioms"]
@@ -450,6 +503,9 @@ def check_status(label, row, previews, status):
     want_real.append(("markdown" if row["adopted"] else "verso", "statement"))
     if "proof" in roles:
         want_real.append(("verso", "proof"))
+    if label in READER_STATEMENTS:
+        want_real.append(("reader", "statement"))
+        check_reader_review(label, assessment)
     got_real = []
     for r in assessment.get("realizations") or []:
         lang, role = get(r, "value", "context", "language"), get(r, "value", "role")
@@ -467,6 +523,10 @@ def check_status(label, row, previews, status):
             if docs != [want_doc]:
                 fail(f"{label}: adopted Markdown document key {json.dumps(docs)[:300]}, "
                      f"expected {json.dumps(want_doc)[:300]}")
+        elif lang == "reader":
+            if (docs != [reader_document(label)] or get(r, "value", "declarations") != []
+                    or get(r, "value", "required") != []):
+                fail(f"{label}: Reader realization has the wrong document or role metadata")
         elif lang == "verso":
             prefix = f"{chapter_path(label)}#selection:"
             path = docs[0].get("path", "") if len(docs) == 1 else ""
@@ -821,6 +881,116 @@ def check_chapter_order(pages):
 def html_attribute(tag, name):
     match = re.search(rf'\s{re.escape(name)}="([^"]*)"', tag)
     return html.unescape(match[1]) if match else None
+
+
+def check_reader_manifest(manifest):
+    """Match both captured sides of the reviews to their current source text."""
+    reader_rows = []
+    for node in manifest["nodes"]:
+        label = node["label"]
+        display = node.get("realizations") or {}
+        rows = display.get("realizations") or []
+        readers = [r for r in rows if r.get("language") == "reader"]
+        reader_rows.extend([label] * len(readers))
+        links = [r for r in display.get("links") or [] if r.get("kind") == "correspondence"]
+        if label not in READER_STATEMENTS:
+            if links:
+                fail(f"{label}: unexpected Reader correspondence display")
+            continue
+        if len(readers) != 1 or len(links) != 1:
+            fail(f"{label}: display must have one Reader statement and one correspondence")
+            continue
+
+        filename = f"{label}.txt"
+        try:
+            text = (READER_ROOT / filename).read_bytes().decode("utf-8")
+        except (OSError, UnicodeError) as exc:
+            fail(f"{label}: cannot read Reader source {filename}: {exc}")
+        else:
+            reader = readers[0]
+            if not text.strip() or reader.get("documents") != [{"name": filename, "text": text}]:
+                fail(f"{label}: captured Reader text differs from {filename}")
+            if (reader.get("slug"), reader.get("role"), reader.get("project")) != (
+                    "reader.statement", "statement", PROJECT):
+                fail(f"{label}: wrong Reader statement display metadata")
+
+        source = NODES[label]
+        docstring = source_docstring(source["source"], source.get("package", "GRH"))
+        adopted = [d for r in rows if r.get("slug") == "markdown.statement"
+                   for d in r.get("documents") or []]
+        if len(adopted) != 1 or not docstring or adopted[0].get("text") != docstring:
+            fail(f"{label}: captured Markdown text differs from its owning Lean docstring")
+
+        link = links[0]
+        expected_link = {"name": f"{label}.readerCorrespondence", "status": "complete",
+                         "reviewOutOfDate": False,
+                         "source": [{"node": label, "slug": "reader.statement"}],
+                         "target": [{"node": label, "slug": "markdown.statement"}]}
+        claims = link.get("claims") or []
+        expected_claim = {"name": "statement", "status": "complete", "reviewOutOfDate": False,
+                          "reviewers": ["Astra"], "assumptions": []}
+        if (any(link.get(k) != v for k, v in expected_link.items()) or len(claims) != 1
+                or any(claims[0].get(k) != v for k, v in expected_claim.items())
+                or not (claims[0].get("interpretation") or "").strip()):
+            fail(f"{label}: Reader correspondence display has no current reviewed Astra claim")
+
+        views = display.get("views") or []
+        expected_views = {
+            "lean": sorted(f"lean.{role}" for role in source["nativeRoles"]),
+            "markdown": ["markdown.statement"], "reader": ["reader.statement"],
+        }
+        got_views = [(v.get("language"), sorted(v.get("realizations") or [])) for v in views]
+        if got_views != list(expected_views.items()):
+            fail(f"{label}: expected Lean, Markdown, and Reader realization views")
+    check_keys("Reader statement manifest cohort", reader_rows, READER_STATEMENTS)
+    return len(reader_rows)
+
+
+def check_reader_views(pages):
+    """Check the card menus and panels from which the runtime builds the page switcher."""
+    for name, text in pages.items():
+        switchers = list(re.finditer(r'<span\b[^>]*\bdata-bp-view-switcher="([^"]+)"[^>]*>', text))
+        wanted = {label for label in READER_STATEMENTS
+                  if name == CHAPTERS[NODES[label]["chapter"]] + "/index.html"}
+        check_keys(f"{name} realization switcher cohort", [m[1] for m in switchers], wanted)
+        if wanted and '<script type="module" src="-verso-data/blueprint-page-runtime.mjs">' not in text:
+            fail(f"{name}: missing realization switcher runtime")
+        for switcher, next_switcher in zip_longest(switchers, switchers[1:]):
+            label = switcher[1]
+            fragment = text[switcher.end():next_switcher.start() if next_switcher else None]
+            menu = re.search(r'<template data-bp-view-menu>(.*?)</template>', fragment, re.S)
+            choices = re.findall(r'<button\b[^>]*\brole="menuitemradio"[^>]*>', menu[1]) if menu else []
+            got_choices = [(html_attribute(tag, "data-bp-view-choice"),
+                            html_attribute(tag, "data-bp-view-name")) for tag in choices]
+            if (html_attribute(switcher[0], "data-bp-view-default") != "lean"
+                    or got_choices != list(READER_VIEWS.items())):
+                fail(f"{label}: rendered menu must offer Lean, Markdown, and Reader, with Lean as default")
+
+            panels = re.findall(r'<div\b[^>]*\bdata-bp-view-panel="[^"]+"[^>]*>', fragment)
+            panels = [html_attribute(tag, "data-bp-view-panel") for tag in panels
+                      if html_attribute(tag, "data-bp-owner") == label]
+            if panels != ["markdown", "reader"]:
+                fail(f"{label}: missing rendered Markdown or Reader panel")
+
+            address = re.escape(f"{label}/{label}.readerCorrespondence")
+            comparison = re.search(
+                rf'<button\b[^>]*\bdata-bp-popup="compare"[^>]*\bdata-bp-popup-address="{address}"'
+                r'[^>]*>[^<]*</button><template data-bp-popup-template>(.*?)</template>', fragment, re.S)
+            sides = (re.findall(r'<span class="bp_comparison_side_name">([^<]+)</span>', comparison[1])
+                     if comparison else [])
+            doc_tags = re.findall(r'<pre\b[^>]+>', comparison[1]) if comparison else []
+            documents = [(html_attribute(tag, "data-bp-document-node"),
+                          html_attribute(tag, "data-bp-document-slug"),
+                          html_attribute(tag, "data-bp-document-index")) for tag in doc_tags]
+            if (sides != ["Reader statement", "Markdown statement"]
+                    or documents != [(label, slug, "0") for slug in ("reader.statement", "markdown.statement")]
+                    or "reviewed by Astra" not in html_text(comparison[1])):
+                fail(f"{label}: rendered comparison lacks both statements and the Astra review")
+    runtime = SITE / "-verso-data"
+    module = runtime / "blueprint-page-runtime.mjs"
+    views = runtime / "Informal/Block/realization-views.mjs"
+    if not views.is_file() or not module.is_file() or "startRealizationViews(preview)" not in module.read_text():
+        fail("missing realization view initialization for page-wide switching")
 
 
 def check_prose_references(pages, previews, cache):
@@ -1179,9 +1349,12 @@ def main(argv=None):
     check_chapter_order(pages)
     prose_refs = check_prose_references(pages, previews, cache)
     figures = check_figures(pages)
+    reader_statements = check_reader_manifest(manifest)
+    check_reader_views(pages)
     groups = check_groups(manifest, previews)
     check_graph(manifest, groups, pages)
-    print(f"groups={len(manifest['groups'])} prose references={prose_refs} figure instances={figures}")
+    print(f"groups={len(manifest['groups'])} prose references={prose_refs} figure instances={figures} "
+          f"Reader statements={reader_statements}")
 
     labels = [entry.get("label") for entry in query("labels").get("labels") or []]
     check_keys("label set mismatch", labels, NODES)
@@ -1206,11 +1379,12 @@ def main(argv=None):
             realizations += real
             print(f"{label:24} {row['decl']:44} native={sorted(row['nativeRoles'])} S={s} P={p} links={links}")
 
-    keys = [("markdown", "statement"), ("verso", "statement"), ("verso", "proof")]
+    keys = [("markdown", "statement"), ("verso", "statement"), ("verso", "proof"), ("reader", "statement")]
     prose = {key: realizations.count(key) for key in keys}
     print(f"labels={len(labels)} S={totals['S']} P={totals['P']} native={totals['native']} "
           f"markdown statements={prose[('markdown', 'statement')]} "
           f"verso statements={prose[('verso', 'statement')]} verso proofs={prose[('verso', 'proof')]} "
+          f"reader statements={prose[('reader', 'statement')]} "
           f"source links={totals['links']} link revisions={sorted(link_revs)}")
     expected_totals = {
         "S": sum(len(r["statementUses"]) for r in NODES.values()),
@@ -1223,7 +1397,8 @@ def main(argv=None):
             fail(f"total {key} = {totals[key]}, expected {value}")
     wanted_prose = dict(zip(keys, [sum(r["adopted"] for r in NODES.values()),
                                   sum(not r["adopted"] for r in NODES.values()),
-                                  sum("proof" in r["nativeRoles"] for r in NODES.values())]))
+                                  sum("proof" in r["nativeRoles"] for r in NODES.values()),
+                                  len(READER_STATEMENTS)]))
     if prose != wanted_prose:
         fail(f"prose realizations {prose}, expected {wanted_prose}")
     if failures:

@@ -4,6 +4,7 @@ import VersoBlueprint
 import VersoBlueprint.Commands.Graph
 import VersoBlueprint.Commands.Summary
 import GRHBlueprint.Diagrams
+import GRHBlueprint.Realizations
 import GRHBlueprint.Chapters.CriticalLine
 import GRHBlueprint.Chapters.OneSidedBound
 import GRHBlueprint.Chapters.MainInequality

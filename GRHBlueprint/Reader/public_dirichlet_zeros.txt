@@ -1,0 +1,2 @@
+Let N be any positive integer and χ any Dirichlet character modulo N. If s is
+a zero of L(s, χ) in the open strip 0 < Re(s) < 1, then Re(s) = 1/2.
