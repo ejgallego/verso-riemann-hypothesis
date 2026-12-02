@@ -17,6 +17,7 @@ import re
 import shutil
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 AUDIT = Path(__file__).with_name("audit_spine.py")
@@ -404,6 +405,144 @@ def edit_painted_label(figure, contains, change):
 def change_painted_label(figure, old, new):
     return edit_painted_label(figure, old, lambda label: label.replace(old, new, 1))
 
+
+def replace_once(text, old, new):
+    assert text.count(old) == 1, old
+    return text.replace(old, new, 1)
+
+
+def change_figure_prose(figure, tag, old, new):
+    part = re.search(rf'<{tag}\b[^>]*>.*?</{tag}>', figure, re.S)
+    assert part, tag
+    return figure[:part.start()] + replace_once(part[0], old, new) + figure[part.end():]
+
+
+def swap_figure_parts(figure, left, right, new_left, new_right):
+    assert left.end() <= right.start()
+    return (figure[:left.start()] + new_left + figure[left.end():right.start()]
+            + new_right + figure[right.end():])
+
+
+def swap_height_ratios(figure):
+    rows = list(re.finditer(r'<text\b[^>]*>(<tspan>Z\((?:ξ|1\) / Z\(ξ)</tspan>.*?)</text>', figure, re.S))
+    assert len(rows) == 2, rows
+    forward, inverse = rows
+    return swap_figure_parts(
+        figure, forward, inverse, forward[0].replace(forward[1], inverse[1]),
+        inverse[0].replace(inverse[1], forward[1]))
+
+
+def flatten_adjoint(figure):
+    return edit_painted_label(figure, "Z(ξ) = det(Θ",
+        lambda label: re.sub(r'<tspan\b[^>]*baseline-shift="[^"]+"[^>]*>∗</tspan>',
+                             "<tspan>^{∗}</tspan>", label, count=1))
+
+
+def close_convergence_circle(figure):
+    start = figure.index('transform="matrix(1,0,0,1,412,-94)"')
+    end = figure.index("</g>", start)
+    return (figure[:start] + replace_once(figure[start:end], 'fill="rgb(255,255,255)"', 'fill="rgb(17,107,102)"')
+            + figure[end:])
+
+
+def reverse_G_residue(figure):
+    return edit_painted_label(figure, "<tspan> = (W</tspan>",
+        lambda label: replace_once(replace_once(label, " = (W", " = (U"), " − U", " − W"))
+
+
+def drop_short_zero_marker(figure):
+    marker = re.search(r'<g transform="matrix\(1,0,0,1,472,-486\.4659\)">\s*'
+                       r'<path d="M3\.8 0 .*?</g>', figure, re.S)
+    assert marker
+    return figure[:marker.start()] + figure[marker.end():]
+
+
+def swap_legend_swatches(figure):
+    short = re.search(r'<path d="M47 -189 L111 -189".*?<g transform="matrix\(1,0,0,1,79,-189\)">.*?</g>',
+                      figure, re.S)
+    long = re.search(r'<path d="M320 -189 L384 -189".*?<g transform="matrix\(1,0,0,1,352,-189\)">.*?</g>',
+                     figure, re.S)
+    assert short and long
+    new_short = long[0].replace("M320 -189 L384 -189", "M47 -189 L111 -189").replace(",352,-189)", ",79,-189)")
+    new_long = short[0].replace("M47 -189 L111 -189", "M320 -189 L384 -189").replace(",79,-189)", ",352,-189)")
+    return swap_figure_parts(figure, short, long, new_short, new_long)
+
+
+WAVE3_PAGES = {
+    "long-forms": "Integral-forms-are-long/index.html",
+    "prime-remainders": "Weighted-prime-remainders-and-their-poles/index.html",
+    "cutoff-kernel": "Weighted-prime-remainders-and-their-poles/index.html",
+}
+WAVE3_CASES = (
+    ("long-forms", "reciprocal volume labels swapped", r"reciprocal height rows painted label 2", swap_height_ratios),
+    ("long-forms", "one index contribution erased",
+     r"reciprocal height rows painted label 3.*found 'Height ≤ c \+ δ",
+     lambda f: change_painted_label(f, "Height ≤ c + 2δ", "Height ≤ c + δ")),
+    ("long-forms", "one completion factor b lost its square",
+     r"reciprocal height rows painted label 3.*found 'Height ≤ c \+ 2δ \+ n′\(2x₁²b \+ b\)",
+     lambda f: change_painted_label(f, "Height ≤ c + 2δ + n′(2x₁²b²", "Height ≤ c + 2δ + n′(2x₁²b")),
+    ("long-forms", "final size allowance sign reversed", r"Theorem C conclusion painted label 1.*M − 3S",
+     lambda f: change_painted_label(f, "M − 3S", "M + 3S")),
+    ("long-forms", "adjoint no longer superscripted", r"basis completion SVG subscript/superscript runs",
+     flatten_adjoint),
+    ("long-forms", "near-full fraction changed only in caption", r"caption must state.*fraction 1 − 4/b²",
+     lambda f: change_figure_prose(f, "figcaption", "1 − 4/b²", "1 − 5/b²")),
+    ("long-forms", "description uses different local twists", r"description must state.*same twist for both ratios",
+     lambda f: change_figure_prose(f, "desc", "use the same twist for both ratios", "use independent twists for the ratios")),
+    ("prime-remainders", "convergence endpoint closed", r"Integral converges ray requires an open endpoint at the 1 tick",
+     close_convergence_circle),
+    ("prime-remainders", "hypothetical diamond placed exactly at one half",
+     r"Continuation hypothetical diamond must lie strictly between ½ and 1",
+     lambda f: replace_once(f, "matrix(1,0,0,1,370,-146)", "matrix(1,0,0,1,328.5,-146)")),
+    ("prime-remainders", "Laplace exponent reversed", r"absolute convergence painted label 6.*\(1−s\)v",
+     lambda f: change_painted_label(f, "(1−s)v", "(s−1)v")),
+    ("prime-remainders", "s divisor omitted inside analytic derivative", r"removable singularity painted label 3.*\(s\)/s",
+     lambda f: change_painted_label(f, "(s)/s)′|", "(s))′|")),
+    ("prime-remainders", "zero orders reversed in G residue", r"continuation and residues painted label 3.*W_ρ − U_ρ",
+     reverse_G_residue),
+    ("prime-remainders", "wrong factor in residue denominator", r"continuation and residues painted label 4.*1 − ρ",
+     lambda f: change_painted_label(f, "1 − ρ", "1 + ρ")),
+    ("prime-remainders", "caption swaps twisted and untwisted orders", r"caption must state.*untwisted and quadratically twisted",
+     lambda f: change_figure_prose(f, "figcaption", "untwisted and quadratically twisted", "quadratically twisted and untwisted")),
+    ("prime-remainders", "description treats diamond as established", r"description must state.*diamond.*hypothetical",
+     lambda f: change_figure_prose(f, "desc", "is hypothetical", "is a pole")),
+    ("cutoff-kernel", "middle difference branch slope reversed", r"difference branches painted label 2.*¼ − 1/t",
+     lambda f: change_painted_label(f, "¼ − 1/t", "¼ + 1/t")),
+    ("cutoff-kernel", "only K4 integer marker at three moved to one sixth", r"K₄ integer marker 3 differs from the kernel value",
+     lambda f: replace_once(f, "matrix(1,0,0,1,292,-464.4015)", "matrix(1,0,0,1,292,-442.3371)")),
+    ("cutoff-kernel", "only noninteger difference vertex at five halves bent", r"K₂−K₄ curve vertex t=2\.5 differs",
+     lambda f: replace_once(f, "L247 -747.1515", "L247 -717.1515")),
+    ("cutoff-kernel", "small shared-zero marker at five dropped", r"K₄ panel integer marker count: expected 12, found 11",
+     drop_short_zero_marker),
+    ("cutoff-kernel", "two upper legend encodings swapped", r"K₂ legend swatch must match its curve and integer marker encoding",
+     swap_legend_swatches),
+    ("cutoff-kernel", "lower one-eighth tick sign reversed", r"lower vertical axis needs the exact tick label '−⅛'",
+     lambda f: change_painted_label(f, ">−⅛<", ">+⅛<")),
+)
+
+
+def run_wave3_controls(html_dir):
+    """Run isolated mutations through the same figure checker used in the full audit."""
+    pages = {page: (html_dir / page).read_text(encoding="utf-8") for page in set(WAVE3_PAGES.values())}
+    figures = {key: find_figure(pages[page], key)[0] for key, page in WAVE3_PAGES.items()}
+    outcomes = []
+    for key, name, expect, mutate in WAVE3_CASES:
+        page = WAVE3_PAGES[key]
+        original = figures[key]
+        changed = mutate(original)
+        assert changed != original, name
+        _reference.failures.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            ids = Counter(_reference.HTML_ID.findall(pages[page].replace(original, changed, 1)))
+            _reference.check_figure(changed, ids, f"grh-figure-{key}", key, f"{page}: figure {key}",
+                                    pages, _reference.FIGURE_SITE_ROOT)
+        found = [message for message in _reference.failures if re.search(expect, message)]
+        outcomes.append(bool(found))
+        diagnostic = (found or _reference.failures or ["(no failure)"])[0]
+        print(f"{'caught' if found else 'MISSED'} {name}: {diagnostic}")
+    return outcomes
+
+
 def alter_index_coefficient(html_dir):
     edit_figure(html_dir / "The-main-inequality/index.html", "cancellation",
                 lambda figure: change_painted_label(figure, "20 log(1 + 2b²)", "21 log(1 + 2b²)"))
@@ -663,6 +802,7 @@ def main():
             cases.append(("TauCeti source link changed to GRH",
                           r"height_le: .*expected TauCetiProject/TauCeti@", None, wrong_tau_source))
         results = [run("baseline")]
+        results += run_wave3_controls(PRISTINE / "html-multi")
         results += [run(name, expect, mutate, files) for name, expect, mutate, files in cases]
         results += [run(name, expect, catalog_change=change) for name, expect, change in CATALOG_CASES]
         results.append(run("Reader source pole exception s = 1 -> s = 0 without rebinding",

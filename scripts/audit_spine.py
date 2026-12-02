@@ -31,6 +31,8 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin
 from xml.etree import ElementTree
 
+from audit_wave3 import LABELS as WAVE3_LABELS, check_wave3
+
 SITE_ROOT = Path("_out/site")
 SITE = SITE_ROOT / "html-multi"
 GRH = Path("riemann-hypothesis")
@@ -151,10 +153,7 @@ PLACE_WEIGHT_COLORS = {
     "Weight a/x₁ → cut-off x₁": "rgb(17,107,102)",
 }
 FIGURE_LABELS = {
-    # Wave 3 placements. Independent mathematical label specifications follow in the F2 audit.
-    "long-forms": (),
-    "cutoff-kernel": (),
-    "prime-remainders": (),
+    **WAVE3_LABELS,
     # Statements.lean:5–15 and New/Main.lean:29–43.
     "critical-strip": (
         "Open strip 0 < Re s < 1", "Re s > ½", "1 − s for χ⁻¹",
@@ -1283,7 +1282,7 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
         return
     if "hidden" in figure.attrib or figure.get("aria-hidden") == "true":
         fail(f"{context}: hidden figure")
-    figure_component(figure, "figcaption", "<figcaption>", context)
+    caption = figure_component(figure, "figcaption", "<figcaption>", context)
     svgs = figure.findall(f"{SVG_NS}svg")
     if len(svgs) != 1:
         fail(f"{context}: expected one inline <svg>")
@@ -1301,6 +1300,10 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
                 fail(f"{context}: {aria} does not name its own <{tag}>")
             if page_ids[name_id] != 1:
                 fail(f"{context}: expected unique ID {name_id!r}")
+    if key in WAVE3_LABELS:
+        check_wave3(key, svg, caption, svg.find(f"{SVG_NS}desc"), svg_label, span_shift,
+                    lambda message: fail(f"{context}: {message}"))
+        return
     expected = FIGURE_LABELS[key]
     expected_counts = Counter(expected)
     texts = [(text, svg_label(text)) for text in svg.iter(f"{SVG_NS}text")
