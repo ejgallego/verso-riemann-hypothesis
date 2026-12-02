@@ -1,26 +1,29 @@
 Fix a positive multiple q₀ of 18480, a prime d congruent to
 q₀/2 − 1 modulo q₀, and a real ε with 0 < ε < 1/100. For every
-sufficiently large integer x there are admissible data with
-first cutoff x, second cutoff x₁, and weight b as follows.
+sufficiently large natural number x, there are admissible data
+with first cut-off x and the following choices.
 
-    x₁ = ⌊exp(x^(ε/6))⌋.
+    x₁ is the second cut-off and equals ⌊exp(x^(ε/6))⌋.
     b is the least multiple of q₁x₁ strictly above exp(x^ε).
     m is the least power of 2 at least √x.
     r is the least power of 3 at least x⁵.
 
-Here m counts the lifts, r is the target Hermitian rank, and
-q₁ is the order of the chosen root of unity ζ_{q₁}. In terms of
-the tower exponent s, q₁ = q₀ · 3^(⌊log₃ s⌋+5) · 2^s and
-2^s = m²². The cutoffs and weight satisfy
+Here m counts the lifts, r is the target Hermitian rank, and q₁
+is the order of the chosen root of unity ζ_{q₁}. The tower
+exponent s satisfies 2^s = m^22, and
+q₁ = q₀ · 3^(⌊log₃ s⌋+5) · 2^s. The cut-offs and weight obey
 
-    log x₁ ≥ x^(ε/6) − 1,    x^ε ≤ log b ≤ x^ε + 1,
-    (log b)¹⁰⁰ ≤ x,         x¹⁰⁰⁰ ≤ x₁,        x₁¹⁰⁰ ≤ b.
+    log x₁ ≥ x^(ε/6) − 1
+    x^ε ≤ log b ≤ x^ε + 1
+    (log b)¹⁰⁰ ≤ x
+    x¹⁰⁰⁰ ≤ x₁
+    x₁¹⁰⁰ ≤ b.
 
 The data include a sparse set of infinite places in class −1
-modulo q₀, with at least (q₁/q₀)/log b places. The principal level
-primes p₀ ≠ p₁ lie in [b¹⁰, b¹¹], and the source level prime N
-lies in its prescribed logarithmic interval. All three are 1
-modulo q₂², with q₂ = (q₀d)^(s+6). The product p₀p₁ equals α times
-its conjugate for an algebraic integer α in K = ℚ(√−d). Likewise,
-N equals β times its conjugate for an algebraic integer β in
-E = K(ζ_{q₁}).
+modulo q₀, with at least (q₁/q₀)/log b places. The principal
+level primes p₀ ≠ p₁ lie in [b¹⁰, b¹¹], and the source level
+prime N lies in its prescribed logarithmic interval. All three
+are 1 modulo q₂², with q₂ = (q₀d)^(s+6). The product p₀p₁ equals
+α times its conjugate for an algebraic integer α in K = ℚ(√−d).
+Likewise, N equals β times its conjugate for an algebraic
+integer β in E = K(ζ_{q₁}).

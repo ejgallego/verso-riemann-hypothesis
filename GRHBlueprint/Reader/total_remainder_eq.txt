@@ -1,26 +1,29 @@
-Fix admissible data with quadratic prime d, principal modulus
-q₀, cutoffs x and x₁, and a = xb. Let Φ_a be the infinite places
+Fix admissible data with quadratic prime d, base modulus q₀,
+cut-offs x and x₁, and a = xb. Let Φ_a be the infinite places
 in class 1 modulo q₀ and Φ_b the chosen sparse subset of the
-places in class −1. Write κ(τ) for the weight of an infinite
-place τ, equal to b on Φ_b and a/x₁ elsewhere.
+places in class −1 modulo q₀. Write κ(τ) for the weight at an
+infinite place τ, equal to b on Φ_b and a/x₁ elsewhere.
 
-For a positive modulus q coprime to d, let λ_q(n) equal
-Λ(n)(1 − (n/d)) for n ≡ 1 (mod q) and zero otherwise, where Λ
-is the von Mangoldt function and (n/d) is the Legendre symbol.
-Let
+For a positive modulus q coprime to d, let λ_q(n) be
+Λ(n)(1 − (n/d)) when n ≡ 1 (mod q), and zero otherwise. Here Λ
+is the von Mangoldt function, and (n/d) is the Legendre symbol.
+For the positive real cut-off y, write
 
-    R_q(y) = ∑_{1≤n≤y} λ_q(n)(1/n − 1/y) − log y/φ(q) − c_q,
+    R_q(y) = ∑_{1≤n≤y} λ_q(n)(1/n − 1/y) − log y/φ(q) − c_q(d),
 
-where φ is Euler's totient and c_q makes R_q(y) tend to zero.
-Use the same prime d in R_{q₀} and in R₁. For each τ in Φ_a,
-subtract a(log(a/κ̄) + c₁) from its order-a prime sum
+where φ is Euler's totient and c_q(d) is the constant for which
+R_q(y) tends to zero as y tends to infinity. Both λ_q and R_q
+use the prime d fixed by the data, including at q = q₀ and q = 1.
+
+For each τ in Φ_a, subtract a(log(a/κ̄) + c₁(d)) from its
+order-a prime sum
 
     ∑_{1≤n≤a} λ₁(n) max(a/n − κ(−n·τ), 0).
 
 Here κ̄ is the geometric mean of the weights at all infinite
-places. The place −n·τ is the translate by the class of −n
-modulo q₁, the order of the chosen root of unity, with the
-identity used for a nonunit. The sum R of these signed
-differences over Φ_a is
+places. The place −n·τ is obtained by translating τ by the
+class of −n modulo q₁, the order of the chosen root of unity.
+For a nonunit class, use the identity so that τ is unchanged.
+The sum R of these signed differences over Φ_a is
 
     R = a[|Φ_b|(R_{q₀}(x) − R_{q₀}(x₁)) + |Φ_a|R₁(x₁)].

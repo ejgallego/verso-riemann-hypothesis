@@ -1,25 +1,33 @@
-Fix admissible data with m lifts, direction amount h, and target
-dimension d_T, the dimension over ℂ of the good forms on Y₀. Let
-k = r + 1 − m, with r the rank of the target Hermitian space. Set
-M = mkh. Write f for the number of infinite places, b for the
-b-place weight, and a = xb, with x the first cutoff. The direction
-amount h sums the logarithmic size of the derivative at each
-infinite place less the prime sum at that place, both at the
-order given by its weight.
+Fix admissible data with m lifts. Let d_T be the dimension over ℂ
+of the target space T of good forms on Y₀, let r be the rank of the
+target Hermitian space, and put k = r + 1 − m. Let f be the number
+of infinite places, b the weight at the chosen b-places, and x the
+first cut-off. Set a = xb. At each infinite place, subtract the
+prime sum from the logarithmic size of the derivative, using that
+place's weight as the order for both. The direction amount h sums
+these differences. Set M = mkh (the main amount) and
+S = f a (log b)⁴.
 
 Take n linearly independent target forms with n ≥ (1 − 4/b²)d_T.
-Suppose their untwisted Gram determinant in the rational Gram
-metric has absolute value at most exp(c) after any automorphism
-of ℂ is applied to the lift coordinates. Suppose also that there
-are nonnegative real numbers e_ℓ with
+Suppose their covolume is at most c. This means their untwisted
+Gram determinant in the rational Gram metric has absolute value
+at most exp(c) after any complex field automorphism is applied to
+the lift coordinates.
 
-    ∑_{ℓ∈F} e_ℓ log ℓ ≤ δ
+Suppose their index is at most δ. This means there are
+nonnegative reals e(ℓ), one for each prime ℓ, with
+
+    ∑_{ℓ∈F} e(ℓ) log ℓ ≤ δ
 
 for every finite set F of primes. For every prime ℓ and field
-isomorphism ι from ℂ to the algebraic closure of ℚ_ℓ, require a
-square matrix over its valuation ring. Its determinant must have
-ℓ-adic norm at least ℓ^(−e_ℓ), and its row combinations must lift
-to integral forms under every m-fold twist whose modulus norm is
-prime to ℓ. Then
+isomorphism ι from ℂ to the algebraic closure of ℚ_ℓ, there is a
+square matrix u over the valuation ring with
 
-    c + 2δ ≥ d_T(M − 3fa(log b)⁴).
+    ‖ι(det u)‖_ℓ ≥ ℓ^(−e(ℓ)).
+
+Its row combinations of the family lift to integral forms at ι
+under every m-fold twist whose modulus norm is prime to ℓ. The
+matrix may depend on ι, and a single matrix at ι serves all these
+twists. Then
+
+    d_T(M − 3S) ≤ c + 2δ.

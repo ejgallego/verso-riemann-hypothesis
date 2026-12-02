@@ -1,13 +1,15 @@
 Let q₀ be a positive multiple of 18480, let d be a prime with
-d ≡ q₀/2 − 1 (mod q₀), and let ε > 0. For a positive modulus q coprime
-to d, let λ_q(n) be Λ(n)(1 − (n/d)) when n ≡ 1 (mod q), and zero
-otherwise. Here Λ is the von Mangoldt function, and (n/d) is the
-Legendre symbol.
-The signed prime remainder is
+d ≡ q₀/2 − 1 (mod q₀), and let ε > 0. For a positive modulus q
+coprime to d, let λ_q(n) be Λ(n)(1 − (n/d)) when n ≡ 1 (mod q),
+and zero otherwise. Here Λ is the von Mangoldt function, and
+(n/d) is the Legendre symbol. For the positive real cut-off y,
+define the signed prime remainder by
 
-    R_q(y) = ∑_{1≤n≤y} λ_q(n)(1/n − 1/y) − log y/φ(q) − c_q,
+    R_q(y) = ∑_{1≤n≤y} λ_q(n)(1/n − 1/y) − log y/φ(q) − c_q(d),
 
-where φ is Euler's totient and c_q is the constant making
-R_q(y) tend to zero. Then for all sufficiently large real y,
+where φ is Euler's totient and c_q(d) is the constant for which
+R_q(y) tends to zero as y tends to infinity. Both λ_q and R_q
+depend on the prime d. With q = q₀, for all sufficiently large
+real y the one-sided estimate is
 
     R_{q₀}(y) ≤ (128φ(q₀) + 32)y^(−1/2+ε).

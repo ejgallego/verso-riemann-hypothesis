@@ -1,58 +1,76 @@
-Fix admissible data with m lifts, target dimension d_T, and
-target Hermitian rank r. Let k = r + 1 − m, let f be the number of
-infinite places, and put B = fa(log b)³/(mk), where b is the
-b-place weight and a = xb for the first cutoff x. The direction
-amount h is the sum, over infinite places τ of weight κ, of
+Fix admissible data and a regular family of m-fold twists ξ_ι.
+For each 1 ≤ j ≤ m, the family Zⱼ(1)/Zⱼ(ξ_ι^j) has height at most
 
-    log(κ!) + κ log(P/Ω) − (order-κ prime sum at τ),
+    d_T k((log b)B − h).
 
-where P = p₀p₁ is the product of the two chosen primes and Ω is
-the period scale. For a character twist ξ, let Zⱼ(ξ) be the Gram
-determinant of the lift at step j and twist ξ, on an orthonormal
-basis of the good forms on Wⱼ.
+Parameters and determinants
 
-Choose a regular family of m-fold twists ξ_ι, one for each prime
-ℓ and each field isomorphism ι from ℂ to the algebraic closure of
-ℚ_ℓ. An m-fold twist has weight zero and its powers 1 through m
-have nontrivial tame part at each place in its modulus. The
-modulus is disjoint from its conjugate, and its norm is prime to
-the principal level times the source level prime. Regularity
-also requires this modulus norm to be prime to ℓ. For each j from
-1 through m, each ramified critical pair (ν, z), and each fixed
-sign, the inverse ratios of partial L-value magnitudes at ξ_ι^(±j)
-have height at most x₁, the second cutoff. In an inverse ratio,
-the numerator uses ν⁻¹ at z, and
-the denominator uses (νξ_ι^(±j))⁻¹ at z. Both omit the chosen
-places and their conjugates. The denominator also omits the
-places in the twist modulus and their conjugates. The tame
-part of ν is nontrivial precisely at the chosen places.
+There are m lifts and r is the rank of the target Hermitian
+space Y₀. Its good forms have complex dimension d_T. Set
+k = r + 1 − m and B = fa(log b)³/(mk), where f counts the infinite
+places, b is the b-place weight, and a = xb for the first cut-off
+x. The direction amount h sums
 
-For each j, regularity also gives real numbers γ_ℓ, with
-∑_{ℓ∈F} γ_ℓ ≤ B for every finite set F of primes. At each ι, for
-the j-th lift at ξ_ι^j with good-lift range Z, an endomorphism of
-Z with determinant of ℓ-adic norm at least exp(−dimℂ(Z) r γ_ℓ)
-must make the projection onto Z integral for every form integral
-at ι and orthogonal to the false lifts. These are forms in the
-chosen idempotent component, orthogonal to Z, and killed by a
-Hecke test at some split place off the level.
+    log(κ!) + κ log(p₀p₁/Ω) − (order-κ prime sum at τ)
 
-For each main pair for j, the inner product of the projections
-of any two test forms to its lifted line must have ℓ-adic norm
-at most exp(γ_ℓ). Main pairs (ν, z) have lift rank 2z on
-the designated four-block space, with 2 ≤ z and m < z ≤ r. The
-tame part of ν is that of the untwisted j-th lift. At every
-infinite place, minus the weight of ν is between w_j − 4r and
-w_j, where w_j is minus the weight of the j-th lift character.
-Test forms are integral at every place above ℓ and orthogonal to
-the false lifts in the kernel of the adjoint of the associated lift.
+over the infinite places τ of weight κ = κ(τ). Here p₀p₁ is the
+principal level and Ω is the period scale. At the actual twist
+η, let Zⱼ(η) be the Gram determinant of the j-th lift on an
+orthonormal basis of the good forms on Wⱼ. The twist 1 is trivial.
 
-A family v_ι has height at most C if some H ≠ 0, real α, and
-nonnegative h_ℓ satisfy |σ(H)| ≤ exp(α) for every automorphism σ
-and ‖ι(Hv_ι)‖_ℓ ≤ ℓ^h_ℓ for every ι, with
-α + ∑_{ℓ∈F} h_ℓ log ℓ ≤ C for every finite set F of primes.
+m-fold twists
 
-Then, for every j from 1 through m, the family
+The family has one ξ_ι for each prime ℓ and field isomorphism ι
+from ℂ to the algebraic closure of ℚ_ℓ. An m-fold twist has
+weight zero and its tame part is supported on its finite modulus
+Q, disjoint from its conjugate. At each place in Q, the first m
+positive powers of the tame part are nontrivial. The product of
+the residue-field sizes at Q is prime to the principal level
+times the source level prime.
 
-    Zⱼ(1) / Zⱼ(ξ_ι^j)
+Critical pairs and regularity
 
-has height at most d_T k((log b)B − h), with 1 the trivial twist.
+A critical pair (ν, z) has an integer 1 ≤ z ≤ 5r and an
+automorphic character ν of U(1) of weight −c. At each infinite
+place τ, the integer c(τ) lies between z and 4b, inclusive. The
+tame part of ν is supported on the chosen places. The pair is
+ramified if that tame part is nontrivial at every chosen place.
+
+Regularity requires the norm of the modulus of ξ_ι to be prime
+to ℓ. For each lift index j, ramified critical pair (ν, z), and
+fixed sign s = ±1, the family of ratios over ι
+
+    |L(z, ν⁻¹)| / |L(z, (νξ_ι^(sj))⁻¹)|
+
+has height at most x₁, the second cut-off. Both partial Hecke
+L-values omit the chosen places and their conjugates. The
+denominator also omits the twist modulus and its conjugate.
+
+For each j, regularity also gives real numbers γ_ℓ with
+∑_{ℓ∈F} γ_ℓ ≤ B for every finite set F of primes. At each ι, let
+G be the range of the good lift at step j and twist ξ_ι^j. Some
+endomorphism of G with determinant of ℓ-adic norm at least
+exp(−dim_ℂ(G) r γ_ℓ) makes the orthogonal projection onto G
+integral at ι for every form integral at ι and orthogonal to the
+false lifts. The false lifts are forms in the chosen idempotent
+component, orthogonal to G, and killed by the Hecke polynomial
+at its test value at some split place off the level.
+
+For each main pair (ν, z) for j, project any two test forms
+orthogonally to the line of the lift of νξ_ι^j. Their inner
+product after projection has ℓ-adic norm at most exp(γ_ℓ) at ι.
+A main pair is a critical pair with 2 ≤ z and m < z ≤ r, with the
+prescribed four-block lift space of rank 2z and the tame part of
+the untwisted j-th lift. At every infinite place, its c(τ) lies
+between w_j(τ) − 4r and w_j(τ), where −w_j is the weight of the
+j-th lift character. Test forms are integral at every place
+above ℓ and orthogonal to the false lifts in the kernel of the
+adjoint of the associated lift.
+
+Height
+
+A family v_ι has height at most H if there exist a nonzero
+complex multiplier A, a real α, and nonnegative real h_ℓ such
+that |σ(A)| ≤ exp(α) for every field automorphism σ of ℂ,
+‖ι(Av_ι)‖_ℓ ≤ ℓ^(h_ℓ) for every ι over ℓ, and
+α + ∑_{ℓ∈F} h_ℓ log ℓ ≤ H for every finite set F of primes.

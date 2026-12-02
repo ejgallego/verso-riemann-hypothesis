@@ -1,24 +1,25 @@
 Fix admissible data with m lifts and target dimension d_T. In an
-m-fold twist ϑ, the character has weight zero and its tame part
+m-fold twist ξ, the character has weight zero and its tame part
 has nontrivial powers 1 through m at every place in its finite
 ramification set Q. This set is disjoint from its conjugate, and
 its norm is prime to the principal level times the source level
-prime N. Write Z(ϑ) for the Gram determinant of the chain from Y₀
-to Yₘ restricted to the target, and Zⱼ(ϑ) for the Gram determinant
-of the j-th lift for ϑʲ restricted to the good forms on Wⱼ. The
-Gram determinant of a map u is det(u* u), with u* its adjoint.
+prime N. Let Z(ξ) be the Gram determinant of the chain from Y₀
+to Yₘ restricted to the target forms. At the actual twist η, let
+Zⱼ(η) be the Gram determinant of the j-th lift on an orthonormal
+basis of the good forms on Wⱼ. The Gram determinant of a map u
+is det(u* u), with u* its adjoint.
 
-There is one integer e such that for every m-fold twist ϑ, Z(ϑ) is
-positive, every Zⱼ(ϑ) for 1 ≤ j ≤ m is positive, and
+There is one integer e such that for every m-fold twist ξ, Z(ξ)
+and all Zⱼ(ξʲ) for 1 ≤ j ≤ m are positive, and
 
-    Z(ϑ)/Z(1) = [N_Q^(e/2) · ∏_{1≤i<j≤m} rᵢⱼ(ϑ)]^d_T
-                · ∏_{1≤j≤m} [Zⱼ(ϑ)/Zⱼ(1)].
+    Z(ξ)/Z(1) = [N_Q^(e/2) · ∏_{1≤i<j≤m} rᵢⱼ(ξ)]^(d_T)
+                · ∏_{1≤j≤m} [Zⱼ(ξʲ)/Zⱼ(1)].
 
 Here 1 denotes the trivial twist, N_Q is the product of the
-residue-field sizes at Q, and e/2 is a real exponent. In rᵢⱼ(ϑ),
+residue-field sizes at Q, and e/2 is a real exponent. In rᵢⱼ(ξ),
 put χ = (j-th untwisted lift character)/(i-th untwisted lift
 character). For each integer z from 1 through 5r, divide the
-absolute Hecke L-value at z of (χϑ^(j−i))⁻¹ by that of χ⁻¹, and
+absolute Hecke L-value at z of (χξ^(j−i))⁻¹ by that of χ⁻¹, and
 multiply these ratios. Both values omit the chosen places and
 their conjugates. The numerator also omits Q and its conjugates.
 Here r is the rank of the target Hermitian space Y₀.

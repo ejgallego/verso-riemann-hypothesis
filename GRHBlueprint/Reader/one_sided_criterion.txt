@@ -1,17 +1,20 @@
 Let q₀ be a positive multiple of 8. Fix a natural number d₀
 coprime to q₀ with d₀ ≡ 7 (mod 8), and let β > 1/2 be real. For
-each prime d ≡ d₀ (mod q₀), put λ(n) = Λ(n)(1 − (n/d)) when
-n ≡ 1 (mod q₀), and λ(n) = 0 otherwise. Here Λ is the von
-Mangoldt function, (n/d) is the Legendre symbol, and φ is Euler's
-totient. Write
+each prime d ≡ d₀ (mod q₀), set q = q₀ and let λ_q(n) be
+Λ(n)(1 − (n/d)) when n ≡ 1 (mod q), and zero otherwise. Here Λ
+is the von Mangoldt function, and (n/d) is the Legendre symbol.
+For the positive real cut-off y, write
 
-    R_{q₀}(x) = ∑_{1≤n≤x} λ(n)(1/n − 1/x) − log x/φ(q₀) − c,
+    R_q(y) = ∑_{1≤n≤y} λ_q(n)(1/n − 1/y) − log y/φ(q) − c_q(d),
 
-where c is the constant for which R_{q₀}(x) tends to zero.
+where φ is Euler's totient and c_q(d) is the constant for which
+R_q(y) tends to zero as y tends to infinity. Both λ_q and R_q
+depend on the prime d.
+
 Suppose that for each such prime d there is a real A with
 
-    R_{q₀}(x) ≤ A x^(β−1)
+    R_{q₀}(y) ≤ A y^(β−1)
 
-for all sufficiently large real x. Then every Dirichlet character
-ψ modulo q₀ satisfies L(ρ, ψ) ≠ 0 at every complex ρ with
-Re ρ > β and ρ ≠ 1.
+for all sufficiently large real y. Both A and the threshold for y
+may depend on d. Then for every Dirichlet character ψ modulo q₀
+and every complex ρ with Re ρ > β and ρ ≠ 1, we have L(ρ, ψ) ≠ 0.
