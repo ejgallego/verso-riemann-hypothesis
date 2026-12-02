@@ -66,6 +66,10 @@ $`\iota` and works simultaneously for all twists allowed at $`\ell`.
 
 {grh_figure "twists"}
 
+An index certificate can use row combinations of the family in place of separate
+denominators for the individual vectors. Its single matrix at a fixed pair keeps those
+combinations integral when the allowed twist changes.
+
 :::definition "index_le" (lean := "New.TwistedLattice.IndexLe") (leanDocstring := "New.TwistedLattice.IndexLe") (uses := "twisted_lattice, integral_vectors") (parent := "lattices_and_heights")
 :::
 

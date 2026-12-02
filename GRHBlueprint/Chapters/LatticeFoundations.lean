@@ -29,6 +29,10 @@ module and its image modulo a prime power has bounded colength. The
 {bpref "onto_up_to_colength_prod"}[product bound] applies to the
 {bpref "marked_hecke_product_colength"}[product of marked Hecke operators] in the upper bound.
 
+The matrix acts on the entire finite family, so one determinant measures the cost of all
+the row combinations at once. Successive changes of family multiply the determinants, which
+is why estimates for individual Hecke operators give an estimate for their product.
+
 :::definition "colength_dvd" (lean := "New.ColengthDvd") (leanDocstring := "New.ColengthDvd") (parent := "lattices_and_heights")
 :::
 

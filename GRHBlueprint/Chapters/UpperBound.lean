@@ -92,6 +92,11 @@ nonzero and independent of the twist.
 
 # Colength at exceptional primes
 
+Here exceptional means that $`p` is inert in $`K`, that $`p\not\equiv\pm1\pmod m`,
+and that the order of $`-p` modulo $`q_0` is odd and at most $`\lceil\log_p m\rceil`.
+Taking $`e` equal to that odd order gives a place named by $`-p^e` of class $`1`,
+so multiplying by that place can take one $`a`-place to another.
+
 At an exceptional prime $`p<x_1`, a full mark chooses one finite place from each conjugate
 pair induced by the $`a`-places, the infinite places congruent to $`1` modulo $`q_0`.
 To recover the divisibility lost when two such places collide in the derivative estimate,

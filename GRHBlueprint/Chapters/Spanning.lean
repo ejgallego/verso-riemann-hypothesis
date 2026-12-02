@@ -155,6 +155,10 @@ The source is nonzero and $`5b^{-4}<1`. The
 the target.
 :::
 
+A translate adds as many dimensions to the current span as the rank of its map into
+the quotient by that span. The preimage of the span is the kernel of this quotient map, so
+the spreading bound on the preimage gives a lower bound on the rank gained.
+
 :::theorem "few_normalized_translates" (lean := "New.Data.exists_le_finrank_iSup_range_normalizedPoincare") (leanDocstring := "New.Data.exists_le_finrank_iSup_range_normalizedPoincare") (uses := "admissible_data, ramified_source_forms") (parent := "second_moment")
 :::
 

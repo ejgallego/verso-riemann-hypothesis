@@ -81,6 +81,10 @@ A {bpref "polar_function"}[polar function] has a transform that continues meromo
 with at most simple poles. Here their residues compare total orders of zeros before and
 after quadratic twisting.
 
+The logarithmic derivative detects a zero by its order of vanishing, which appears as the
+residue of a simple pole. The weighted average therefore compares multiplicities even when
+several characters have a zero at the same point.
+
 :::definition "polar_function" (lean := "New.IsPolar") (leanDocstring := "New.IsPolar") (parent := "analytic_reduction")
 :::
 

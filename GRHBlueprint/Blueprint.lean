@@ -151,6 +151,127 @@ Data and prime sums
 Lattices and heights
 :::
 
+::::paragraph
+*Notation guide*
+
+:::table +header (tag := "notation-guide") (align := left)
+*
+  * Parameters and scales
+  * Meaning
+*
+  * $`q_0`
+  * Base modulus, a positive multiple of $`18480` in the {bpref "admissible_data"}[admissible data].
+*
+  * $`d`
+  * Prime with $`d\equiv q_0/2-1\pmod{q_0}`. It defines $`K=\mathbb Q(\sqrt{-d})` and the
+    {bpref "lambda_k_residue_class"}[quadratic weights].
+*
+  * $`q_1`
+  * Order of the root of unity generating $`E=K(\zeta_{q_1})` over $`K`.
+    The {bpref "admissible_data"}[infinite places of $`E`] correspond to units modulo $`q_1`.
+*
+  * $`x, x_1`
+  * Original and larger cut-offs in the {bpref "total_remainder_eq"}[remainder identity].
+    The data have $`x^{1000}\le x_1`.
+*
+  * $`b, a`
+  * The $`b`-place weight and the long derivative order $`a=xb`. The
+    {bpref "admissible_data"}[scales] have $`x_1^{100}\le b` and $`(\log b)^{100}\le x`.
+*
+  * $`m, k`
+  * Number of lifts in a chain and rank of the Hermitian space $`X_0` underlying
+    the {bpref "ramified_source_forms"}[ramified source forms]. Here $`m` is a power of two
+    and $`k=r+1-m`, where $`r` is the rank of the target Hermitian space $`Y_0`.
+*
+  * $`f`
+  * Number of infinite places of the {bpref "admissible_data"}[field $`E`].
+:::
+
+:::table +header (tag := "notation-comparison") (align := left)
+*
+  * Main comparison terms
+  * Meaning
+*
+  * $`M`
+  * The {bpref "main_amount"}[main amount], $`mk` times the cost of one direction.
+    The same letter in the {bpref "jet_size"}[jet-size formula] denotes the principal level $`p_0p_1`.
+*
+  * $`R`
+  * The {bpref "total_remainder"}[signed total remainder], obtained by subtracting the expected
+    term from the order-$`a` prime sum at each $`a`-place and adding the differences.
+*
+  * $`d_T, n`
+  * Complex dimension of the {bpref "target_lattice"}[target space] and number of independent
+    target forms chosen in the {bpref "main_inequality"}[comparison].
+*
+  * $`V`
+  * {bpref "covolume_le"}[Upper bound] on the log squared covolume of the untwisted lifts,
+    after any field automorphism is applied to their coordinates.
+*
+  * $`\delta`
+  * {bpref "index_le"}[Logarithmic index bound] for the same family. It enters twice because the
+    carrying matrix acts on both slots of the Gram matrix.
+*
+  * $`S`
+  * {bpref "short_span"}[Size allowance] $`fa(\log b)^4` per selected form.
+*
+  * $`I`
+  * Index allowance per target dimension, $`10\log(1+2b^2)\,fa(\log b)^3`, from
+    {bpref "short_index"}[the index theorem] and {bpref "enough_forms"}[the translate budget].
+*
+  * $`E_C, E_{AB}`
+  * Error allowances per target dimension in the {bpref "main_inequality"}[comparison].
+    The lower allowance is $`3S` and the upper allowance is $`S+2I`.
+:::
+
+:::table +header (tag := "notation-places") (align := left)
+*
+  * Places and prime sums
+  * Meaning
+*
+  * $`a`-places
+  * All {bpref "admissible_data"}[infinite places] of class $`1` modulo $`q_0`.
+    The prime sums defining $`R` use the long order $`a` there.
+*
+  * $`b`-places
+  * A {bpref "sparse_place_set"}[sparse subset] of class $`-1` modulo $`q_0`.
+    They have weight $`b`, and all other places have weight $`a/x_1`.
+*
+  * $`R_q(y)`
+  * The {bpref "prime_remainder"}[weighted prime remainder] at cut-off $`y` in class
+    $`1` modulo $`q`. This notation suppresses the quadratic prime $`d`.
+*
+  * Idle direction
+  * One of the roughly $`k` further derivative directions in each lift beyond the long-order
+    direction. Its {bpref "direction_amount"}[cost] is size less guaranteed divisibility,
+    summed over the infinite places.
+*
+  * Exceptional prime
+  * A prime $`p\not\equiv\pm1\pmod m`, inert in $`K`, for which the order of $`-p` modulo $`q_0` is
+    odd and at most $`\lceil\log_p m\rceil`. Below $`x_1` the local proof uses
+    {bpref "marked_frobenius_cycle"}[marked places].
+:::
+
+:::table +header (tag := "notation-lattices") (align := left)
+*
+  * Forms, lattices, and twists
+  * Meaning
+*
+  * Filling
+  * {bpref "filling"}[Data for unfolding Poincaré inner products] into amplitudes used in the
+    second-moment bound.
+*
+  * $`\xi, \Theta_\xi`
+  * A twist and its chain of lifts on {bpref "target_lattice"}[target forms]. A twist is
+    allowed at a prime $`\ell` when the norm of its modulus is prime to $`\ell`.
+*
+  * Carrying matrix
+  * A square matrix over the valuation ring at a prime and isomorphism pair $`\iota`.
+    Its row combinations have integral lifts at $`\iota` for every allowed twist, and its
+    determinant controls the {bpref "index_le"}[index loss].
+:::
+::::
+
 {include 0 GRHBlueprint.Chapters.CriticalLine}
 {include 0 GRHBlueprint.Chapters.OneSidedBound}
 {include 0 GRHBlueprint.Chapters.MainInequality}

@@ -73,6 +73,10 @@ $`x^{99}+4D.\mathrm{errorUnit}+2b\le f a(\log b)^4` gives the claimed bound on t
 spanning family.
 :::
 
+Shortness controls the images at infinity. To use the same images in the comparison,
+the next estimate starts with their integral source preimages and bounds the finite-place cost
+of making the images integral.
+
 :::theorem "short_index" (lean := "New.Data.indexLe_normalizedPoincare") (leanDocstring := "New.Data.indexLe_normalizedPoincare") (uses := "index_le, admissible_data, target_lattice, ramified_source_forms") (parent := "upper_bound")
 :::
 

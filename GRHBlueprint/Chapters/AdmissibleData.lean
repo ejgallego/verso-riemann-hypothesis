@@ -33,6 +33,9 @@ the $`a`-places are those of class $`1` modulo $`q_0`. The $`b`-places form a
 other places have weight $`a/x_1`, using integer division. These two weight values lead to the
 two cut-offs in the {bpref "total_remainder_eq"}[formula for the total remainder].
 
+The divisibility $`q_1 x_1\mid b` makes the weight $`a/x_1` an exact quotient. The
+positive-part factor for that weight therefore cuts off at $`x_1` exactly.
+
 {grh_figure "places"}
 
 The lifts $`\Theta_\vartheta` make the space of target forms a {bpref "twisted_lattice"}[twisted lattice].

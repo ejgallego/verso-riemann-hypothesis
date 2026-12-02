@@ -182,6 +182,11 @@ away from the twist's modulus.
 
 # Completing the family
 
+The one-lift bounds each subtract $`d_T k` times the direction amount. Summing over the
+$`m` lifts contributes $`-d_T M` to the height upper bound for the inverse chain ratio.
+Here $`M` is the main amount, which enters positively on the other side of the
+product-formula comparison.
+
 :::theorem "auxiliary_forms_span" (parent := "determinant_bound") (lean := "New.Data.exists_span_isAuxiliaryForm_eq_top") (leanDocstring := "New.Data.exists_span_isAuxiliaryForm_eq_top") (uses := "admissible_data")
 :::
 
