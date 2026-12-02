@@ -27,7 +27,8 @@ and the constant. It is the error that appears at two cut-offs in the
 Write $`E_\psi(s)` for the entire Dirichlet $`L`-function of $`\psi`, obtained by multiplying by
 $`s-1` for the principal character. Write $`\psi\chi_K` for the quadratic twist by the Legendre
 symbol modulo $`d`. The {bpref "integral_prime_remainder"}[Laplace transform of the remainder]
-is expressed through a {bpref "log_deriv_mean"}[mean of logarithmic derivatives] $`G_q`.
+converges for $`\operatorname{Re}s>1` and is expressed through a
+{bpref "log_deriv_mean"}[mean of logarithmic derivatives] $`G_q`.
 The residues of that transform compare zero multiplicities for the
 {bpref "one_sided_criterion"}[one-sided criterion].
 Bounds on the transform give the decay needed at the larger cut-off.
@@ -51,13 +52,14 @@ Use the positive part of the reciprocal difference to extend the sum to $`A`. Te
 $`n>z` vanish. Pull the positive factor $`A` into the positive part to obtain the scaled formula.
 :::
 
-:::lemma_ "prime_remainder_series" (lean := "New.LSeries_lambdaKResidueClass_eq_add_logDerivMean") (leanDocstring := "New.LSeries_lambdaKResidueClass_eq_add_logDerivMean") (uses := "lambda_k_residue_class, log_deriv_mean") (parent := "analytic_reduction")
+:::lemma_ "prime_remainder_series" (lean := "New.LSeriesHasSum_lambdaKResidueClass") (leanDocstring := "New.LSeriesHasSum_lambdaKResidueClass") (uses := "lambda_k_residue_class, log_deriv_mean") (parent := "analytic_reduction")
 :::
 
 :::proof "prime_remainder_series"
 Expand the congruence condition by orthogonality of Dirichlet characters. The von Mangoldt
-Dirichlet series of each character is the negative logarithmic derivative. Since $`d` is odd
-and coprime to $`q`, all the quadratic twists are nonprincipal. Removing the principal pole
+Dirichlet series of each character converges absolutely for $`\operatorname{Re}s>1` to the
+negative logarithmic derivative. The average of their differences also converges absolutely.
+Since $`d` is odd and coprime to $`q`, all the quadratic twists are nonprincipal. Removing the principal pole
 from the untwisted factor leaves a contribution $`1/(s-1)` to the sum before averaging. With
 the constant subtracted in $`G_q`, this gives the term $`s/(\varphi(q)(s-1))`.
 :::
@@ -67,9 +69,10 @@ the constant subtracted in $`G_q`, this gives the term $`s/(\varphi(q)(s-1))`.
 
 :::proof "integral_prime_remainder" (uses := "lambda_k_residue_class, prime_remainder_series")
 Write the weighted sum as the Riesz sum with kernel $`(y/n-1)_+`, divided by $`y`. Its transform
-after $`y=e^v` introduces the factor $`1/(s(s-1))` multiplying the Dirichlet series. Insert the
-{bpref "prime_remainder_series"}[series formula]. The transform of $`v/\varphi(q)` cancels the resulting principal term, and the
-constant contributes $`-c_q/(s-1)`.
+after $`y=e^v` introduces the factor $`1/(s(s-1))` multiplying the Dirichlet series. The
+{bpref "prime_remainder_series"}[absolutely convergent series] supplies both summability for the
+transform and the value of the series. The transform of $`v/\varphi(q)` cancels the resulting
+principal term, and the constant contributes $`-c_q/(s-1)`.
 :::
 
 # Poles and the one-sided criterion
@@ -85,8 +88,11 @@ after quadratic twisting.
 :::
 
 :::proof "polar_prime_remainder" (uses := "lambda_k_residue_class, log_deriv_mean, integral_prime_remainder")
-Continue the transform using the quotient in the {bpref "integral_prime_remainder"}[transform formula]. Its numerator is
-holomorphic at $`1` and vanishes there because $`G_q(1)` is real. At another point $`\rho` with
+Continue the transform using the quotient in the {bpref "integral_prime_remainder"}[transform formula].
+For real $`s>1` the integral is real, so the numerator $`G_q(s)/s-\operatorname{Re}G_q(1)` is real
+there. By continuity its value at $`1` is real as well. Its real part at $`1` vanishes by
+definition, so the numerator vanishes there. Holomorphy of the numerator
+at $`1` makes the singularity removable. At another point $`\rho` with
 $`\operatorname{Re}\rho>0`, the residue of the logarithmic derivative of an entire factor is
 its order of vanishing. Taking the difference of the orders and dividing by the remaining
 factors gives the residue in the statement.
@@ -121,7 +127,7 @@ formula then gives equality of the orders. At $`1` both are already zero.
 :::proof "quadratic_twist_choice"
 Apply the zero-density count for quadratic twists in the chosen residue class. For
 $`\beta=1/2+9\delta` with $`\delta>0`, it bounds the number of bad primes up to $`X`
-by a constant times $`X^{1-\delta/2}`. These primes have a convergent sum of $`\log p/p`,
+by a constant times $`X^{1-\delta}`. These primes have a convergent sum of $`\log p/p`,
 whereas the sum over the class diverges. A prime outside the bad set supplies simultaneous
 nonvanishing for all of the twists in the box.
 :::

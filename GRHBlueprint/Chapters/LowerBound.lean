@@ -140,13 +140,16 @@ the absolute value of the corresponding image of $`\Delta_1`. At $`\iota`,
 {bpref "regular_twist_family"}[regularity] supplies a projection denominator bound.
 Clearing the projection makes the eigenvalues of the cleared compression integral. The cost
 for $`\Delta_{\xi_\iota}` is then at most $`d_T r` times the prime's logarithmic denominator bound.
-The {bpref "height_of_local_bounds"}[local-to-global height argument] combines these estimates.
+The common multiplier and the local bounds together give a height bound for
+$`\Delta_{\xi_\iota}/\Delta_1`.
 
-The Hecke-value ratio is built from $`k/2` main pairs and $`5m` ramified pairs before squaring.
-Each main inverse ratio contributes at most
-$`6\,\mathrm{denominatorBudget}-\mathrm{directionAmount}`, involving the
-{bpref "direction_amount"}[size less divisibility in one direction]. Each ramified inverse ratio
-contributes at most $`x_1`. Add the height bounds and use the parameter inequalities.
+The inverse Hecke-value ratio is built from $`k/2` main pairs and $`5m` ramified pairs before
+squaring. For each main pair, the {bpref "height_of_local_bounds"}[height estimate from local bounds]
+handles the pairings of projected test forms. Write $`H=\mathrm{denominatorBudget}` and
+$`C=fmb/k+3x^{34}`. Each main inverse ratio has height at most $`2H+2C+2x_1-\mathrm{directionAmount}`,
+where {bpref "direction_amount"}[the direction amount] is size less divisibility in one direction.
+Each ramified inverse ratio has height at most $`x_1`. Add these costs, including the squaring
+and the $`d_T`-th power, and use the parameter inequalities.
 :::
 
 :::theorem "good_twist_lift_heights" (parent := "determinant_bound") (lean := "New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div") (leanDocstring := "New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div") (uses := "height_le, admissible_data, direction_amount, lift_determinant")

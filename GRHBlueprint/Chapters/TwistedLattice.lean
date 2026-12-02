@@ -140,15 +140,16 @@ the height estimate.
 
 :::proof "height_volume_div" (uses := "height_scaled_gram")
 For the completed basis write $`G(\xi)` for the Gram determinant after the lift.
-The untwisted covolume bounds the height of the constant inverse $`G(1)^{-1}` by $`a`.
+The untwisted covolume bounds the height of the constant family $`G(1)^{-1}` by $`a`. This
+also covers $`G(1)=0`, using Lean's convention $`0^{-1}=0`.
 Multiply it by the {bpref "height_scaled_gram"}[family of scaled twisted Gram determinants]
 of height at most $`2\delta` and the $`n'`-th power of $`|\gamma_\iota|^{-2}`, of height at most $`n'b_{\mathrm{denom}}`.
 The clearing scalars cancel. Each $`G(\xi)` is $`Z(\xi)` times the Gram determinant of
 the basis in $`V`, so their ratio is the forward volume ratio.
 :::
 
-In the lower bound, the concatenation of the families $`y` and $`z`, of lengths $`n` and $`n'`,
-is a basis of $`V`. The untwisted lift $`\Theta_1` is injective, and every selected volume
+For the nonnegativity theorem below, the concatenation of the families $`y` and $`z`, of lengths
+$`n` and $`n'`, is a basis of $`V`. The untwisted lift $`\Theta_1` is injective, and every selected volume
 $`Z(\xi_\iota)` is nonzero. The twist $`\xi_\iota` is allowed at the prime of $`\iota`.
 At each pair $`\iota` a scalar $`\gamma_\iota\ne0` makes each $`\gamma_\iota \Theta_{\xi_\iota}z_i` integral at both $`\iota` and $`\bar\iota`.
 The trivial lifts of $`z_i` have squared norms at most $`e^{b_{\mathrm{short}}}` after applying

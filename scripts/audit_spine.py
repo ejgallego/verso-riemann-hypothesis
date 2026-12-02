@@ -36,7 +36,7 @@ GRH_SRC = GRH / "src"
 CATALOG = Path(__file__).with_name("wave1_spine.json")
 PROJECT = "GRHBlueprint"
 # Published revision of GRH sources linked from the site (lakefile.lean sourceLinkTemplate).
-PUBLISHED_REV = "cebbd89278ddbc159aa0b878fbd4061705b62c22"
+PUBLISHED_REV = "ae94e16db199537210ca3ac4a6937a8fd89b0e50"
 REPO = "leanprover-community/riemann-hypothesis"
 TAUCETI_ROOT = GRH / ".lake/packages/TauCeti"
 TAUCETI_REPO = "TauCetiProject/TauCeti"
@@ -148,16 +148,16 @@ FIGURE_LABELS = {
         "Open strip 0 < Re s < 1", "Re s > ½", "1 − s for χ⁻¹",
         "Pole exception for principal χ at s = 1", "−6", "−4", "−2",
     ),
-    # New/Reduction/MainInequality.lean:93–177.
+    # New/Reduction/MainInequality.lean:93–165.
     "cancellation": (
         "M − E_C", "E_C = 3S", "(V + 2δ) / d_T", "M − (n / d_T)mR + E_AB",
         "E_AB = S + 2I", "(n / d_T)mR ≤ E_C + E_AB", "n ≥ d_T / 2 ⇒",
         "mR ≤ 2(E_C + E_AB) ≤ f a (log b)⁵", "S = f a (log b)⁴",
         "2I = 20 log(1 + 2b²) f a (log b)³", "3S = 3 f a (log b)⁴",
     ),
-    # New/UpperBound/Seesaw/SeesawIdentity.lean:655.
+    # New/UpperBound/Seesaw/SeesawIdentity.lean:654.
     "seesaw": ("Lower result = c · upper result, c ≠ 0",),
-    # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:651–667.
+    # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:649–665.
     "exchange": ("m² turns · one per square",),
     # Main.lean:10–25, and the chapter assignments in the reading roadmap.
     "spine": tuple(label for labels, _, _ in SPINE_BOXES for label in labels),
@@ -173,13 +173,13 @@ FIGURE_LABELS = {
         "Prime sums at a-places", "Long order a = xb",
         "Weight b → cut-off x", "Weight a/x₁ → cut-off x₁",
     ),
-    # New/Reduction/ShortAndEnough.lean:405 and MainInequality.lean:158–164.
+    # New/Reduction/ShortAndEnough.lean:405 and MainInequality.lean:151–155.
     "spanning": (
         "Selected translates span most of the target", "Poincaré images (schematic)",
         "Target dimension d_T",
         "d_T − n ≤ 4d_T/b²", "In particular, n ≥ d_T/2",
     ),
-    # New/Reduction/Lattices/TwistedLattice.lean:89–95, :162–181.
+    # New/Reduction/Lattices/TwistedLattice.lean:91–97, :164–183.
     "twists": (
         "Fix a pair ι ∣ ℓ", "One matrix u over 𝒪_ι", "u may depend on ι",
         "z_i = ∑_k u_ik y_k", TWIST_DETERMINANT_NORM, "Every twist allowed at ℓ",

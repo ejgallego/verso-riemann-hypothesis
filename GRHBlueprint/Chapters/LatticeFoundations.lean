@@ -67,7 +67,7 @@ so their exponents add.
 :::
 
 :::proof "colength_of_det" (uses := "colength_trans")
-Put the matrix into Smith normal form over the valuation domain. In the resulting coordinates,
+Put the matrix into Smith normal form over a ring with total divisibility. In the resulting coordinates,
 membership in its image is divisibility by one diagonal entry in each coordinate. For a single
 coordinate, choose a vector in the finite family whose value at that coordinate divides all
 the other values. Subtract suitable multiples of it to clear that coordinate in the other

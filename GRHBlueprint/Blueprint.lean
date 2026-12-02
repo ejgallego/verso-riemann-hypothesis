@@ -93,9 +93,9 @@ At $`s=1` Dirichlet’s theorem handles nonprincipal characters.
 
 *Trust and axioms*
 
-The [public propositions](https://github.com/leanprover-community/riemann-hypothesis/blob/cebbd89278ddbc159aa0b878fbd4061705b62c22/src/Statements.lean)
+The [public propositions](https://github.com/leanprover-community/riemann-hypothesis/blob/ae94e16db199537210ca3ac4a6937a8fd89b0e50/src/Statements.lean)
 give the quantifiers and pole exceptions. The
-[five public theorems](https://github.com/leanprover-community/riemann-hypothesis/blob/cebbd89278ddbc159aa0b878fbd4061705b62c22/src/Main.lean)
+[five public theorems](https://github.com/leanprover-community/riemann-hypothesis/blob/ae94e16db199537210ca3ac4a6937a8fd89b0e50/src/Main.lean)
 are checked against the pinned Lean development. Across the 116 declarations shown here,
 the dependency checks find zero uses of `sorry` and exactly three axioms,
 `propext`, `Classical.choice`, and `Quot.sound`.

@@ -23,7 +23,7 @@ require Cli from "./riemann-hypothesis/.lake/packages/Cli"
 require GRH from "./riemann-hypothesis"
 -- Merged Visual Refresh (#509) and `feat/realization-display` on Lean `v4.37.0-rc1`.
 require VersoBlueprint from git
-  "https://github.com/leanprover/verso-blueprint"@"e2e042fc737d5665121fc3e745153616dd0d212c"
+  "https://github.com/leanprover/verso-blueprint"@"8f732f632dfc8470641763498fc1ed9d48760ee3"
 
 package GRHBlueprint where
   precompileModules := false
@@ -32,7 +32,7 @@ package GRHBlueprint where
     ⟨`weak.verso.blueprint.relationPanels.openOnHover, true⟩,
     -- Link GRH declarations to the pinned `leanprover-community/riemann-hypothesis` commit.
     ⟨`weak.verso.blueprint.externalCode.sourceLinkTemplate,
-      "https://github.com/leanprover-community/riemann-hypothesis/blob/cebbd89278ddbc159aa0b878fbd4061705b62c22/{repoRelpath}#L{line}-L{endLine}"⟩]
+      "https://github.com/leanprover-community/riemann-hypothesis/blob/ae94e16db199537210ca3ac4a6937a8fd89b0e50/{repoRelpath}#L{line}-L{endLine}"⟩]
 
 @[default_target]
 lean_lib GRHBlueprint
