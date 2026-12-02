@@ -1,0 +1,17 @@
+Let q₀ be a positive multiple of 8. Fix a natural number d₀
+coprime to q₀ with d₀ ≡ 7 (mod 8), and let β > 1/2 be real. For
+each prime d ≡ d₀ (mod q₀), put λ(n) = Λ(n)(1 − (n/d)) when
+n ≡ 1 (mod q₀), and λ(n) = 0 otherwise. Here Λ is the von
+Mangoldt function, (n/d) is the Legendre symbol, and φ is Euler's
+totient. Write
+
+    R_{q₀}(x) = ∑_{1≤n≤x} λ(n)(1/n − 1/x) − log x/φ(q₀) − c,
+
+where c is the constant for which R_{q₀}(x) tends to zero.
+Suppose that for each such prime d there is a real A with
+
+    R_{q₀}(x) ≤ A x^(β−1)
+
+for all sufficiently large real x. Then every Dirichlet character
+ψ modulo q₀ satisfies L(ρ, ψ) ≠ 0 at every complex ρ with
+Re ρ > β and ρ ≠ 1.

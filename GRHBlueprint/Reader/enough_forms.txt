@@ -1,0 +1,10 @@
+For admissible data, the complex target space has dimension d_T > 0.
+Write d_src for the complex dimension of the ramified source space,
+and let Pₛ be the normalized Poincaré map for an element s of the
+chosen finite group. There is a finite subset T of that group with
+
+    |T| · d_src ≤ 5 d_T log(1 + 2b²)
+
+such that the complex span of the images of the ramified source under
+the maps Pₛ for s ∈ T has dimension at least (1 − 4/b²)d_T.
+Here b is the weight at the b-places.

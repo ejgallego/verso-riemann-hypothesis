@@ -1,0 +1,12 @@
+For admissible data, write G for the chosen finite group and Π for
+the unscaled Poincaré map from the full source space to forms on Y₀.
+For s ∈ G, let Bₛ be the map obtained by applying Π, translating
+by s, projecting onto the good forms in the target, and multiplying
+by |G|. Let d_X be the dimension of the full source, d_T the
+dimension of the target, and b the weight at the b-places. All
+dimensions are over ℂ.
+
+For every target subspace F, write α = dim F / d_T. There is an
+element s ∈ G for which
+
+    dim Bₛ⁻¹(F) ≤ [(1 + α)/2 + 3/(16b²)] d_X.

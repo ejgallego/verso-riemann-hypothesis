@@ -1,0 +1,26 @@
+Fix admissible data with quadratic prime d, principal modulus
+q₀, cutoffs x and x₁, and a = xb. Let Φ_a be the infinite places
+in class 1 modulo q₀ and Φ_b the chosen sparse subset of the
+places in class −1. Write κ(τ) for the weight of an infinite
+place τ, equal to b on Φ_b and a/x₁ elsewhere.
+
+For a positive modulus q coprime to d, let λ_q(n) equal
+Λ(n)(1 − (n/d)) for n ≡ 1 (mod q) and zero otherwise, where Λ
+is the von Mangoldt function and (n/d) is the Legendre symbol.
+Let
+
+    R_q(y) = ∑_{1≤n≤y} λ_q(n)(1/n − 1/y) − log y/φ(q) − c_q,
+
+where φ is Euler's totient and c_q makes R_q(y) tend to zero.
+Use the same prime d in R_{q₀} and in R₁. For each τ in Φ_a,
+subtract a(log(a/κ̄) + c₁) from its order-a prime sum
+
+    ∑_{1≤n≤a} λ₁(n) max(a/n − κ(−n·τ), 0).
+
+Here κ̄ is the geometric mean of the weights at all infinite
+places. The place −n·τ is the translate by the class of −n
+modulo q₁, the order of the chosen root of unity, with the
+identity used for a nonunit. The sum R of these signed
+differences over Φ_a is
+
+    R = a[|Φ_b|(R_{q₀}(x) − R_{q₀}(x₁)) + |Φ_a|R₁(x₁)].

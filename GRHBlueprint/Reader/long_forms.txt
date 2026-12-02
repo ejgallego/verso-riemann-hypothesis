@@ -1,0 +1,25 @@
+Fix admissible data with m lifts, direction amount h, and target
+dimension d_T, the dimension over ℂ of the good forms on Y₀. Let
+k = r + 1 − m, with r the rank of the target Hermitian space. Set
+M = mkh. Write f for the number of infinite places, b for the
+b-place weight, and a = xb, with x the first cutoff. The direction
+amount h sums the logarithmic size of the derivative at each
+infinite place less the prime sum at that place, both at the
+order given by its weight.
+
+Take n linearly independent target forms with n ≥ (1 − 4/b²)d_T.
+Suppose their untwisted Gram determinant in the rational Gram
+metric has absolute value at most exp(c) after any automorphism
+of ℂ is applied to the lift coordinates. Suppose also that there
+are nonnegative real numbers e_ℓ with
+
+    ∑_{ℓ∈F} e_ℓ log ℓ ≤ δ
+
+for every finite set F of primes. For every prime ℓ and field
+isomorphism ι from ℂ to the algebraic closure of ℚ_ℓ, require a
+square matrix over its valuation ring. Its determinant must have
+ℓ-adic norm at least ℓ^(−e_ℓ), and its row combinations must lift
+to integral forms under every m-fold twist whose modulus norm is
+prime to ℓ. Then
+
+    c + 2δ ≥ d_T(M − 3fa(log b)⁴).

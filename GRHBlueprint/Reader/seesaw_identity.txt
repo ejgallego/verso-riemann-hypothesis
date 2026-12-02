@@ -1,0 +1,23 @@
+Fix admissible data with m lifts. Choose a complex-linear functional
+on the Weyl coefficient space of forms on X₀ and an archimedean
+point g of U(Y₀). Write P for the Poincaré map from forms on X₀
+to forms on Y₀ defined by those choices.
+
+A twist ϑ is a weight-zero character of the automorphic quotient
+of U(1) with tame part nontrivial exactly at a finite set Q. The
+set Q is disjoint from its conjugate, and the product of its
+residue-field sizes is prime to the principal level times the
+source level prime N.
+
+There is one nonzero complex scalar c such that, for every
+twist ϑ, there is an admissible chain datum Ψ for which every
+ramified source form φ satisfies
+
+    lower chain of twist ϑ applied to Pφ
+      = c · upper composite lift of φ with twist ϑ and datum Ψ.
+
+The lower chain runs from Y₀ to Yₘ. The upper chain runs from X₀
+to Xₘ using the tensor built from the translated vacua with
+coefficients Ψ, and its result is restricted to Yₘ. The datum Ψ is a
+finitely supported function on tuples of finite adelic matrices, one
+matrix for each lift. It may depend on ϑ, and it works for all φ.

@@ -69,7 +69,13 @@ FIXED_PAGES = {
 PUBLIC_CONCLUSIONS = {
     "public_half_plane", "public_dirichlet_zeros", "public_primitive_zeros", "public_rh", "public_zeta_zeros",
 }
-READER_STATEMENTS = PUBLIC_CONCLUSIONS | {"main_inequality", "short_span", "upper_chain_datum"}
+READER_STATEMENTS = PUBLIC_CONCLUSIONS | {
+    "one_sided_bound", "one_sided_criterion", "main_inequality",
+    "short_span", "short_index", "enough_forms",
+    "upper_chain_datum", "seesaw_identity", "good_poincare_spread",
+    "long_forms", "chain_determinant_factorization", "exchange_identity", "one_lift_height",
+    "eventually_exists_data", "total_remainder_eq", "covolume_add_index_nonneg",
+}
 READER_VIEWS = {"lean": "Lean", "markdown": "Markdown", "reader": "Reader"}
 CHAPTER_ORDER = (
     "CriticalLine", "OneSidedBound", "MainInequality", "ShortAndEnough", "UpperBound", "Spanning",

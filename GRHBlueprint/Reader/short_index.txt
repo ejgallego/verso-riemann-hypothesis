@@ -1,0 +1,21 @@
+For admissible data, let T be any finite set of elements of the chosen
+finite group. Let y be a finite family of target forms. For each member
+yᵢ, suppose there are s ∈ T and a ramified source form φ, integral at
+every ℓ-adic place of ℂ for every prime ℓ, such that yᵢ = Pₛ φ.
+Here Pₛ is the normalized Poincaré map for s, and s and φ may vary
+with i.
+
+Then y has logarithmic index at most
+
+    |T| · dim_ℂ(ramified source) · 2 f a (log b)³
+
+in the target lattice. Here f counts the infinite places, a = xb is
+the long order, and b is the weight at the b-places.
+
+This means that nonnegative losses e(ℓ) can be chosen with
+∑ e(ℓ) log ℓ at most this bound over every finite set of primes. At
+each ℓ-adic place, some square matrix over the local integer ring
+has determinant of valuation at most e(ℓ) and combines the family
+into forms whose lifted images are integral there for every m-fold
+twist with modulus norm prime to ℓ. The same matrix works for all
+those twists, where m is the number of lifts.

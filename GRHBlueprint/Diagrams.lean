@@ -65,6 +65,10 @@ block_extension Block.grhFigure (key : String) where
   border: 1px solid var(--bp-color-border-panel, #dbe4ee);
   border-radius: var(--bp-radius-lg, 0.5rem);
 }
+/* Keep the exchange title below the view controls after a fragment jump. */
+#grh-figure-exchange {
+  scroll-margin-top: max(8rem, calc(64rem - 100dvh));
+}
 #grh-figure-spine .grh-spine-link {
   cursor: pointer;
 }

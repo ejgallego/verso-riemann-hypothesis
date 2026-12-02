@@ -4,10 +4,13 @@ namespace GRHBlueprint.Realizations
 
 open Lean Elab Command Informal.Realizations
 
-/-- Nodes with a separate reader statement in the realization pilot. -/
+/-- Nodes with separate Reader statements. -/
 def readerLabels : Array Name := #[
-  `public_half_plane, `public_dirichlet_zeros, `public_primitive_zeros,
-  `public_rh, `public_zeta_zeros, `main_inequality, `short_span, `upper_chain_datum]
+  `public_half_plane, `public_dirichlet_zeros, `public_primitive_zeros, `public_rh,
+  `public_zeta_zeros, `main_inequality, `short_span, `upper_chain_datum, `one_sided_bound,
+  `one_sided_criterion, `short_index, `seesaw_identity, `enough_forms, `good_poincare_spread,
+  `long_forms, `chain_determinant_factorization, `exchange_identity, `one_lift_height,
+  `eventually_exists_data, `total_remainder_eq, `covolume_add_index_nonneg]
 
 private def project : Name := `GRHBlueprint
 
@@ -72,7 +75,67 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
   (`upper_chain_datum,
     "vbp-binding-sha256-v3:177fbc72a0e0fb171819712e8f185089132d3d725fa80c65e608f481cfaa2937",
     "Checked the principal level p₀p₁, vanishing away from Mq, cleared integrality away from q, " ++
-    "denominator one, the empty-Q bound for every field automorphism, and joint twisted invariance.")]
+    "denominator one, the empty-Q bound for every field automorphism, and joint twisted invariance."),
+  (`one_sided_bound,
+    "vbp-binding-sha256-v3:14051e8ee2520b07c27c6be7d071672c733da742daae09eb1043071001385616",
+    "Checked the positive modulus multiple, the prime congruence, the signed weighted remainder, " ++
+    "and the exact constant and exponent of the eventual one-sided bound."),
+  (`one_sided_criterion,
+    "vbp-binding-sha256-v3:5e27bec944c14470d7310c484182bf81e39a0b78365b8e58bdfa0fb272622611",
+    "Checked the positive modulus divisible by eight, the coprime residue class congruent to " ++
+    "seven modulo eight, the separate upper bound for each prime in the class, and the strict " ++
+    "nonvanishing half-plane with one excluded."),
+  (`short_index,
+    "vbp-binding-sha256-v3:0b73df26f2e7d041b33f464fd66710349bd7755fa752e75cf4b1d1d639871a4e",
+    "Checked the integral ramified source at every prime and place, the freedom to choose a " ++
+    "translate for each family member, and the exact logarithmic index budget with a common " ++
+    "carrying matrix for all twists allowed at each place."),
+  (`seesaw_identity,
+    "vbp-binding-sha256-v3:fae8765feca8a6484195506a05838cd9a79bf501864d9d58cf41dcae9972e93b",
+    "Checked the Poincaré inputs and the weight-zero tame conditions, that the nonzero scalar " ++
+    "precedes the twist, that the chain datum precedes the source form, and that both paths take " ++
+    "values on the same final space."),
+  (`enough_forms,
+    "vbp-binding-sha256-v3:59bd71d3ecb83a415931006b108694f7048660da864dada6791d033cd3276ecc",
+    "Checked positivity of the target dimension, the factor 5 d_T log(1 + 2b²) in the budget, and " ++
+    "the (1 − 4/b²)d_T bound for the span of normalized images of the ramified source."),
+  (`good_poincare_spread,
+    "vbp-binding-sha256-v3:56ef2c34e7615f9b66caf0e21d14fb9a5be44d89b3d58b0b16a739194a6d3fbc",
+    "Unfolded the spreading condition and checked the full source, the translate of the scaled " ++
+    "good projection, and the exact preimage bound with error 3/(16b²)."),
+  (`long_forms,
+    "vbp-binding-sha256-v3:82e90155d669a224a925f3a1aecb365ee5e93b4f2df2bef0a7f534ccdd732ed7",
+    "Checked independence, the near-full dimension threshold, the untwisted Gram determinant and " ++
+    "common local carrying bounds, and the normalized lower estimate with index counted twice."),
+  (`chain_determinant_factorization,
+    "vbp-binding-sha256-v3:c784f6d4ed81e3c8c9a2ad0cd6013dfc46743663f923beea7694cef1fc28bc4e",
+    "Checked Gram determinant positivity, the common integer exponent with real half-power, the " ++
+    "pairwise L-value ratios inside the target-dimension power, and the single-lift ratios " ++
+    "outside it."),
+  (`exchange_identity,
+    "vbp-binding-sha256-v3:e1d805c312ede451ab22cdf1bbc4207c928e1ca3d9484d6297300943be44593c",
+    "Checked the rank, signature, and weight bounds, the order of the Schwartz and scalar " ++
+    "witnesses, the tame matching and space-character conditions, and the nonzero squared " ++
+    "magnitude with its residue and L-value factors."),
+  (`one_lift_height,
+    "vbp-binding-sha256-v3:1baf673701f3cf1d55ec14e41641ba31101db18f5e45cf55d0c629c8cadf02ea",
+    "Checked the regular family conditions on coprimality, reciprocal critical ratios, and " ++
+    "denominators, and the exact height bound for the untwisted-to-twisted Gram determinant ratio " ++
+    "at each lift."),
+  (`eventually_exists_data,
+    "vbp-binding-sha256-v3:4444afee24f92c2bb2053689f3470bc2f253d67ee0f5e2a53a461e858407110d",
+    "Checked the parameter and epsilon restrictions, eventual existence at natural cutoffs, the " ++
+    "exact floor and slight logarithmic allowances, and all three least choices for the weight, " ++
+    "lift count, and rank."),
+  (`total_remainder_eq,
+    "vbp-binding-sha256-v3:1918c1974879d4de477c40bcd72475a8f9343aafdb62590bf216855221576b42",
+    "Checked the signed difference at the two cutoffs with the b-place multiplicity, the " ++
+    "modulus-one term with the a-place multiplicity, and the common order a and quadratic prime."),
+  (`covolume_add_index_nonneg,
+    "vbp-binding-sha256-v3:9f27228262a71fc49a51e60c65489d70799ac0ea1eabee42d564100b77e6b8f2",
+    "Checked the basis completion, admissible twists and nonzero Gram volumes, clearing at both " ++
+    "conjugate places, and the exact sum of covolume, twice index, completion, and volume height " ++
+    "allowances.")]
 
 private def readerReviewId (label : Name) : Name :=
   label.str "astraReaderReview"

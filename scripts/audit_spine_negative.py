@@ -126,7 +126,7 @@ def erase_reader_selection(result):
 
 def stale_reader_evidence(result):
     evidence = next(row for row in assessment(result)["evidence"]
-                    if row["id"] == "public_half_plane.astraReaderReview")
+                    if row["id"] == f"{result['label']}.astraReaderReview")
     evidence["suitability"] = {"matchesCurrentRequirement": False, "mismatch": "stale-content"}
 
 
@@ -660,6 +660,9 @@ CASES = [
     ("selected Reader evidence marked stale",
      r"public_half_plane: Reader correspondence lacks current passing Astra evidence",
      on("public_half_plane", "status", stale_reader_evidence), None),
+    ("one-lift determinant review marked stale",
+     r"one_lift_height: Reader correspondence lacks current passing Astra evidence",
+     on("one_lift_height", "status", stale_reader_evidence), None),
     ("Reader correspondence reduced to the Markdown target",
      r"public_half_plane: Reader correspondence has no complete typed translations record",
      on("public_half_plane", "status", erase_reader_native_target), None),

@@ -1,0 +1,42 @@
+Over a CM field E with fixed Weil data, let W, V, and V′ be
+Hermitian spaces of ranks n, a, and b, with chosen adelic bases.
+Their forms are diagonal with entries ±1 in those bases at
+infinite places and are the identity at finite places. Identify
+W’s rank indices with the b indices followed by the a indices,
+so n = b + a. Suppose a = b + 2e for an integer e ≥ 0, and W has
+q negative signs, the sum of those of V and V′. Assume
+2q + 2 ≤ n and n ≤ 2μ(τ) + 2q at every infinite place τ, for an
+integer-valued weight μ.
+
+For an archimedean Schwartz vector v for the pair (V′, W), there
+are a real C > 0 and a Schwartz vector x for (W, V) with the
+following property. Take any nonzero ideal 𝔪 prime to its
+conjugate and divisible by at least one prime, any character ν of
+the automorphic quotient of U(1) of weight μ with tame part
+nontrivial exactly at the places of 𝔪, and the residue-ring
+character χ obtained by multiplying those tame characters. There
+is one complex scalar c with
+
+    |c|² = C · N_S^(e²) · ∏_{z=1}^e |L^S(z, ν)|² ≠ 0.
+
+Here S is the set of places of 𝔪, N_S is the product of their
+residue-field sizes, and L^S is the Hecke L-function of the base
+change of ν with Euler factors at S and their conjugates omitted.
+
+Use ν⁻¹υ^⌊n/2⌋ as the character on W, where υ is the restriction
+of the Weil splitting character to U(1). For every choice of
+splitting characters for which the space characters of V and V′
+multiply to the inverse base change of ν, and every matched pair
+of complex-valued functions Φ on a × n and Ψ on n × b matrices
+over the residue ring, the theta integral for (x, Φ) over the
+automorphic quotient of U(V) is c times the theta integral for
+(v, Ψ) over that of U(V′), at every adelic point of U(W).
+The space character is the base change of the splitting character
+divided by the rank-th power of the fixed Weil character.
+
+Matching means Φ vanishes off the last a rows of inverses of
+invertible matrices k, Ψ vanishes off the first b columns of such k,
+and for each such k the row value is χ(det k) times the column
+value. The row and column indices use the fixed identification.
+The residue data are used at 𝔪, with the vacuum at the other
+finite places.

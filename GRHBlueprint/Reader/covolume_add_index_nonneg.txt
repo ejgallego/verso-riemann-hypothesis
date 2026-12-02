@@ -1,0 +1,31 @@
+Let a twisted lattice on a finite-dimensional complex inner
+product space have injective untwisted lift. Let y and z together
+form a basis, with n' vectors in z. For each prime ℓ and field
+isomorphism ι from ℂ to the algebraic closure of ℚ_ℓ, choose a
+twist ξ_ι allowed at ℓ. Write Z(ξ) for the Gram determinant of
+the lift at ξ on an orthonormal basis, and assume Z(ξ_ι) ≠ 0.
+
+Suppose the untwisted lifts of y have Gram determinant with
+absolute value at most exp(c) after any field automorphism of ℂ
+is applied to their coordinates, using the rational Gram
+metric. Suppose there are nonnegative e_ℓ with finite sums
+∑ e_ℓ log ℓ at most δ. At each ι, a square matrix over the
+valuation ring has determinant of ℓ-adic norm at least ℓ^(−e_ℓ)
+and makes all of its row combinations of y lift integrally
+under every twist allowed at ℓ.
+
+For every ι, assume a nonzero complex γ_ι clears the denominators
+of all the z vectors lifted at ξ_ι, both at ι and at the
+composition of ι with complex conjugation. After any field
+automorphism is applied to the untwisted lift coordinates of
+any z vector, assume its squared norm in the rational metric is
+at most exp(b_short). Suppose the families |γ_ι|^(−2) and
+Z(1)/Z(ξ_ι) have heights at most b_denom and b_volume, respectively.
+
+A family v_ι has height at most B if some H ≠ 0, real α, and
+nonnegative h_ℓ satisfy |σ(H)| ≤ exp(α) for every automorphism σ
+and ‖ι(Hv_ι)‖_ℓ ≤ ℓ^h_ℓ for every ι, with
+α + ∑_{ℓ∈F} h_ℓ log ℓ ≤ B for every finite set F of primes.
+With 1 denoting the trivial twist, the bound is
+
+    0 ≤ c + 2δ + n'(b_short + b_denom) + b_volume.

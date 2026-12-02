@@ -1,0 +1,58 @@
+Fix admissible data with m lifts, target dimension d_T, and
+target Hermitian rank r. Let k = r + 1 − m, let f be the number of
+infinite places, and put B = fa(log b)³/(mk), where b is the
+b-place weight and a = xb for the first cutoff x. The direction
+amount h is the sum, over infinite places τ of weight κ, of
+
+    log(κ!) + κ log(P/Ω) − (order-κ prime sum at τ),
+
+where P = p₀p₁ is the product of the two chosen primes and Ω is
+the period scale. For a character twist ξ, let Zⱼ(ξ) be the Gram
+determinant of the lift at step j and twist ξ, on an orthonormal
+basis of the good forms on Wⱼ.
+
+Choose a regular family of m-fold twists ξ_ι, one for each prime
+ℓ and each field isomorphism ι from ℂ to the algebraic closure of
+ℚ_ℓ. An m-fold twist has weight zero and its powers 1 through m
+have nontrivial tame part at each place in its modulus. The
+modulus is disjoint from its conjugate, and its norm is prime to
+the principal level times the source level prime. Regularity
+also requires this modulus norm to be prime to ℓ. For each j from
+1 through m, each ramified critical pair (ν, z), and each fixed
+sign, the inverse ratios of partial L-value magnitudes at ξ_ι^(±j)
+have height at most x₁, the second cutoff. In an inverse ratio,
+the numerator uses ν⁻¹ at z, and
+the denominator uses (νξ_ι^(±j))⁻¹ at z. Both omit the chosen
+places and their conjugates. The denominator also omits the
+places in the twist modulus and their conjugates. The tame
+part of ν is nontrivial precisely at the chosen places.
+
+For each j, regularity also gives real numbers γ_ℓ, with
+∑_{ℓ∈F} γ_ℓ ≤ B for every finite set F of primes. At each ι, for
+the j-th lift at ξ_ι^j with good-lift range Z, an endomorphism of
+Z with determinant of ℓ-adic norm at least exp(−dimℂ(Z) r γ_ℓ)
+must make the projection onto Z integral for every form integral
+at ι and orthogonal to the false lifts. These are forms in the
+chosen idempotent component, orthogonal to Z, and killed by a
+Hecke test at some split place off the level.
+
+For each main pair for j, the inner product of the projections
+of any two test forms to its lifted line must have ℓ-adic norm
+at most exp(γ_ℓ). Main pairs (ν, z) have lift rank 2z on
+the designated four-block space, with 2 ≤ z and m < z ≤ r. The
+tame part of ν is that of the untwisted j-th lift. At every
+infinite place, minus the weight of ν is between w_j − 4r and
+w_j, where w_j is minus the weight of the j-th lift character.
+Test forms are integral at every place above ℓ and orthogonal to
+the false lifts in the kernel of the adjoint of the associated lift.
+
+A family v_ι has height at most C if some H ≠ 0, real α, and
+nonnegative h_ℓ satisfy |σ(H)| ≤ exp(α) for every automorphism σ
+and ‖ι(Hv_ι)‖_ℓ ≤ ℓ^h_ℓ for every ι, with
+α + ∑_{ℓ∈F} h_ℓ log ℓ ≤ C for every finite set F of primes.
+
+Then, for every j from 1 through m, the family
+
+    Zⱼ(1) / Zⱼ(ξ_ι^j)
+
+has height at most d_T k((log b)B − h), with 1 the trivial twist.
