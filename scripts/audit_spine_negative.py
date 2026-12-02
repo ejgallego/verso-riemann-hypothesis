@@ -135,6 +135,56 @@ def erase_reader_native_target(result):
     link["target"].pop(0)
 
 
+def erase_reader_explanation(result):
+    explanations = result["explanations"]
+    reader = next(row for row in explanations if row["name"] == "reader.statement")
+    explanations.remove(reader)
+
+
+def redirect_comparison_address(html_dir):
+    edit(html_dir / "Zeros-on-the-critical-line/index.html",
+         'data-bp-popup-address="public_half_plane/halfPlaneProof"',
+         'data-bp-popup-address="public_half_plane/public_half_plane.readerCorrespondence"')
+
+
+def swap_comparison_cards(html_dir):
+    page = html_dir / "Zeros-on-the-critical-line/index.html"
+    text = page.read_text(encoding="utf-8")
+    stanzas = []
+    for label in ("public_dirichlet_zeros", "public_rh"):
+        address = f'{label}/{label}.readerCorrespondence'
+        match = re.search(
+            rf'<button\b[^>]*data-bp-popup-address="{re.escape(address)}"[^>]*>[^<]*</button>'
+            r'<template data-bp-popup-template>.*?</template>', text, re.S)
+        assert match, address
+        stanzas.append(match)
+    first, second = stanzas
+    assert first.end() <= second.start()
+    page.write_text(text[:first.start()] + second[0] + text[first.end():second.start()] +
+                    first[0] + text[second.end():], encoding="utf-8")
+
+
+def erase_rendered_review_note(html_dir):
+    page = html_dir / "The-main-inequality/index.html"
+    text = page.read_text(encoding="utf-8")
+    start = text.index('data-bp-popup-address="main_inequality/main_inequality.readerCorrespondence"')
+    end = text.index("</template>", start)
+    window, changed = re.subn(r'<q class="bp_evidence_note">.*?</q>', "", text[start:end], count=1, flags=re.S)
+    assert changed == 1
+    page.write_text(text[:start] + window + text[end:], encoding="utf-8")
+
+
+def stale_projected_reader_evidence(html_dir):
+    path = html_dir / "-verso-data/blueprint-manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    node = next(row for row in manifest["nodes"] if row["label"] == "public_half_plane")
+    link = next(row for row in node["realizations"]["links"]
+                if row["name"] == "public_half_plane.readerCorrespondence")
+    evidence = link["claims"][0]["requirements"][0]["evidence"][0]
+    evidence.update(current=False, mismatch="stale-content")
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
 def alter_captured_markdown(html_dir):
     path = html_dir / "-verso-data/blueprint-manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -474,6 +524,21 @@ CASES = [
     ("Reader correspondence reduced to the Markdown target",
      r"public_half_plane: Reader correspondence has no complete typed translations record",
      on("public_half_plane", "status", erase_reader_native_target), None),
+    ("comparison hash address redirected to another comparison on the same chapter",
+     r"Zeros-on-the-critical-line/index.html comparison route addresses: .*missing.*halfPlaneProof",
+     None, redirect_comparison_address),
+    ("complete comparison controls and templates swapped within one chapter",
+     r"public_dirichlet_zeros card comparison route addresses: .*missing.*public_dirichlet_zeros",
+     None, swap_comparison_cards),
+    ("selected review rationale erased from a comparison route",
+     r"main_inequality: comparison route lacks the selected Astra review rationale",
+     None, erase_rendered_review_note),
+    ("displayed selected review made stale while typed review remains current",
+     r"public_half_plane: displayed public_half_plane.readerCorrespondence requirement differs",
+     None, stale_projected_reader_evidence),
+    ("Reader role’s unassessed explanation omitted",
+     r"main_inequality: why-not-complete must identify the unassessed prose roles",
+     on("main_inequality", "why-not-complete", erase_reader_explanation), None),
     ("captured Markdown changed while chapter and cached statements stay intact",
      r"public_half_plane: captured Markdown text differs from its owning Lean docstring",
      None, alter_captured_markdown),

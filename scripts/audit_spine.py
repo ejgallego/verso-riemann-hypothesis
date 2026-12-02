@@ -8,7 +8,8 @@ Lean declarations on compressed edges. The audit validates graph connectivity,
 statement and proof selections, VBP query results, recorded evidence,
 preview entries, rendered statements, source links, figures, and the complete page set. It
 also checks the narrative order, group views, authored prose links, and the
-Reader statements with their selected correspondence reviews.
+Reader statements with their selected correspondence reviews and rendered
+requirement evidence.
 
 Use --site to audit another build directory and --catalog to supply an alternate
 expectation file. VBP_BIN can name a prebuilt vbp executable for read-only queries.
@@ -102,6 +103,7 @@ SOURCE_LINK = re.compile(
 ANY_SOURCE_LINK = re.compile(r'class="bp_external_decl_source_path"')
 LIST_MARKER = re.compile(r"^[ \t]*(?:[*+-]|[0-9]+[.)])[ \t]+", re.M)
 DIV_TAG = re.compile(r"<(/?)div\b")
+COMPARISON_TRIGGER = re.compile(r'<button\b[^>]*\bdata-bp-popup="compare"[^>]*>')
 AUTHORED_REFERENCE = re.compile(r'\{bpref[ \t]+"([^"]+)"\}')
 REFERENCE_TRIGGER = re.compile(
     r'<span\b(?=[^>]*\bclass="bp_inline_preview_ref")(?=[^>]*\bdata-bp-preview-eyebrow="Reference")[^>]*>')
@@ -476,6 +478,7 @@ def check_reader_review(label, assessment):
         fail(f"{label}: Reader correspondence has no selected Astra review {judgment}")
     evidence = [r for r in assessment.get("evidence") or [] if r.get("requirement") == requirement]
     expected_observation = criterion | {"outcome": "passed", "coverage": "subject"}
+    observation = {}
     if len(evidence) != 1:
         fail(f"{label}: Reader correspondence has {len(evidence)} review observations, expected 1")
     else:
@@ -487,6 +490,7 @@ def check_reader_review(label, assessment):
                 or any(observation.get(k) != v for k, v in expected_observation.items())
                 or not (observation.get("explanation") or "").strip()):
             fail(f"{label}: Reader correspondence lacks current passing Astra evidence")
+    return observation.get("explanation") or ""
 
 
 def check_status(label, row, previews, status):
@@ -517,9 +521,10 @@ def check_status(label, row, previews, status):
     want_real.append(("markdown" if row["adopted"] else "verso", "statement"))
     if "proof" in roles:
         want_real.append(("verso", "proof"))
+    reader_note = None
     if label in READER_STATEMENTS:
         want_real.append(("reader", "statement"))
-        check_reader_review(label, assessment)
+        reader_note = check_reader_review(label, assessment)
     got_real = []
     for r in assessment.get("realizations") or []:
         lang, role = get(r, "value", "context", "language"), get(r, "value", "role")
@@ -630,7 +635,7 @@ def check_status(label, row, previews, status):
             fail(f"{label}: {axis} dependency on {target} has the wrong realization key")
     if sorted(got_sel) != want_sel:
         fail(f"{label}: dependency selections {sorted(got_sel)}, expected {want_sel}")
-    return len(native), got_real
+    return len(native), got_real, reader_note
 
 
 def panels(text, decl):
@@ -955,15 +960,38 @@ def check_reader_manifest(manifest):
             fail(f"{label}: Reader correspondence display has no current reviewed Astra claim")
 
         views = display.get("views") or []
-        expected_views = {
-            "lean": sorted(f"lean.{role}" for role in source["nativeRoles"]),
-            "markdown": ["markdown.statement"], "reader": ["reader.statement"],
-        }
-        got_views = [(v.get("language"), sorted(v.get("realizations") or [])) for v in views]
-        if got_views != list(expected_views.items()):
-            fail(f"{label}: expected Lean, Markdown, and Reader realization views")
+        expected_views = [
+            ("lean", sorted(f"lean.{role}" for role in source["nativeRoles"]), "complete", ""),
+            ("markdown", ["markdown.statement"], "unassessed", ""),
+            ("reader", ["reader.statement"], "unassessed", ""),
+        ]
+        got_views = [(v.get("language"), sorted(v.get("realizations") or []), v.get("status"), v.get("role"))
+                     for v in views]
+        if got_views != expected_views:
+            fail(f"{label}: expected complete Lean view and unassessed Markdown and Reader views")
     check_keys("Reader statement manifest cohort", reader_rows, READER_STATEMENTS)
     return len(reader_rows)
+
+
+def check_comparison_routes(pages):
+    """Comparison pages use hash addresses on their owning chapters."""
+    routes = {f"{label}/{label}.readerCorrespondence": label for label in READER_STATEMENTS}
+    routes["public_half_plane/halfPlaneProof"] = "public_half_plane"
+    comparisons = {}
+    for name, text in pages.items():
+        wanted = {address for address, owner in routes.items()
+                  if name == CHAPTERS[NODES[owner]["chapter"]] + "/index.html"}
+        triggers = list(COMPARISON_TRIGGER.finditer(text))
+        addresses = [html_attribute(m[0], "data-bp-popup-address") or "" for m in triggers]
+        check_keys(f"{name} comparison route addresses", addresses, wanted)
+        template = re.compile(r'[^<]*</button><template data-bp-popup-template>(.*?)</template>', re.S)
+        for address, trigger in zip(addresses, triggers):
+            body = template.match(text, trigger.end())
+            if not body or html_attribute(trigger[0], "aria-haspopup") != "dialog":
+                fail(f"{name}: comparison route {address!r} has no accessible trigger and adjacent template")
+            elif address in wanted:
+                comparisons[address] = body[1]
+    return comparisons
 
 
 def check_reader_views(pages):
@@ -978,6 +1006,18 @@ def check_reader_views(pages):
         for switcher, next_switcher in zip_longest(switchers, switchers[1:]):
             label = switcher[1]
             fragment = text[switcher.end():next_switcher.start() if next_switcher else None]
+            wrappers = [m for m in re.finditer(r'<div class="bp_wrapper bp_realizations_wrapper"[^>]*>', fragment)
+                        if html_attribute(m[0], "data-bp-owner") == label]
+            if len(wrappers) != 1:
+                fail(f"{label}: expected one local realizations wrapper, found {len(wrappers)}")
+            else:
+                wrapper = element_at(fragment, wrappers[0].start())
+                addresses = [html_attribute(m[0], "data-bp-popup-address") or ""
+                             for m in COMPARISON_TRIGGER.finditer(wrapper)]
+                expected_addresses = [f"{label}/{label}.readerCorrespondence"]
+                if label == "public_half_plane":
+                    expected_addresses.append("public_half_plane/halfPlaneProof")
+                check_keys(f"{label} card comparison route addresses", addresses, expected_addresses)
             menu = re.search(r'<template data-bp-view-menu>(.*?)</template>', fragment, re.S)
             choices = re.findall(r'<button\b[^>]*\brole="menuitemradio"[^>]*>', menu[1]) if menu else []
             got_choices = [(html_attribute(tag, "data-bp-view-choice"),
@@ -986,40 +1026,131 @@ def check_reader_views(pages):
                     or got_choices != list(READER_VIEWS.items())):
                 fail(f"{label}: rendered menu must offer Lean, Markdown, and Reader, with Lean as default")
 
-            panels = re.findall(r'<div\b[^>]*\bdata-bp-view-panel="[^"]+"[^>]*>', fragment)
-            panels = [html_attribute(tag, "data-bp-view-panel") for tag in panels
-                      if html_attribute(tag, "data-bp-owner") == label]
-            if panels != ["markdown", "reader"]:
+            panels = [m for m in re.finditer(r'<div\b[^>]*\bdata-bp-view-panel="[^"]+"[^>]*>', fragment)
+                      if html_attribute(m[0], "data-bp-owner") == label]
+            if [html_attribute(m[0], "data-bp-view-panel") for m in panels] != ["markdown", "reader"]:
                 fail(f"{label}: missing rendered Markdown or Reader panel")
-
-            address = re.escape(f"{label}/{label}.readerCorrespondence")
-            comparison = re.search(
-                rf'<button\b[^>]*\bdata-bp-popup="compare"[^>]*\bdata-bp-popup-address="{address}"'
-                r'[^>]*>[^<]*</button><template data-bp-popup-template>(.*?)</template>', fragment, re.S)
-            popup = comparison[1] if comparison else ""
-            sides = re.findall(r'<section class="bp_comparison_side">(.*?)</section>', popup, re.S)
-            side_names = re.findall(r'<span class="bp_comparison_side_name">([^<]+)</span>', popup)
-            documents = [(side_index, html_attribute(tag, "data-bp-document-node"),
-                          html_attribute(tag, "data-bp-document-slug"),
-                          html_attribute(tag, "data-bp-document-index"))
-                         for side_index, side in enumerate(sides) for tag in re.findall(r'<pre\b[^>]+>', side)]
-            claim_text = re.findall(r'<p class="bp_comparison_claim_text">(.*?)</p>', popup, re.S)
-            review_text = re.findall(r'<p class="bp_comparison_review">(.*?)</p>', popup, re.S)
-            # External declarations appear by name in the popup. Their native panels
-            # and pinned source links are checked independently.
-            if (side_names != ["Reader statement", f"Lean {reader_native_role(label)}", "Markdown statement"]
-                    or len(sides) != 3
-                    or documents != [(0, label, "reader.statement", "0"), (2, label, "markdown.statement", "0")]
-                    or re.findall(r'<code>([^<]+)</code>', sides[1]) != [NODES[label]["decl"]]
-                    or [html_text(claim) for claim in claim_text] != [reader_claim(label)]
-                    or [html_text(review) for review in review_text] != ["✓ reviewed by Astra"]):
-                fail(f"{label}: rendered comparison lacks the Reader text, native declaration, adopted docstring, "
-                     "or Astra review")
+            for panel in panels:
+                notes = re.findall(r'<p class="bp_explain_note">(.*?)</p>', element_at(fragment, panel.start()), re.S)
+                if [html_text(note) for note in notes] != ["no-requirements Nothing checks this yet, so it is not assessed."]:
+                    fail(f"{label}: rendered {html_attribute(panel[0], 'data-bp-view-panel')} panel "
+                         "must explain its own unassessed realization")
     runtime = SITE / "-verso-data"
     module = runtime / "blueprint-page-runtime.mjs"
     views = runtime / "Informal/Block/realization-views.mjs"
     if not views.is_file() or not module.is_file() or "startRealizationViews(preview)" not in module.read_text():
         fail("missing realization view initialization for page-wide switching")
+    if not (runtime / "Informal/Block/realization-popups.mjs").is_file() or (
+            module.is_file() and "startRealizationPopups(preview)" not in module.read_text()):
+        fail("missing realization popup initialization for comparison routes")
+
+
+def check_reader_comparison(label, decl, popup, rationale):
+    sides = re.findall(r'<section class="bp_comparison_side">(.*?)</section>', popup, re.S)
+    side_names = re.findall(r'<span class="bp_comparison_side_name">([^<]+)</span>', popup)
+    documents = [(i, html_attribute(tag, "data-bp-document-node"), html_attribute(tag, "data-bp-document-slug"),
+                  html_attribute(tag, "data-bp-document-index"))
+                 for i, side in enumerate(sides) for tag in re.findall(r'<pre\b[^>]+>', side)]
+    claim_text = re.findall(r'<p class="bp_comparison_claim_text">(.*?)</p>', popup, re.S)
+    review_text = re.findall(r'<p class="bp_comparison_review">(.*?)</p>', popup, re.S)
+    # External declarations appear by name in the popup. The checked Lean panels
+    # and links to the owning source are audited independently.
+    if (side_names != ["Reader statement", f"Lean {reader_native_role(label)}", "Markdown statement"]
+            or len(sides) != 3
+            or documents != [(0, label, "reader.statement", "0"), (2, label, "markdown.statement", "0")]
+            or re.findall(r'<code>([^<]+)</code>', sides[1]) != [decl]
+            or [html_text(claim) for claim in claim_text] != [reader_claim(label)]
+            or [html_text(review) for review in review_text] != ["✓ reviewed by Astra"]):
+        fail(f"{label}: rendered comparison lacks the Reader text, native declaration, adopted docstring, "
+             "or Astra review")
+    approvals = re.findall(r'<li class="bp_evidence bp_evidence_review bp_evidence_selected">(.*?)</li>', popup, re.S)
+    if (len(approvals) != 1
+            or html_text(approvals[0].partition("<q")[0]) != "Astra approves · selected"
+            or [html_text(q) for q in re.findall(r'<q class="bp_evidence_note">(.*?)</q>', approvals[0], re.S)]
+            != [" ".join(rationale.split())]
+            or '<span class="bp_realization_requirement_text">Mathematical correspondence review by Astra</span>'
+            not in popup or '<span class="bp_realization_status bp_realization_status_complete">✓ met</span>' not in popup):
+        fail(f"{label}: comparison route lacks the selected Astra review rationale or met requirement")
+    if 'class="bp_explain"' in popup:
+        fail(f"{label}: complete correspondence comparison has an unfinished-link explanation")
+
+
+def check_proof_comparison(popup, row):
+    decl, axioms = row["decl"], row["axioms"]
+    printed = re.findall(r'<li class="bp_evidence bp_evidence_axioms">(.*?)</li>', popup, re.S)
+    if (len(printed) != 1 or sorted(re.findall(r'<code>([^<]+)</code>', printed[0])) != sorted(axioms)
+            or f'<span class="bp_realization_requirement_text"><code>{decl}</code> proves it</span>' not in popup
+            or '<span class="bp_realization_status bp_realization_status_complete">✓ met</span>' not in popup
+            or 'class="bp_explain"' in popup):
+        fail("public_half_plane: halfPlaneProof comparison lacks its met Lean requirement and exact axioms")
+
+
+def check_requirement_projection(label, requirements, ref, contract, evidence):
+    """Compare display fields with the selected, complete contract and its evidence."""
+    want = {"ref": ref, "name": ref["name"], "status": "complete", "localStatus": "complete",
+            "reviewOutOfDate": False, "reasons": [], "waitsOn": [], "inCycle": False} | contract
+    row = requirements[0] if len(requirements) == 1 else {}
+    observations = row.get("evidence") or []
+    observation = observations[0] if len(observations) == 1 else {}
+    assumptions = observation.get("assumptions")
+    if isinstance(assumptions, list):
+        observation = observation | {"assumptions": sorted(assumptions)}
+    if any(row.get(k) != v for k, v in want.items()) or observation != evidence:
+        fail(f"{label}: displayed {ref['subject']} requirement differs from its current selected evidence")
+
+
+def check_reader_projection(label, row, display, rationale, realizations, why):
+    captured = {"label": label, "asOf": "captured-build"}
+    if (any(realizations.get(k) != v for k, v in captured.items())
+            or realizations.get("realizations") != display):
+        fail(f"{label}: realizations query differs from the captured display")
+
+    links = display.get("links") or []
+    correspondence = f"{label}.readerCorrespondence"
+    expected_links = [correspondence] + (["halfPlaneProof"] if label == "public_half_plane" else [])
+    check_keys(f"{label} displayed realization links", [link["name"] for link in links], expected_links)
+    for link in links:
+        name = link["name"]
+        if name == correspondence:
+            claims = link.get("claims") or []
+            requirements = (claims[0].get("requirements") or []) if len(claims) == 1 else []
+            ref = {"node": label, "kind": "claim", "subject": name, "claim": "statement",
+                   "declaration": "", "name": "checkCorrespondence"}
+            contract = {"kind": "review", "criterion": "mathematicalCorrespondence", "reviewer": "Astra"}
+            evidence = {"kind": "review", "current": True, "mismatch": "", "outcome": "passed",
+                        "reviewer": "Astra", "selected": True, "note": rationale, "assumptions": []}
+            if link.get("reasons") != [] or link.get("requirements") != []:
+                fail(f"{label}: Reader correspondence display has unexpected link-level requirements or reasons")
+        elif label == "public_half_plane" and name == "halfPlaneProof":
+            requirements = link.get("requirements") or []
+            ref = {"node": label, "kind": "link", "subject": name, "claim": "",
+                   "declaration": "", "name": "nativeSupport"}
+            contract = {"kind": "proves", "witness": row["decl"]}
+            evidence = {"kind": "check", "current": True, "mismatch": "", "outcome": "passed",
+                        "reviewer": "", "selected": False, "note": "", "assumptions": sorted(row["axioms"])}
+            want_link = {"kind": "proves", "status": "complete", "reviewOutOfDate": False,
+                         "claims": [], "reviewers": [], "reasons": [],
+                         "source": [{"node": label, "slug": "lean.proof"}],
+                         "target": [{"node": label, "slug": "lean.statement"}]}
+            if any(link.get(k) != v for k, v in want_link.items()):
+                fail(f"{label}: halfPlaneProof display has the wrong endpoints or status")
+        else:
+            continue
+        check_requirement_projection(label, requirements, ref, contract, evidence)
+
+    # The prose views have no own requirements. The correspondence is complete
+    # under its separate contract.
+    expected_names = ["markdown.statement", "reader.statement"]
+    if "proof" in row["nativeRoles"]:
+        expected_names.append("verso.proof")
+    explanations = why.get("explanations")
+    expected_explanations = [
+        {"kind": "realization", "name": name, "status": "unassessed", "localComplete": False,
+         "reasons": [], "blocking": [], "causes": [], "start": None, "note": "no-requirements"}
+        for name in expected_names
+    ]
+    if any(why.get(k) != v for k, v in captured.items()) or explanations != expected_explanations:
+        fail(f"{label}: why-not-complete must identify the unassessed prose roles and no open link")
 
 
 def check_prose_references(pages, previews, cache):
@@ -1343,7 +1474,9 @@ def check_previews(label, row, previews, pages):
 
 
 def fetch_node(label):
-    return query("uses", label), query("status", label)
+    uses, status = query("uses", label), query("status", label)
+    display_queries = (query("realizations", label), query("why-not-complete", label)) if label in READER_STATEMENTS else ()
+    return uses, status, display_queries
 
 
 def main(argv=None):
@@ -1380,10 +1513,13 @@ def main(argv=None):
     figures = check_figures(pages)
     reader_statements = check_reader_manifest(manifest)
     check_reader_views(pages)
+    comparisons = check_comparison_routes(pages)
+    check_proof_comparison(comparisons.get("public_half_plane/halfPlaneProof", ""), NODES["public_half_plane"])
+    displays = {node["label"]: node.get("realizations") or {} for node in manifest["nodes"]}
     groups = check_groups(manifest, previews)
     check_graph(manifest, groups, pages)
     print(f"groups={len(manifest['groups'])} prose references={prose_refs} figure instances={figures} "
-          f"Reader statements={reader_statements}")
+          f"Reader statements={reader_statements} comparison routes={len(comparisons)}")
 
     labels = [entry.get("label") for entry in query("labels").get("labels") or []]
     check_keys("label set mismatch", labels, NODES)
@@ -1392,10 +1528,14 @@ def main(argv=None):
     # Limit simultaneous queries to reduce elapsed time without unbounded
     # subprocesses or manifest copies.
     with ThreadPoolExecutor(max_workers=4) as executor:
-        for (label, row), (uses, status) in zip(NODES.items(), executor.map(fetch_node, NODES)):
+        for (label, row), (uses, status, display_queries) in zip(NODES.items(), executor.map(fetch_node, NODES)):
             check_previews(label, row, previews, pages)
             s, p = check_uses(label, row["statementUses"], row["proofUses"], previews, pages, uses)
-            n, real = check_status(label, row, previews, status)
+            n, real, rationale = check_status(label, row, previews, status)
+            if rationale is not None:
+                check_reader_projection(label, row, displays.get(label, {}), rationale, *display_queries)
+                address = f"{label}/{label}.readerCorrespondence"
+                check_reader_comparison(label, row["decl"], comparisons.get(address, ""), rationale)
             links = check_source_links(label, row, pages, cache)
             if row["adopted"]:
                 check_bodies(label, row, pages, cache)

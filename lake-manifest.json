@@ -106,10 +106,10 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "8f732f632dfc8470641763498fc1ed9d48760ee3",
+   "rev": "b179ca251bc041404dba1a07b8d78dc8d480eb7d",
    "name": "VersoBlueprint",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "8f732f632dfc8470641763498fc1ed9d48760ee3",
+   "inputRev": "b179ca251bc041404dba1a07b8d78dc8d480eb7d",
    "inherited": false,
    "configFile": "lakefile.lean"
   },
