@@ -103,7 +103,7 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "Unfolded the spreading condition and checked the full source, the translate of the scaled " ++
     "good projection, and the exact preimage bound with error 3/(16b²)."),
   (`long_forms,
-    "vbp-binding-sha256-v3:278d6085f4928ef5183f4386bd8082ea52bc897584fd86ea71cb82e94b2473de",
+    "vbp-binding-sha256-v3:72961baa16b301ac5199e0c5aea87907babc3b5f1b769d216cb9e441c4c3576e",
     "Checked the near-full dimension and independence hypotheses, the conjugate Gram " ++
     "determinants, and a single carrying matrix at each place for every allowed twist. " ++
     "Substitution of M and S gives d_T(M − 3S) ≤ c + 2δ."),
@@ -131,7 +131,7 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "Checked the local cut-offs and weights, the translating class, and the signs and " ++
     "multiplicities of the centered remainders for the same prime d."),
   (`covolume_add_index_nonneg,
-    "vbp-binding-sha256-v3:d522545f62f55c0edd829e9c74037dd6ce093f004abbfcf60e5b6807c74d6a06",
+    "vbp-binding-sha256-v3:eda8e2257533e5b4953196af20305c9339319f0d44d97e247d716b719c8582cd",
     "Checked the joint basis, the untwisted injection, and the same clearing scalar at conjugate " ++
     "places. The reciprocal squared norms and volume ratios have separate height bounds, and the " ++
     "two completion costs are multiplied by n′.")]

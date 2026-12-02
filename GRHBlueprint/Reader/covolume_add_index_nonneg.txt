@@ -6,10 +6,12 @@ to the algebraic closure of ℚ_ℓ, choose a twist ξ_ι allowed at ℓ.
 Write Z(ξ) for the Gram determinant of the images of an
 orthonormal basis under Θ_ξ, and assume Z(ξ_ι) ≠ 0 at each ι.
 
-Suppose y has covolume at most c. After any field automorphism
-of ℂ is applied to the coordinates of the untwisted lifts of y,
-their Gram determinant has absolute value at most exp(c) in
-the rational Gram metric. Suppose y has index at most δ. There
+Suppose c bounds the logarithm of the squared covolume of the
+untwisted lifts of y after each field automorphism of ℂ
+is applied to their coordinates. In the rational Gram metric,
+the resulting Gram determinant has absolute value at most exp(c).
+
+Suppose δ bounds the logarithmic index of y. Thus there
 are nonnegative reals e(ℓ), one for each prime ℓ, with
 
     ∑_{ℓ∈F} e(ℓ) log ℓ ≤ δ

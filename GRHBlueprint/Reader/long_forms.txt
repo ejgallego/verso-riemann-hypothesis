@@ -9,13 +9,13 @@ these differences. Set M = mkh (the main amount) and
 S = f a (log b)⁴.
 
 Take n linearly independent target forms with n ≥ (1 − 4/b²)d_T.
-Suppose their covolume is at most c. This means their untwisted
-Gram determinant in the rational Gram metric has absolute value
-at most exp(c) after any complex field automorphism is applied to
-the lift coordinates.
+Suppose c bounds the logarithm of the squared covolume of the
+untwisted lifts of these forms after each field automorphism of ℂ
+is applied to their coordinates. In the rational Gram metric,
+the resulting Gram determinant has absolute value at most exp(c).
 
-Suppose their index is at most δ. This means there are
-nonnegative reals e(ℓ), one for each prime ℓ, with
+Suppose δ bounds the logarithmic index of these forms. Thus there
+are nonnegative reals e(ℓ), one for each prime ℓ, with
 
     ∑_{ℓ∈F} e(ℓ) log ℓ ≤ δ
 
