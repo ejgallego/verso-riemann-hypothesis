@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 import New.Reduction.Zeros.Criterion
 import New.Reduction.Zeros.PrimeNumberTheorem
@@ -52,6 +53,8 @@ Use the positive part of the reciprocal difference to extend the sum to $`A`. Te
 $`n>z` vanish. Pull the positive factor $`A` into the positive part to obtain the scaled formula.
 :::
 
+{grh_figure "cutoff-kernel"}
+
 :::lemma_ "prime_remainder_series" (lean := "New.LSeriesHasSum_lambdaKResidueClass") (leanDocstring := "New.LSeriesHasSum_lambdaKResidueClass") (uses := "lambda_k_residue_class, log_deriv_mean") (parent := "analytic_reduction")
 :::
 
@@ -84,6 +87,8 @@ after quadratic twisting.
 The logarithmic derivative detects a zero by its order of vanishing, which appears as the
 residue of a simple pole. The weighted average therefore compares multiplicities even when
 several characters have a zero at the same point.
+
+{grh_figure "prime-remainders"}
 
 :::definition "polar_function" (lean := "New.IsPolar") (leanDocstring := "New.IsPolar") (parent := "analytic_reduction")
 :::

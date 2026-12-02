@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 
 open Verso.Genre
@@ -46,6 +47,8 @@ $`Z(\xi)=\det(\Theta_\xi^*\Theta_\xi)` is the Gram determinant of the images of 
 of the full target space. The auxiliary forms supply the missing vectors, and the height
 estimate controls the determinant ratio. Both enter the
 {bpref "long_forms_completion_cost"}[bound with an explicit completion cost].
+
+{grh_figure "long-forms"}
 
 :::theorem "long_forms" (parent := "determinant_bound") (lean := "New.Data.integral_forms_long") (leanDocstring := "New.Data.integral_forms_long") (uses := "index_le, covolume_le, admissible_data, target_lattice, main_amount")
 :::

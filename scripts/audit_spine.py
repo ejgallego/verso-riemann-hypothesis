@@ -115,6 +115,8 @@ DOT_EDGE = re.compile(r'^\s*"([A-Za-z0-9_-]+)" -> "([A-Za-z0-9_-]+)"(?: \[|;)', 
 # math-bearing labels independent of the scene code so a change in the SVG
 # cannot update its own expectation. The source theorems are cited per scene.
 FIGURE_PLACEMENTS = {
+    "LongForms": ("long-forms",),
+    "PrimeRemainders": ("cutoff-kernel", "prime-remainders"),
     "Blueprint": ("cancellation", "spine"),
     "CriticalLine": ("critical-strip",),
     "MainInequality": ("cancellation",),
@@ -149,6 +151,10 @@ PLACE_WEIGHT_COLORS = {
     "Weight a/x₁ → cut-off x₁": "rgb(17,107,102)",
 }
 FIGURE_LABELS = {
+    # Wave 3 placements. Independent mathematical label specifications follow in the F2 audit.
+    "long-forms": (),
+    "cutoff-kernel": (),
+    "prime-remainders": (),
     # Statements.lean:5–15 and New/Main.lean:29–43.
     "critical-strip": (
         "Open strip 0 < Re s < 1", "Re s > ½", "1 − s for χ⁻¹",
