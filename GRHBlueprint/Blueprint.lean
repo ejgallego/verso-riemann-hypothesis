@@ -23,6 +23,20 @@ open Verso.Genre
 open Verso.Genre.Manual
 open Informal
 
+open Verso Doc Elab in
+open Verso.Output.Html in
+block_extension Block.grhNotationGuideHeading where
+  traverse _ _ _ := pure none
+  toHtml := some fun _ _ _ _ _ => pure html%{
+    <h2 id="notation-guide">Notation guide</h2>
+  }
+  toTeX := some fun _ _ _ _ _ => pure (.raw "\\section*{Notation guide}\n")
+
+open Verso Doc Elab in
+@[block_command]
+meta def notation_guide_heading : BlockCommandOf Unit
+  | () => ``(Block.other Block.grhNotationGuideHeading #[])
+
 #doc (Manual) "The Generalized Riemann Hypothesis" =>
 
 *Overview*
@@ -41,6 +55,8 @@ The character modulo one gives the Riemann zeta function. The formalization prov
 negative even integers.
 
 *Why three estimates give a prime bound*
+
+Symbols are collected in the [notation guide](#notation-guide).
 
 The analytic problem is to bound a {bpref "prime_remainder"}[weighted prime remainder]
 $`R_q(x)` from above. The notation suppresses the prime $`d` used in the weights.
@@ -152,9 +168,9 @@ Lattices and heights
 :::
 
 ::::paragraph
-*Notation guide*
+{notation_guide_heading}
 
-:::table +header (tag := "notation-guide") (align := left)
+:::table +header (tag := "notation-parameters") (align := left)
 *
   * Parameters and scales
   * Meaning
@@ -169,6 +185,21 @@ Lattices and heights
   * $`q_1`
   * Order of the root of unity generating $`E=K(\zeta_{q_1})` over $`K`.
     The {bpref "admissible_data"}[infinite places of $`E`] correspond to units modulo $`q_1`.
+*
+  * $`N`
+  * The positive modulus of a Dirichlet character in the {bpref "public_half_plane"}[public statements].
+    In the lift chapters, $`N` is the additional level prime used to define the
+    {bpref "ramified_source_forms"}[ramified source forms].
+*
+  * $`q`
+  * The modulus in $`R_q`. The {bpref "total_remainder_eq"}[remainder identity] uses $`q=q_0` and
+    $`q=1`. For a Dirichlet character modulo $`N`, the {bpref "grh_half_plane"}[nonvanishing proof]
+    takes $`q_0=18480N`.
+*
+  * Principal level
+  * The product of the two level primes $`p_0p_1`. It is written $`M` in the
+    {bpref "jet_size"}[jet-size formula] and the {bpref "upper_chain_datum"}[upper chain datum].
+    The {bpref "poincare_amplitude_blocks"}[spanning argument] uses $`J` for its principal-level subgroup.
 *
   * $`x, x_1`
   * Original and larger cut-offs in the {bpref "total_remainder_eq"}[remainder identity].
@@ -194,7 +225,7 @@ Lattices and heights
 *
   * $`M`
   * The {bpref "main_amount"}[main amount], $`mk` times the cost of one direction.
-    The same letter in the {bpref "jet_size"}[jet-size formula] denotes the principal level $`p_0p_1`.
+    The lift chapters also use $`M` for the principal level above.
 *
   * $`R`
   * The {bpref "total_remainder"}[signed total remainder], obtained by subtracting the expected
@@ -205,7 +236,7 @@ Lattices and heights
     target forms chosen in the {bpref "main_inequality"}[comparison].
 *
   * $`V`
-  * {bpref "covolume_le"}[Upper bound] on the log squared covolume of the untwisted lifts,
+  * {bpref "covolume_le"}[Upper bound] on the logarithm of the squared covolume of the untwisted lifts,
     after any field automorphism is applied to their coordinates.
 *
   * $`\delta`
@@ -238,13 +269,14 @@ Lattices and heights
     They have weight $`b`, and all other places have weight $`a/x_1`.
 *
   * $`R_q(y)`
-  * The {bpref "prime_remainder"}[weighted prime remainder] at cut-off $`y` in class
-    $`1` modulo $`q`. This notation suppresses the quadratic prime $`d`.
+  * The {bpref "prime_remainder"}[weighted prime remainder] at cut-off $`y` for a sum over
+    integers congruent to $`1` modulo $`q`. The notation suppresses the auxiliary prime $`d`
+    used in the quadratic weights.
 *
   * Idle direction
-  * One of the roughly $`k` further derivative directions in each lift beyond the long-order
-    direction. Its {bpref "direction_amount"}[cost] is size less guaranteed divisibility,
-    summed over the infinite places.
+  * A further derivative direction in the size estimate. The $`k-1` rows $`0<i<k` have
+    main order $`\kappa(\tau)` at place $`\tau`. The main amount charges $`k` copies of the
+    {bpref "direction_amount"}[direction cost] per lift.
 *
   * Exceptional prime
   * A prime $`p\not\equiv\pm1\pmod m`, inert in $`K`, for which the order of $`-p` modulo $`q_0` is
@@ -257,6 +289,18 @@ Lattices and heights
   * Forms, lattices, and twists
   * Meaning
 *
+  * $`X_j, Y_j`
+  * Hermitian spaces over $`E` in the upper and lower lift chains of the
+    {bpref "seesaw_identity"}[seesaw identity]. The upper chain ends by restriction to $`Y_m`.
+*
+  * $`T`
+  * In $`d_T`, $`T` denotes the {bpref "target_lattice"}[space of good forms] on $`Y_0`.
+    In the abstract {bpref "twisted_lattice"}[twisted lattice], $`T` indexes the twists.
+*
+  * $`c`
+  * The nonzero {bpref "seesaw_identity"}[seesaw scalar] for fixed Poincaré data. The lower route
+    equals $`c` times the upper route for every twist and ramified source form.
+*
   * Filling
   * {bpref "filling"}[Data for unfolding Poincaré inner products] into amplitudes used in the
     second-moment bound.
@@ -264,6 +308,27 @@ Lattices and heights
   * $`\xi, \Theta_\xi`
   * A twist and its chain of lifts on {bpref "target_lattice"}[target forms]. A twist is
     allowed at a prime $`\ell` when the norm of its modulus is prime to $`\ell`.
+*
+  * $`Q`
+  * The finite set of places where a twist is tamely ramified. The set is disjoint from its
+    conjugate, and its place norms are prime to $`p_0p_1N`.
+*
+  * $`Z(\xi)`
+  * {bpref "twisted_lattice_volume"}[Volume of the twist], the Gram determinant of the
+    images under $`\Theta_\xi` of an orthonormal basis of the target.
+*
+  * $`\iota\mid\ell`
+  * A pair consisting of a prime $`\ell` and an isomorphism
+    $`\iota:\mathbb C\simeq\overline{\mathbb Q}_\ell`, as used to test
+    {bpref "integral_vectors"}[local integrality].
+*
+  * $`\mathcal O_\iota`
+  * The valuation ring on $`\mathbb C` induced by $`\iota`, consisting of numbers whose
+    images have $`\ell`-adic norm at most one.
+*
+  * $`e(\ell)`
+  * The nonnegative {bpref "index_le"}[index loss] at a prime $`\ell`, shared by all pairs
+    above $`\ell`. Its sum with weights $`\log\ell` over any finite set of primes is at most $`\delta`.
 *
   * Carrying matrix
   * A square matrix over the valuation ring at a prime and isomorphism pair $`\iota`.

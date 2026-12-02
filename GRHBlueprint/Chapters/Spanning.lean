@@ -23,8 +23,8 @@ source forms on $`X_0` to forms of principal level on $`Y_0`. The finite group $
 chosen residue linear groups acts unitarily on those forms. The central idempotent $`e_0`
 projects onto the good forms, the target of dimension $`d_T`. For the second moment, write
 $`L` for the Poincaré map in Euclidean source coordinates, rescaled by
-$`(\operatorname{vol}(J)\nu)^{-1/2}`, where $`J` is the principal level and $`\nu` is the
-unipotent covolume. Write $`D_X` for the dimension of all source forms and
+$`(\operatorname{vol}(J)\nu)^{-1/2}`, where $`J` is the principal-level subgroup associated to
+$`p_0p_1` and $`\nu` is the unipotent covolume. Write $`D_X` for the dimension of all source forms and
 $`\|\cdot\|_{\mathrm{HS}}` for the Hilbert–Schmidt norm.
 
 # Unfolding and the second moment

@@ -82,10 +82,11 @@ Subtract it to obtain the remainder.
 
 # The size of one direction
 
-The long order $`a` at the $`a`-places comes from the distinguished derivative
-direction. The roughly $`k` further directions are charged at the local weights
-$`\kappa(\tau)`. Their common size-minus-divisibility allowance across the $`m` lifts
-is the main amount.
+The first row contributes the long order $`a` at the $`a`-places. In the size estimate,
+the next $`k-1` rows have main order $`\kappa(\tau)` at place $`\tau`, before row slack is
+added. The upper bound counts $`k` copies of this nonnegative jet term per lift. Using
+the same factor in the finite-place contribution gives the main amount, the net size
+minus divisibility across the $`m` lifts.
 
 :::lemma_ "direction_amount_bounds" (lean := "New.Data.directionAmount_mem_Icc") (leanDocstring := "New.Data.directionAmount_mem_Icc") (uses := "admissible_data, direction_amount") (parent := "data_and_prime_sums")
 :::

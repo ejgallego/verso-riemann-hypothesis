@@ -1,18 +1,21 @@
 Fix admissible data and a weight-zero twist. Let Q be its set of tame
-ramification places, q the product of their norms, and M the principal level.
-A finitely supported family of complex coefficients Ψ on tuples of
-translations is a chain datum precisely when the following conditions hold.
+ramification places, q the product of their norms, and M = p₀p₁ the
+principal level. The main inequality uses M for the main amount. A
+finitely supported family of complex coefficients Ψ on tuples of
+translations is a chain datum precisely when the following conditions
+hold.
 
 Every tuple in its support vanishes at finite places away from Mq.
-Multiplying its coordinates by the conjugate of the chosen level element π_M
-makes them integral at every finite place away from q. The coefficients
-themselves are integral away from q, with denominator one.
+Multiplying its coordinates by the conjugate of the chosen level element
+π_M makes them integral at every finite place away from q. The
+coefficients themselves are integral away from q, with denominator one.
 
 If Q is empty, every field automorphism σ of ℂ satisfies
 
     ∑ₜ |σ(Ψ(t))| ≤ M^(3 f m nₘ²),
 
-where f counts the infinite places, m is the number of lifts, and nₘ is the
-final rank. Finally, form the sum of the translated and glued vacuum tensors
-with coefficients Ψ(t). The levels on X₀ through Xₘ₋₁ must jointly fix this
-tensor under the twist’s Weil actions, with the identity acting on Xₘ.
+where f counts the infinite places, m is the number of lifts, and nₘ is
+the final rank. Finally, form the sum of the translated and glued vacuum
+tensors with coefficients Ψ(t). The levels on X₀ through Xₘ₋₁ must
+jointly fix this tensor under the twist’s Weil actions, with the
+identity acting on Xₘ.

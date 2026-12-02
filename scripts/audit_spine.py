@@ -232,6 +232,19 @@ def reader_document(label):
             "path": f"GRHBlueprint/Reader/{label}.txt"}
 
 
+def reader_native_role(label):
+    return "implementation" if label == "upper_chain_datum" else "statement"
+
+
+def reader_claim(label):
+    if reader_native_role(label) == "implementation":
+        scope = ("The reader text faithfully describes the Lean definition of a chain datum, "
+                 "including its fields and their conditions.")
+    else:
+        scope = "The reader statement faithfully restates the Lean statement (signature, with named propositions unfolded)."
+    return scope + " The adopted Markdown docstring is included as context."
+
+
 def chapter_path(label):
     return "module:" + enc("GRHBlueprint.Chapters." + NODES[label]["chapter"])
 
@@ -441,13 +454,14 @@ def check_reader_review(label, assessment):
     expected_translation = {
         "kind": "correspondence", "required": [],
         "source": [{"realization": realization_key(label, "reader", "statement")}],
-        "target": [{"realization": realization_key(label, "markdown", "statement")}],
+        "target": [{"realization": realization_key(label, "lean", reader_native_role(label))},
+                   {"realization": realization_key(label, "markdown", "statement")}],
     }
     expected_requirement = {"key": requirement, "expected": {"review": criterion},
                             "coverage": "subject", "prerequisites": []}
     for entries, key, expected in (
         ("translations", translation, expected_translation),
-        ("claims", claim, {"required": [requirement], "assumptions": []}),
+        ("claims", claim, {"required": [requirement], "assumptions": [], "interpretation": reader_claim(label)}),
         ("requirements", requirement, expected_requirement),
     ):
         rows = [r for r in assessment.get(entries) or [] if get(r, "value", "key") == key]
@@ -527,6 +541,11 @@ def check_status(label, row, previews, status):
             if (docs != [reader_document(label)] or get(r, "value", "declarations") != []
                     or get(r, "value", "required") != []):
                 fail(f"{label}: Reader realization has the wrong document or role metadata")
+        elif lang == "lean" and label in READER_STATEMENTS and role == reader_native_role(label):
+            expected_declaration = {"object": lean_object(decl), "projection": role, "sourceIssues": [],
+                                    "required": [native_requirement(label, decl, role)]}
+            if get(r, "value", "declarations") != [expected_declaration]:
+                fail(f"{label}: Reader correspondence targets the wrong native declaration or projection")
         elif lang == "verso":
             prefix = f"{chapter_path(label)}#selection:"
             path = docs[0].get("path", "") if len(docs) == 1 else ""
@@ -884,7 +903,7 @@ def html_attribute(tag, name):
 
 
 def check_reader_manifest(manifest):
-    """Match both captured sides of the reviews to their current source text."""
+    """Verify the reviewed Reader text, its native target, and the adopted docstring."""
     reader_rows = []
     for node in manifest["nodes"]:
         label = node["label"]
@@ -925,13 +944,14 @@ def check_reader_manifest(manifest):
         expected_link = {"name": f"{label}.readerCorrespondence", "status": "complete",
                          "reviewOutOfDate": False,
                          "source": [{"node": label, "slug": "reader.statement"}],
-                         "target": [{"node": label, "slug": "markdown.statement"}]}
+                         "target": [{"node": label, "slug": f"lean.{reader_native_role(label)}"},
+                                    {"node": label, "slug": "markdown.statement"}]}
+        if any(link.get(k) != v for k, v in expected_link.items()):
+            fail(f"{label}: Reader correspondence display lacks the current Lean and Markdown targets")
         claims = link.get("claims") or []
         expected_claim = {"name": "statement", "status": "complete", "reviewOutOfDate": False,
-                          "reviewers": ["Astra"], "assumptions": []}
-        if (any(link.get(k) != v for k, v in expected_link.items()) or len(claims) != 1
-                or any(claims[0].get(k) != v for k, v in expected_claim.items())
-                or not (claims[0].get("interpretation") or "").strip()):
+                          "reviewers": ["Astra"], "assumptions": [], "interpretation": reader_claim(label)}
+        if len(claims) != 1 or any(claims[0].get(k) != v for k, v in expected_claim.items()):
             fail(f"{label}: Reader correspondence display has no current reviewed Astra claim")
 
         views = display.get("views") or []
@@ -976,16 +996,25 @@ def check_reader_views(pages):
             comparison = re.search(
                 rf'<button\b[^>]*\bdata-bp-popup="compare"[^>]*\bdata-bp-popup-address="{address}"'
                 r'[^>]*>[^<]*</button><template data-bp-popup-template>(.*?)</template>', fragment, re.S)
-            sides = (re.findall(r'<span class="bp_comparison_side_name">([^<]+)</span>', comparison[1])
-                     if comparison else [])
-            doc_tags = re.findall(r'<pre\b[^>]+>', comparison[1]) if comparison else []
-            documents = [(html_attribute(tag, "data-bp-document-node"),
+            popup = comparison[1] if comparison else ""
+            sides = re.findall(r'<section class="bp_comparison_side">(.*?)</section>', popup, re.S)
+            side_names = re.findall(r'<span class="bp_comparison_side_name">([^<]+)</span>', popup)
+            documents = [(side_index, html_attribute(tag, "data-bp-document-node"),
                           html_attribute(tag, "data-bp-document-slug"),
-                          html_attribute(tag, "data-bp-document-index")) for tag in doc_tags]
-            if (sides != ["Reader statement", "Markdown statement"]
-                    or documents != [(label, slug, "0") for slug in ("reader.statement", "markdown.statement")]
-                    or "reviewed by Astra" not in html_text(comparison[1])):
-                fail(f"{label}: rendered comparison lacks both statements and the Astra review")
+                          html_attribute(tag, "data-bp-document-index"))
+                         for side_index, side in enumerate(sides) for tag in re.findall(r'<pre\b[^>]+>', side)]
+            claim_text = re.findall(r'<p class="bp_comparison_claim_text">(.*?)</p>', popup, re.S)
+            review_text = re.findall(r'<p class="bp_comparison_review">(.*?)</p>', popup, re.S)
+            # External declarations appear by name in the popup. Their native panels
+            # and pinned source links are checked independently.
+            if (side_names != ["Reader statement", f"Lean {reader_native_role(label)}", "Markdown statement"]
+                    or len(sides) != 3
+                    or documents != [(0, label, "reader.statement", "0"), (2, label, "markdown.statement", "0")]
+                    or re.findall(r'<code>([^<]+)</code>', sides[1]) != [NODES[label]["decl"]]
+                    or [html_text(claim) for claim in claim_text] != [reader_claim(label)]
+                    or [html_text(review) for review in review_text] != ["✓ reviewed by Astra"]):
+                fail(f"{label}: rendered comparison lacks the Reader text, native declaration, adopted docstring, "
+                     "or Astra review")
     runtime = SITE / "-verso-data"
     module = runtime / "blueprint-page-runtime.mjs"
     views = runtime / "Informal/Block/realization-views.mjs"

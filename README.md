@@ -17,9 +17,11 @@ statements. Proof blocks explain the formal argument. Each source link goes to t
 repository at its pinned revision, including TauCeti’s definition of height.
 
 The five public theorems, the main inequality, Theorem A(a), and the upper-chain datum
-have a **Reader** view. Use **View as** on their chapter pages or compare the Reader and
-Markdown statements on a card. Each correspondence records a review of the exact
-[Reader text](GRHBlueprint/Reader/) and adopted docstring.
+have a **Reader** view. Use **View as** on their chapter pages or open a card’s comparison
+to see the Reader text, its Lean declaration, and the adopted docstring. Each review binds
+all three inputs. For the seven theorems the native target is the statement, including
+the definitions of named propositions. For the chain datum it is the structure definition
+and its fields. [Reader texts](GRHBlueprint/Reader/) · [Claims and reviews](GRHBlueprint/Realizations.lean)
 
 The [spine catalog](scripts/wave1_spine.json) records statement and proof dependencies separately.
 For definitions, statement dependencies include the defining expression or structure fields.

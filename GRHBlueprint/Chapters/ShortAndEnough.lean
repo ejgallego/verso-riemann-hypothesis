@@ -28,8 +28,9 @@ Fix {bpref "admissible_data"}[admissible data] $`D`. The source $`\mathrm{src}` 
 {bpref "ramified_source_forms"}[ramified forms] on the Hermitian space $`X_0` of rank
 $`k=r+1-m`. The target consists of the good forms on $`Y_0` and has complex dimension $`d_T`.
 The finite group $`\bar G=\prod_w \mathrm{GL}_r(\mathbb F_w)` acts on principal-level forms on
-$`Y_0`. The product runs over the chosen places above the two level primes, and $`\mathbb F_w`
-is the residue field at $`w`. Write $`\mathcal P` for the Poincaré map and $`e_0` for the
+$`Y_0`. The product runs over the chosen places above $`p_0` and $`p_1`, the two primes of
+the principal level. The source also has a level condition at $`N`. Here $`\mathbb F_w` is the
+residue field at $`w`. Write $`\mathcal P` for the Poincaré map and $`e_0` for the
 projection onto the good forms. For $`s\in\bar G` the normalized map is
 $$`s\mathfrak p=c_B c_{ss}^{-1}|\bar G|e_0 s\mathcal P.`
 The common constant $`c_{ss}\ne0` comes from the {bpref "seesaw_identity"}[seesaw identity]. The

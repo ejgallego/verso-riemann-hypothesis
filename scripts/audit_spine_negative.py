@@ -129,6 +129,23 @@ def stale_reader_evidence(result):
     evidence["suitability"] = {"matchesCurrentRequirement": False, "mismatch": "stale-content"}
 
 
+def erase_reader_native_target(result):
+    link = next(row["value"] for row in assessment(result)["translations"]
+                if row["value"]["key"]["name"] == "public_half_plane.readerCorrespondence")
+    link["target"].pop(0)
+
+
+def alter_captured_markdown(html_dir):
+    path = html_dir / "-verso-data/blueprint-manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    node = next(row for row in manifest["nodes"] if row["label"] == "public_half_plane")
+    markdown = next(row for row in node["realizations"]["realizations"] if row["slug"] == "markdown.statement")
+    document = markdown["documents"][0]
+    assert "s = 1" in document["text"]
+    document["text"] = document["text"].replace("s = 1", "s = 0", 1)
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
 def alter_chapter_body(html_dir):
     page = html_dir / "Zeros-on-the-critical-line/index.html"
     text = page.read_text(encoding="utf-8")
@@ -454,6 +471,12 @@ CASES = [
     ("selected Reader evidence marked stale",
      r"public_half_plane: Reader correspondence lacks current passing Astra evidence",
      on("public_half_plane", "status", stale_reader_evidence), None),
+    ("Reader correspondence reduced to the Markdown target",
+     r"public_half_plane: Reader correspondence has no complete typed translations record",
+     on("public_half_plane", "status", erase_reader_native_target), None),
+    ("captured Markdown changed while chapter and cached statements stay intact",
+     r"public_half_plane: captured Markdown text differs from its owning Lean docstring",
+     None, alter_captured_markdown),
     ("requirement node changed", r"main_inequality/proof: requirement =",
      on("main_inequality", "status", lambda r: native(r, "proof")[0]["requirement"]["subject"]
         ["declaration"]["key"].__setitem__("node", "long_forms")), None),

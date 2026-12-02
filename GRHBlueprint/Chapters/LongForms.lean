@@ -32,8 +32,8 @@ $`\mathbb{C}`, the Gram determinant of the $`\sigma`-transformed coordinate vect
 untwisted lifts $`\Theta_1 y_i` has absolute value at most $`e^c`. Their pairings use the lattice’s
 rational Gram matrix.
 
-For a full basis, its lifted Gram determinant factors as the volume of the lift times the
-Gram determinant of the basis in the target space. Taking the ratio at two twists cancels the
+The Gram determinant of a lifted full basis is the product of the lift's volume and the Gram
+determinant of the basis in the target space. Taking the ratio at two twists cancels the
 basis determinant. This is how a height estimate for the whole lift can control the completed
 family.
 

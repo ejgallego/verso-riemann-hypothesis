@@ -84,3 +84,17 @@ Derive the prerequisite order from declaration edges, using authored order to br
 | U9. The proof spine now provides project-local SVG chapter links. | Support named, keyboard-accessible link regions for chapter and node targets in a reusable figure directive. |
 
 The relation-count chips, kind-and-location line, and collapsible signature-first panel work well together. [Half-plane realization and provenance](GRHBlueprint/Chapters/CriticalLine.lean) · [Figure renderer](GRHBlueprint/Diagrams.lean)
+
+## Reader reviews at `8f732f63`
+
+| Observation in the eight-node pilot | Proposed change |
+|---|---|
+| R1. A Reader statement can show “not assessed” immediately above “reviewed by Astra”. Its page also counts it among the unassessed. The first status concerns machine checking of prose, the second a human review of its correspondence. | Label the Reader text as prose and roll the current correspondence review up to the card. In the page summary, count reviewed Reader statements and cards that fall back to Lean separately. |
+| R2. Selecting Reader replaces the theorem’s formal-check badge with a question mark. The Lean proof and its axiom footprint still apply. | Keep the formal status visible and put the view selection in its own control. |
+| R3. The Markdown view displays “not assessed” for a docstring that capture verified byte for byte. | Show the declaration name and “source-verified docstring”. Keep the mathematical correspondence review separately identifiable. |
+| R4. In the comparison dialog, side-by-side panes display hard-wrapped source in a fixed-width font. The main inequality’s scale hypotheses are hard to read this way. | Soft-wrap prose to each pane, use proportional text, and offer rendered Markdown with a source toggle. Changing viewport widths should require no edits to reviewed bytes. |
+| R5. The comparison says who reviewed it. The recorded explanation includes details such as checking both strip bounds or the sign and fifth logarithmic power in the main inequality. | Show the explanation on demand with its binding digest and the review date when recorded. |
+| R6. Correspondence can bind a native type. With fixed docstrings, changing a theorem signature, the body of a named proposition in that signature, or a structure field made the corresponding native review stale. An equivalent proof-body edit kept the theorem-statement review current. A native-only comparison dropped the Markdown choice. The pilot therefore targets both Lean and the adopted docstring. This also makes a docstring edit stale the review. The chain datum uses the structure’s implementation role. The native comparison pane currently shows the declaration name. | Display the compiled signature or structure fields in that pane, including a way to unfold named propositions. A reader can then inspect what the review covered alongside the prose and its original docstring. |
+| R7. The Reader pane repeats the filename. The “+2” selector leaves the available views implicit, and plain text makes the squared lift norm in Theorem A(a) difficult to typeset. | Show the filename once, label the selector with the current view, and support Reader documents with rendered math. |
+
+Keep the chapter-wide view setting, per-card override, reset, and fallback to Lean. Together they let a reader follow the eight reviewed texts while still opening any of the other declarations. [Pilot claims and review explanations](GRHBlueprint/Realizations.lean)

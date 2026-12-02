@@ -1,3 +1,4 @@
-The Riemann hypothesis holds in Mathlib’s formulation. If a complex number s
-is a zero of the Riemann zeta function, s ≠ 1, and s is outside the sequence
-−2, −4, −6, …, then Re(s) = 1/2.
+The Riemann hypothesis holds in Mathlib’s formulation. Every zero s of ζ
+other than s = 1 and the negative even integers −2, −4, −6, … has
+Re(s) = 1/2. Mathlib defines ζ on all of ℂ and explicitly excludes
+s = 1, where the classical function has its pole.

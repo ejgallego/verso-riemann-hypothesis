@@ -62,8 +62,8 @@ $`\ell` when the norm of its modulus is prime to $`\ell`. This
 
 The {bpref "eventually_exists_data"}[large-scale existence theorem] starts with the integer
 cut-off $`x` and $`W=x^{\varepsilon/6}`. The least eligible powers of two and three fix the
-ranks and hence the field. The next steps choose the $`b`-places and the three level primes
-with their prescribed norms.
+ranks and hence the field. The next steps choose the $`b`-places and three level primes in
+their prescribed ranges, with $`p_0p_1` for the principal level and $`N` for the source level.
 
 :::lemma_ "exists_sparse_places" (lean := "New.Parameters.exists_isSparse") (leanDocstring := "New.Parameters.exists_isSparse") (uses := "sparse_place_set") (parent := "data_and_prime_sums")
 :::
