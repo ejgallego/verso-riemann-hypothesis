@@ -5,6 +5,8 @@ v ↦ R_q(exp v) at s − 1 is
     ∫₀^∞ R_q(exp v) exp((1 − s)v) dv
       = [G_q(s)/s − c_q(d)]/(s − 1).
 
+Prime-remainder notation.
+
 Here φ(q) is Euler's totient. Let χ_d(n) = (n/d) be the Legendre
 symbol and let λ_q(n) = Λ(n)(1 − χ_d(n)) for n ≡ 1 (mod q), and
 zero otherwise, where Λ is the von Mangoldt function. Set

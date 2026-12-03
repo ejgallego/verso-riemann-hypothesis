@@ -1,18 +1,25 @@
 Let q be a positive modulus and d a prime coprime to q with
 d ≡ 7 (mod 8). The transform
 
-    F(s) = ∫₀^∞ R_q(exp v) exp((1 − s)v) dv
+    Φ_q(s) = ∫₀^∞ R_q(exp v) exp((1 − s)v) dv
 
-converges absolutely for Re s > 2 and extends meromorphically
-to Re s > 0, with at most simple poles there. There is no pole
-at 1. At every ρ ≠ 1 with Re ρ > 0 its residue is
+extends meromorphically to Re s > 0, with at most simple
+poles there. On Re s > 1, Φ_q(s) equals
+[G_q(s)/s − c_q(d)]/(s − 1). The pole theorem starts the
+continuation on Re s > 2, where the integral converges
+absolutely. There is no pole at 1. At every ρ ≠ 1 with
+Re ρ > 0 its residue is
 
     ∑_ψ [ord_ρ E_ψ − ord_ρ E_{ψχ_d}] / [φ(q) ρ(1 − ρ)].
 
 The sum runs over all Dirichlet characters ψ modulo q, and
 ord_ρ denotes the order of vanishing at ρ. A regular point has
-residue zero. Here φ is Euler's totient, χ_d(n) = (n/d) is the
-Legendre symbol, and ψχ_d is the quadratic twist at modulus qd.
+residue zero.
+
+Prime-remainder notation.
+
+Here φ is Euler's totient, χ_d(n) = (n/d) is the Legendre
+symbol, and ψχ_d is the quadratic twist at modulus qd.
 For a character χ, E_χ is L(s, χ) if χ is nonprincipal and the
 entire continuation of (s − 1)L(s, χ) if χ is principal.
 

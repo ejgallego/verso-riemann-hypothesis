@@ -14,16 +14,19 @@ For each prime ℓ and field isomorphism ι from ℂ to the
 algebraic closure of ℚ_ℓ, choose a twist ξ_ι allowed at ℓ.
 The volume Z(ξ) is the Gram determinant of the images of an
 orthonormal basis of V under Θ_ξ, and 1 is the trivial twist.
-The lifts may be noninjective. With Lean's division convention
-the ratio is zero when Z(1) is zero.
+The forward ratio is defined even for noninjective lifts
+(using the convention x/0 = 0 when Z(1) = 0).
 
 Covolume and index
 
-Assume the logarithm of the squared covolume of the whole
-basis y, z is bounded by c. This means that after any field
-automorphism of ℂ is applied to the untwisted lift coordinates,
-their Gram determinant in the rational metric has absolute
-value at most exp(c).
+For every field automorphism σ of ℂ, apply σ to the untwisted
+lift coordinates of the whole basis y, z. Assume that their
+Gram matrix in the rational metric satisfies
+
+    |det Gram| ≤ exp(c).
+
+When this determinant is nonzero, c bounds the logarithm of
+the squared covolume of the resulting family.
 
 Assume y has logarithmic index at most δ. Thus there are
 nonnegative e(ℓ) with ∑_{ℓ∈F} e(ℓ) log ℓ ≤ δ for every finite
