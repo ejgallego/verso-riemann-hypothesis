@@ -9,7 +9,7 @@ statement and proof selections, VBP query results, recorded evidence,
 preview entries, rendered statements, source links, figures, and the complete page set. It
 also checks the narrative order, group views, authored prose links, and the
 Reader statements with their selected correspondence reviews and rendered
-requirement evidence.
+requirement evidence, attached comparison previews, and view controls.
 
 Use --site to audit another build directory and --catalog to supply an alternate
 expectation file. VBP_BIN can name a prebuilt vbp executable for read-only queries.
@@ -77,6 +77,13 @@ READER_STATEMENTS = PUBLIC_CONCLUSIONS | {
     "eventually_exists_data", "total_remainder_eq", "covolume_add_index_nonneg",
 }
 READER_VIEWS = {"lean": "Lean", "markdown": "Markdown", "reader": "Reader"}
+REVIEWED_VIEW = "reviewed against Lean"
+CHECKED_THROUGH_NOTE = (
+    "Nothing checks this text itself. Its links below tie it to checked content, and they are complete."
+)
+COMPARISON_LABELS_MODULE = "-verso-data/grh-comparison-preview.mjs"
+PAGE_RUNTIME_MODULE = "-verso-data/blueprint-page-runtime.mjs"
+LINKED_SEGMENT_STATUS = ".bp_view_segments .bp_view_segment_status.bp_realization_status_linked"
 CHAPTER_ORDER = (
     "CriticalLine", "OneSidedBound", "MainInequality", "ShortAndEnough", "UpperBound", "Spanning",
     "LongForms", "LowerBound", "AdmissibleData", "PrimeSums", "PrimeRemainders", "TwistedLattice",
@@ -970,16 +977,30 @@ def check_reader_manifest(manifest):
         if len(claims) != 1 or any(claims[0].get(k) != v for k, v in expected_claim.items()):
             fail(f"{label}: Reader correspondence display has no current reviewed Astra claim")
 
+        through = [expected_link["name"]]
+        prose_roles = {"markdown.statement", "reader.statement"}
+        for realization in rows:
+            slug = realization.get("slug")
+            linked = slug in prose_roles
+            want = through if linked else []
+            if realization.get("checkedThrough") != want:
+                fail(f"{label}: {slug} checkedThrough must be {want}")
+            if linked and (realization.get("status"), realization.get("localComplete"),
+                           realization.get("requirements")) != ("unassessed", False, []):
+                fail(f"{label}: {slug} must retain its unassessed realization status and no own requirements")
+
         views = display.get("views") or []
         expected_views = [
-            ("lean", sorted(f"lean.{role}" for role in source["nativeRoles"]), "complete", ""),
-            ("markdown", ["markdown.statement"], "unassessed", ""),
-            ("reader", ["reader.statement"], "unassessed", ""),
+            ("lean", sorted(f"lean.{role}" for role in source["nativeRoles"]), "complete", "", []),
+            ("markdown", ["markdown.statement"], "linked", "", through),
+            ("reader", ["reader.statement"], "linked", "", through),
         ]
-        got_views = [(v.get("language"), sorted(v.get("realizations") or []), v.get("status"), v.get("role"))
+        got_views = [(v.get("language"), sorted(v.get("realizations") or []), v.get("status"), v.get("role"),
+                      v.get("through"))
                      for v in views]
         if got_views != expected_views:
-            fail(f"{label}: expected complete Lean view and unassessed Markdown and Reader views")
+            fail(f"{label}: expected complete Lean view and Markdown and Reader views linked "
+                 "through the current correspondence")
     check_keys("Reader statement manifest cohort", reader_rows, READER_STATEMENTS)
     return len(reader_rows)
 
@@ -1012,8 +1033,8 @@ def check_reader_views(pages):
         wanted = {label for label in READER_STATEMENTS
                   if name == CHAPTERS[NODES[label]["chapter"]] + "/index.html"}
         check_keys(f"{name} realization switcher cohort", [m[1] for m in switchers], wanted)
-        if wanted and '<script type="module" src="-verso-data/blueprint-page-runtime.mjs">' not in text:
-            fail(f"{name}: missing realization switcher runtime")
+        if wanted:
+            check_reader_page_modules(name, text)
         for switcher, next_switcher in zip_longest(switchers, switchers[1:]):
             label = switcher[1]
             fragment = text[switcher.end():next_switcher.start() if next_switcher else None]
@@ -1036,27 +1057,152 @@ def check_reader_views(pages):
             if (html_attribute(switcher[0], "data-bp-view-default") != "lean"
                     or got_choices != list(READER_VIEWS.items())):
                 fail(f"{label}: rendered menu must offer Lean, Markdown, and Reader, with Lean as default")
+            got_marks = [(html_attribute(tag, "data-bp-view-status"), html_attribute(tag, "data-bp-view-symbol"),
+                          html_attribute(tag, "data-bp-view-status-text")) for tag in choices]
+            linked_mark = ("linked", "✓", REVIEWED_VIEW)
+            if got_marks != [("complete", "✓", "complete"), linked_mark, linked_mark]:
+                fail(f"{label}: rendered menu must mark Markdown and Reader as {REVIEWED_VIEW}")
+            heading_marks = re.findall(r'<span\b[^>]*\bdata-bp-view-mark="[^"]+"[^>]*>',
+                                       fragment[:menu.start()] if menu else "")
+            named_marks = [(html_attribute(tag, "data-bp-view-mark"), html_attribute(tag, "title"))
+                           for tag in heading_marks if "bp_realization_status_linked" in tag]
+            if named_marks != [(lang, f"Viewing the {READER_VIEWS[lang]} realization: {REVIEWED_VIEW}")
+                               for lang in ("markdown", "reader")]:
+                fail(f"{label}: heading marks must describe both linked prose views")
+            code = re.findall(r'<code>(.*?)</code>', menu[1], re.S) if menu else []
+            decl = NODES.get(label, {}).get("decl", "")
+            breakable = re.sub(r"([._])", r"\1<wbr>", decl)
+            if [re.sub(r"<wbr\s*/?>", "<wbr>", name) for name in code] != [breakable]:
+                fail(f"{label}: Lean menu name must allow breaks after its dots and underscores")
 
             panels = [m for m in re.finditer(r'<div\b[^>]*\bdata-bp-view-panel="[^"]+"[^>]*>', fragment)
                       if html_attribute(m[0], "data-bp-owner") == label]
             if [html_attribute(m[0], "data-bp-view-panel") for m in panels] != ["markdown", "reader"]:
                 fail(f"{label}: missing rendered Markdown or Reader panel")
             for panel in panels:
-                notes = re.findall(r'<p class="bp_explain_note">(.*?)</p>', element_at(fragment, panel.start()), re.S)
-                if [html_text(note) for note in notes] != ["no-requirements Nothing checks this yet, so it is not assessed."]:
+                body = element_at(fragment, panel.start())
+                notes = re.findall(r'<p class="bp_comparison_note bp_checked_through">(.*?)</p>', body, re.S)
+                address = f"compare {label}/{label}.readerCorrespondence"
+                if ([html_text(note) for note in notes] != [CHECKED_THROUGH_NOTE]
+                        or f'data-bp-popup-opens="{address}"' not in body
+                        or 'class="bp_explain"' in body):
                     fail(f"{label}: rendered {html_attribute(panel[0], 'data-bp-view-panel')} panel "
-                         "must explain its own unassessed realization")
+                         "must identify and open its complete correspondence")
+        if wanted:
+            check_reader_prose_styles(name, text)
+    check_reader_runtime()
+
+
+def check_reader_page_modules(name, page):
+    head = page.partition("</head>")[0]
+    script = lambda path: f'<script type="module" src="{path}">'
+    labels = script(COMPARISON_LABELS_MODULE)
+    runtime = script(PAGE_RUNTIME_MODULE)
+    if page.count(runtime) != 1:
+        fail(f"{name}: missing or repeated realization switcher runtime")
+    if page.count(labels) != 1 or not 0 <= head.find(labels) < head.find(runtime):
+        fail(f"{name}: comparison label hydrator must load once in the head before the page runtime")
+
+
+def check_reader_prose_styles(name, page):
+    styles = "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", page, re.S))
+    rules = re.findall(r"([^{}]+)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", styles, flags=re.S))
+    expected = {
+        ".bp_comparison_document pre": {"white-space": "pre", "overflow-x": "auto"},
+        ".bp_comparison_document_prose pre": {
+            "white-space": "pre-wrap", "overflow-wrap": "anywhere",
+            "font-family": "var(--verso-text-font-family, inherit)",
+        },
+        ".bp_comparison_document_prose pre code": {"font-family": "var(--verso-text-font-family, inherit)"},
+        LINKED_SEGMENT_STATUS: {"white-space": "normal"},
+    }
+    for selector, want in expected.items():
+        declarations = {}
+        for selectors, body in rules:
+            if selector in [s.strip() for s in selectors.split(",")]:
+                declarations.update((k.strip(), v.strip())
+                                    for k, v in (p.split(":", 1) for p in body.split(";") if ":" in p))
+        if any(declarations.get(k) != v for k, v in want.items()):
+            if selector == LINKED_SEGMENT_STATUS:
+                fail(f"{name}: narrow radio rows must allow the full linked review badge to wrap")
+            else:
+                fail(f"{name}: comparison prose must wrap in the proportional text font while code scrolls "
+                     f"({selector})")
+
+
+def check_reader_runtime():
+    """Audit the shipped runtime wiring. Chromium exercises its behavior."""
     runtime = SITE / "-verso-data"
-    module = runtime / "blueprint-page-runtime.mjs"
+    module = SITE / PAGE_RUNTIME_MODULE
     views = runtime / "Informal/Block/realization-views.mjs"
     if not views.is_file() or not module.is_file() or "startRealizationViews(preview)" not in module.read_text():
         fail("missing realization view initialization for page-wide switching")
     if not (runtime / "Informal/Block/realization-popups.mjs").is_file() or (
             module.is_file() and "startRealizationPopups(preview)" not in module.read_text()):
         fail("missing realization popup initialization for comparison routes")
+    labels = SITE / COMPARISON_LABELS_MODULE
+    hook = labels.read_text(encoding="utf-8") if labels.is_file() else ""
+    if (not re.search(r'import\s*\{\s*registerPreviewHydrator\s*\}\s*from\s*[\'"]'
+                      r'\./Commands/preview-runtime-hydration\.mjs[\'"]', hook)
+            or not re.search(r'registerPreviewHydrator\(\s*[\'"]grhComparisonLabels[\'"]\s*,', hook)):
+        fail("comparison label hydrator: generated module must register the shared VBP hydration hook")
+    if not views.is_file():
+        return
+    js = views.read_text(encoding="utf-8")
+    actions = {
+        "syncRadioTabStops": ('querySelectorAll(\'[role="radio"]\')', 'getAttribute("aria-checked") === "true"',
+                              "radio.tabIndex = radio === checked ? 0 : -1"),
+        "bindRadioKeys": ('addEventListener("keydown"', "ArrowRight: 1", "ArrowDown: 1", "ArrowLeft: -1",
+                          "ArrowUp: -1", '"Home"', '"End"', "document.activeElement", "ev.preventDefault()",
+                          "(index + steps[ev.key] + radios.length) % radios.length", "radios[next].click()",
+                          'querySelector(\'[role="radio"][aria-checked="true"]\')', "checked.focus()"),
+        "applyCard": ('setAttribute("aria-checked"', "syncRadioTabStops(card.segments)"),
+        "buildSegments": ('setAttribute("role", "radio")', "bindRadioKeys(row)"),
+        "renderBar": ('setAttribute("role", "radio")', "syncRadioTabStops(control)"),
+        "buildBar": ("bindRadioKeys(control)",),
+    }
+    for function, fragments in actions.items():
+        body = re.search(rf"^function {function}\([^\n]*\) \{{(.*?)^\}}", js, re.M | re.S)
+        if not body or any(fragment not in body[1] for fragment in fragments):
+            fail(f"realization view runtime: {function} lacks keyboard selection, focus, or roving tab stops")
 
 
-def check_reader_comparison(label, decl, popup, rationale):
+def comparison_slots(sides):
+    return [[html.unescape(key) for key in re.findall(r'data-bp-preview-slot="([^"]+)"', side)]
+            for side in sides]
+
+
+def check_reader_signature(label, decl, cached, chapter):
+    """Require the full declaration signature in both layouts and the owning panel."""
+    def signatures(fragment):
+        hits = panels(fragment, decl)
+        return [html_text(pre) for pre in re.findall(
+            r'<pre class="bp_external_decl_signature[^"]*">(.*?)</pre>',
+            element_at(fragment, hits[0]), re.S)] if len(hits) == 1 else []
+
+    displayed = signatures(cached)
+    prefix = rf"^(?:theorem|structure) {re.escape(decl)}(?:\.\{{[^}}]+\}})? [\[({{:]"
+    if (len(displayed) != 2 or displayed[0] != displayed[1]
+            or displayed != signatures(chapter)
+            or not re.match(prefix, displayed[0]) or " : " not in displayed[0]):
+        fail(f"{label}: attached Lean comparison preview must contain the exact owning declaration signature")
+
+    groups = list(re.finditer(r'<div class="bp_external_decl_section"[^>]*\brole="group"[^>]*>', cached))
+    group_titles = []
+    for group in groups:
+        body = element_at(cached, group.start())
+        heading = re.search(r'<p class="bp_external_decl_section_label"[^>]*>(.*?)</p>', body, re.S)
+        owning_id = html_attribute(group[0], "aria-labelledby")
+        heading_id = html_attribute(heading[0], "id") if heading else None
+        if not owning_id or owning_id != heading_id or cached.count(f' id="{owning_id}"') != 1:
+            fail(f"{label}: cached Lean preview group must reference its own unique heading before hydration")
+        if heading:
+            group_titles.append(html_text(heading[1]))
+    if label == "upper_chain_datum" and group_titles != ["Extends", "Fields"]:
+        fail(f"{label}: attached Lean structure preview must preserve Extends and Fields groups")
+
+
+def check_reader_comparison(label, row, popup, rationale, pages, cache):
     sides = re.findall(r'<section class="bp_comparison_side">(.*?)</section>', popup, re.S)
     side_names = re.findall(r'<span class="bp_comparison_side_name">([^<]+)</span>', popup)
     documents = [(i, html_attribute(tag, "data-bp-document-node"), html_attribute(tag, "data-bp-document-slug"),
@@ -1064,16 +1210,27 @@ def check_reader_comparison(label, decl, popup, rationale):
                  for i, side in enumerate(sides) for tag in re.findall(r'<pre\b[^>]+>', side)]
     claim_text = re.findall(r'<p class="bp_comparison_claim_text">(.*?)</p>', popup, re.S)
     review_text = re.findall(r'<p class="bp_comparison_review">(.*?)</p>', popup, re.S)
-    # External declarations appear by name in the popup. The checked Lean panels
-    # and links to the owning source are audited independently.
+    code_key = f"Informal.LeanCodePreview.{row['decl']}"
+    statement_key = f"{label}--statement"
     if (side_names != ["Reader statement", f"Lean {reader_native_role(label)}", "Markdown statement"]
             or len(sides) != 3
-            or documents != [(0, label, "reader.statement", "0"), (2, label, "markdown.statement", "0")]
-            or re.findall(r'<code>([^<]+)</code>', sides[1]) != [decl]
+            or documents != [(0, label, "reader.statement", "0")]
             or [html_text(claim) for claim in claim_text] != [reader_claim(label)]
             or [html_text(review) for review in review_text] != ["✓ reviewed by Astra"]):
         fail(f"{label}: rendered comparison lacks the Reader text, native declaration, adopted docstring, "
              "or Astra review")
+    if comparison_slots(sides) != [[], [code_key], [statement_key]]:
+        fail(f"{label}: comparison must open its own Lean signature and rendered Markdown previews")
+    for i, status in ((0, "linked"), (1, "complete"), (2, "linked")):
+        if len(sides) > i and f'class="bp_realization_status bp_realization_status_{status}"' not in sides[i]:
+            fail(f"{label}: comparison side {i + 1} must be marked {status}")
+    if not sides or not re.search(
+            r'<figure class="bp_comparison_document bp_comparison_document_prose"><figcaption>'
+            rf'{re.escape(label)}\.txt</figcaption><pre\b', sides[0]):
+        fail(f"{label}: comparison Reader text must occupy a wrapped prose document")
+    chapter = pages.get(f"{CHAPTERS[row['chapter']]}/index.html", "")
+    check_reader_signature(label, row["decl"], cache.get(code_key, ""), chapter)
+    # check_bodies verifies this rendered statement cache entry against the pinned docstring.
     approvals = re.findall(r'<li class="bp_evidence bp_evidence_review bp_evidence_selected">(.*?)</li>', popup, re.S)
     if (len(approvals) != 1
             or html_text(approvals[0].partition("<q")[0]) != "Astra approves · selected"
@@ -1089,7 +1246,9 @@ def check_reader_comparison(label, decl, popup, rationale):
 def check_proof_comparison(popup, row):
     decl, axioms = row["decl"], row["axioms"]
     printed = re.findall(r'<li class="bp_evidence bp_evidence_axioms">(.*?)</li>', popup, re.S)
-    if (len(printed) != 1 or sorted(re.findall(r'<code>([^<]+)</code>', printed[0])) != sorted(axioms)
+    sides = re.findall(r'<section class="bp_comparison_side">(.*?)</section>', popup, re.S)
+    if (comparison_slots(sides) != [[f"Informal.LeanCodePreview.{decl}"]]
+            or len(printed) != 1 or sorted(re.findall(r'<code>([^<]+)</code>', printed[0])) != sorted(axioms)
             or f'<span class="bp_realization_requirement_text"><code>{decl}</code> proves it</span>' not in popup
             or '<span class="bp_realization_status bp_realization_status_complete">✓ met</span>' not in popup
             or 'class="bp_explain"' in popup):
@@ -1149,11 +1308,9 @@ def check_reader_projection(label, row, display, rationale, realizations, why):
             continue
         check_requirement_projection(label, requirements, ref, contract, evidence)
 
-    # The prose views have no own requirements. The correspondence is complete
-    # under its separate contract.
-    expected_names = ["markdown.statement", "reader.statement"]
-    if "proof" in row["nativeRoles"]:
-        expected_names.append("verso.proof")
+    # The linked statements are covered by the complete correspondence.
+    # The independent authored Verso proof still has no own requirements.
+    expected_names = ["verso.proof"] if "proof" in row["nativeRoles"] else []
     explanations = why.get("explanations")
     expected_explanations = [
         {"kind": "realization", "name": name, "status": "unassessed", "localComplete": False,
@@ -1161,7 +1318,7 @@ def check_reader_projection(label, row, display, rationale, realizations, why):
         for name in expected_names
     ]
     if any(why.get(k) != v for k, v in captured.items()) or explanations != expected_explanations:
-        fail(f"{label}: why-not-complete must identify the unassessed prose roles and no open link")
+        fail(f"{label}: why-not-complete must omit linked statements and retain any unassessed Verso proof")
 
 
 def check_prose_references(pages, previews, cache):
@@ -1550,7 +1707,7 @@ def main(argv=None):
             if rationale is not None:
                 check_reader_projection(label, row, displays.get(label, {}), rationale, *display_queries)
                 address = f"{label}/{label}.readerCorrespondence"
-                check_reader_comparison(label, row["decl"], comparisons.get(address, ""), rationale)
+                check_reader_comparison(label, row, comparisons.get(address, ""), rationale, pages, cache)
             links = check_source_links(label, row, pages, cache)
             if row["adopted"]:
                 check_bodies(label, row, pages, cache)

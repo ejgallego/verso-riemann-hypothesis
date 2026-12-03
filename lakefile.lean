@@ -23,7 +23,7 @@ require Cli from "./riemann-hypothesis/.lake/packages/Cli"
 require GRH from "./riemann-hypothesis"
 -- Merged Visual Refresh (#509) and `feat/realization-display` on Lean `v4.37.0-rc1`.
 require VersoBlueprint from git
-  "https://github.com/leanprover/verso-blueprint"@"b179ca251bc041404dba1a07b8d78dc8d480eb7d"
+  "https://github.com/leanprover/verso-blueprint"@"391c6c493134d738d1a0bc96ff85e46be6dcf6ce"
 
 package GRHBlueprint where
   precompileModules := false

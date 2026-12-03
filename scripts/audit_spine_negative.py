@@ -136,10 +136,10 @@ def erase_reader_native_target(result):
     link["target"].pop(0)
 
 
-def erase_reader_explanation(result):
-    explanations = result["explanations"]
-    reader = next(row for row in explanations if row["name"] == "reader.statement")
-    explanations.remove(reader)
+def restore_reader_explanation(result):
+    explanation = result["explanations"][0]
+    assert explanation["name"] == "verso.proof"
+    result["explanations"].insert(0, explanation | {"name": "reader.statement"})
 
 
 def redirect_comparison_address(html_dir):
@@ -165,25 +165,124 @@ def swap_comparison_cards(html_dir):
                     first[0] + text[second.end():], encoding="utf-8")
 
 
-def erase_rendered_review_note(html_dir):
+def edit_main_template(html_dir, marker, change):
     page = html_dir / "The-main-inequality/index.html"
     text = page.read_text(encoding="utf-8")
-    start = text.index('data-bp-popup-address="main_inequality/main_inequality.readerCorrespondence"')
+    start = text.index(marker)
     end = text.index("</template>", start)
-    window, changed = re.subn(r'<q class="bp_evidence_note">.*?</q>', "", text[start:end], count=1, flags=re.S)
+    window, changed = change(text[start:end])
     assert changed == 1
     page.write_text(text[:start] + window + text[end:], encoding="utf-8")
 
 
-def stale_projected_reader_evidence(html_dir):
+def edit_main_comparison(html_dir, change):
+    edit_main_template(html_dir, 'data-bp-popup-address="main_inequality/main_inequality.readerCorrespondence"', change)
+
+
+def edit_main_menu(html_dir, change):
+    edit_main_template(html_dir, 'data-bp-view-switcher="main_inequality"', change)
+
+
+def erase_rendered_review_note(html_dir):
+    edit_main_comparison(html_dir, lambda text: re.subn(
+        r'<q class="bp_evidence_note">.*?</q>', "", text, count=1, flags=re.S))
+
+
+def redirect_lean_comparison_slot(html_dir):
+    edit_main_comparison(html_dir, lambda text: re.subn(
+        r'data-bp-preview-slot="Informal\.LeanCodePreview\.New\.star_inequality"',
+        'data-bp-preview-slot="Informal.LeanCodePreview.New.Data.integral_forms_long"', text))
+
+
+def restore_raw_markdown_comparison(html_dir):
+    edit_main_comparison(html_dir, lambda text: re.subn(
+        r'<div class="bp_comparison_preview" data-bp-preview-slot="main_inequality--statement"></div>',
+        '<figure class="bp_comparison_document bp_comparison_document_prose"><figcaption>Lean docstring</figcaption>'
+        '<pre data-bp-document-node="main_inequality" data-bp-document-slug="markdown.statement" '
+        'data-bp-document-index="0"></pre></figure>', text))
+
+
+def unwrap_reader_comparison(html_dir):
+    edit_main_comparison(html_dir, lambda text: re.subn(
+        r'class="bp_comparison_document bp_comparison_document_prose"', 'class="bp_comparison_document"', text))
+
+
+def alter_cached_lean_signature(html_dir):
+    path = html_dir / "-verso-data/blueprint-html-cache.json"
+    cache = json.loads(path.read_text(encoding="utf-8"))
+    entry = next(row for row in cache["entries"] if row["key"] == "Informal.LeanCodePreview.New.star_inequality")
+    entry["html"], changed = re.subn(r'>5</span></pre>', '>6</span></pre>', entry["html"])
+    assert changed == 2
+    path.write_text(json.dumps(cache), encoding="utf-8")
+
+
+def edit_reader_projection(html_dir, change):
     path = html_dir / "-verso-data/blueprint-manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8"))
     node = next(row for row in manifest["nodes"] if row["label"] == "public_half_plane")
-    link = next(row for row in node["realizations"]["links"]
-                if row["name"] == "public_half_plane.readerCorrespondence")
-    evidence = link["claims"][0]["requirements"][0]["evidence"][0]
-    evidence.update(current=False, mismatch="stale-content")
+    change(node["realizations"])
     path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def change_checked_through(html_dir):
+    def change(display):
+        reader = next(row for row in display["realizations"] if row["slug"] == "reader.statement")
+        reader["checkedThrough"] = ["halfPlaneProof"]
+    edit_reader_projection(html_dir, change)
+
+
+def turn_linked_view_into_direct_check(html_dir):
+    def change(display):
+        reader = next(row for row in display["views"] if row["language"] == "reader")
+        reader.update(status="complete", through=[])
+    edit_reader_projection(html_dir, change)
+
+
+def erase_name_breaks(html_dir):
+    edit_main_menu(html_dir, lambda text: re.subn(
+        r'<code>New\.<wbr\s*/?>star_<wbr\s*/?>inequality</code>', '<code>New.star_inequality</code>', text))
+
+
+def erase_reader_menu_mark(html_dir):
+    edit_main_menu(html_dir, lambda text: re.subn(
+        r'(data-bp-view-choice="reader"[^>]*data-bp-view-status-text=")reviewed against Lean',
+        r'\1not assessed', text))
+
+
+def delay_comparison_label_hydrator(html_dir):
+    page = html_dir / "The-main-inequality/index.html"
+    text = page.read_text(encoding="utf-8")
+    labels = f'<script type="module" src="{_reference.COMPARISON_LABELS_MODULE}"></script>'
+    runtime = f'<script type="module" src="{_reference.PAGE_RUNTIME_MODULE}"></script>'
+    assert text.count(labels) == text.count(runtime) == 1
+    page.write_text(text.replace(labels, "").replace(runtime, runtime + labels), encoding="utf-8")
+
+
+def clip_linked_review_badge(html_dir):
+    page = html_dir / "The-main-inequality/index.html"
+    text = page.read_text(encoding="utf-8")
+    selector = re.escape(_reference.LINKED_SEGMENT_STATUS)
+    text, changed = re.subn(rf"({selector}\s*\{{[^}}]*?white-space:\s*)normal\b", r"\1nowrap", text)
+    assert changed
+    page.write_text(text, encoding="utf-8")
+
+
+def mislabel_cached_structure_group(html_dir):
+    path = html_dir / "-verso-data/blueprint-html-cache.json"
+    cache = json.loads(path.read_text(encoding="utf-8"))
+    structure = next(row for row in cache["entries"] if row["key"] == "Informal.LeanCodePreview.New.Data.IsChainDatum")
+    structure["html"], changed = re.subn(
+        r'(aria-labelledby="bp-external-decl-section-[^"]+003A)Fields"', r'\1Extends"', structure["html"])
+    assert changed == 1
+    path.write_text(json.dumps(cache), encoding="utf-8")
+
+
+def stale_projected_reader_evidence(html_dir):
+    def change(display):
+        link = next(row for row in display["links"] if row["name"] == "public_half_plane.readerCorrespondence")
+        evidence = link["claims"][0]["requirements"][0]["evidence"][0]
+        evidence.update(current=False, mismatch="stale-content")
+    edit_reader_projection(html_dir, change)
 
 
 def alter_captured_markdown(html_dir):
@@ -678,9 +777,60 @@ CASES = [
     ("displayed selected review made stale while typed review remains current",
      r"public_half_plane: displayed public_half_plane.readerCorrespondence requirement differs",
      None, stale_projected_reader_evidence),
-    ("Reader role’s unassessed explanation omitted",
-     r"main_inequality: why-not-complete must identify the unassessed prose roles",
-     on("main_inequality", "why-not-complete", erase_reader_explanation), None),
+    ("linked Reader reintroduced in Why not complete",
+     r"main_inequality: why-not-complete must omit linked statements",
+     on("main_inequality", "why-not-complete", restore_reader_explanation), None),
+    ("independent Verso proof omitted from Why not complete",
+     r"main_inequality: why-not-complete must omit linked statements and retain any unassessed Verso proof",
+     on("main_inequality", "why-not-complete", lambda r: r["explanations"].clear()), None),
+    ("Reader checkedThrough redirected to the native proof relation",
+     r"public_half_plane: reader.statement checkedThrough must be", None, change_checked_through),
+    ("linked Reader view presented as a direct check",
+     r"public_half_plane: expected complete Lean view and Markdown and Reader views linked",
+     None, turn_linked_view_into_direct_check),
+    ("rendered Reader menu loses its reviewed mark",
+     r"main_inequality: rendered menu must mark Markdown and Reader as reviewed against Lean",
+     None, erase_reader_menu_mark),
+    ("Lean signature slot redirected to another existing declaration",
+     r"main_inequality: comparison must open its own Lean signature and rendered Markdown previews",
+     None, redirect_lean_comparison_slot),
+    ("both cached Lean signature layouts change the power of log b",
+     r"main_inequality: attached Lean comparison preview must contain the exact owning declaration signature",
+     None, alter_cached_lean_signature),
+    ("adopted Markdown comparison restored to an unrendered document",
+     r"main_inequality: comparison must open its own Lean signature and rendered Markdown previews",
+     None, restore_raw_markdown_comparison),
+    ("Reader comparison loses its prose class",
+     r"main_inequality: comparison Reader text must occupy a wrapped prose document",
+     None, unwrap_reader_comparison),
+    ("prose style retains the code font",
+     r"The-main-inequality/index.html: comparison prose must wrap in the proportional text font",
+     None, lambda d: edit(d / "The-main-inequality/index.html",
+                          "font-family: var(--verso-text-font-family, inherit);",
+                          "font-family: monospace;", count=-1)),
+    ("long Lean menu name loses its word break opportunities",
+     r"main_inequality: Lean menu name must allow breaks", None, erase_name_breaks),
+    ("ArrowRight no longer advances focus and selection",
+     r"realization view runtime: bindRadioKeys lacks keyboard selection",
+     None, lambda d: edit(d / "-verso-data/Informal/Block/realization-views.mjs",
+                          "ArrowRight: 1", "ArrowRight: 0")),
+    ("narrow radio row loses the single roving tab stop",
+     r"realization view runtime: applyCard lacks keyboard selection",
+     None, lambda d: edit(d / "-verso-data/Informal/Block/realization-views.mjs",
+                          "syncRadioTabStops(card.segments);", "")),
+    ("comparison label hydrator starts after direct comparison links open",
+     r"The-main-inequality/index.html: comparison label hydrator must load once in the head before the page runtime",
+     None, delay_comparison_label_hydrator),
+    ("comparison label module calls a runner instead of registering its hook",
+     r"comparison label hydrator: generated module must register the shared VBP hydration hook",
+     None, lambda d: edit(d / _reference.COMPARISON_LABELS_MODULE, "{ registerPreviewHydrator }",
+                          "{ runPreviewHydrators as registerPreviewHydrator }")),
+    ("narrow Reader rows clip the full reviewed-against-Lean badge",
+     r"The-main-inequality/index.html: narrow radio rows must allow the full linked review badge to wrap",
+     None, clip_linked_review_badge),
+    ("cached structure Fields group points to the Extends heading",
+     r"upper_chain_datum: cached Lean preview group must reference its own unique heading before hydration",
+     None, mislabel_cached_structure_group),
     ("captured Markdown changed while chapter and cached statements stay intact",
      r"public_half_plane: captured Markdown text differs from its owning Lean docstring",
      None, alter_captured_markdown),
