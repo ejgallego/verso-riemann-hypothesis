@@ -54,7 +54,9 @@ estimate controls the determinant ratio. Both enter the
 :::
 
 :::proof "long_forms" (uses := "long_forms_completion_cost")
-Apply the {bpref "long_forms_completion_cost"}[bound with an explicit completion cost]. The rank
+The [completion figure](Integral-forms-are-long/#grh-figure-long-forms) shows how the
+given independent family is extended to a basis. Apply the
+{bpref "long_forms_completion_cost"}[bound with an explicit completion cost]. The rank
 hypothesis gives $`d_T-n\le 4d_T/b^2`. Each missing vector costs at most $`2x_1^2b^2+b`, and the
 parameter inequality $`4(2x_1^2+b^{-1})\le b` caps the total completion cost at $`d_T b`. The
 {bpref "chain_determinant_inverse_height"}[chain height estimate] contributes another $`d_T b`

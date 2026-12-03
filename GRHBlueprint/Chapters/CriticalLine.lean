@@ -72,10 +72,18 @@ apply them with the unconditional half-plane theorem.
 :::
 
 :::proof "dirichlet_reflection"
-The {bpref "half_plane_statement"}[half-plane hypothesis] rules out positive meromorphic order to
-the right of $`1/2`, since a positive order gives a zero away from the pole. Apply the
-functional-equation criterion for Dirichlet $`L`-functions to obtain the critical-line statement in
-the open strip.
+A zero at $`s` in the open strip has positive meromorphic order. For a primitive
+character the functional equation preserves that order for the inverse character
+at $`1-s`. The completion factors are nonzero and regular in the strip. Passing
+to an imprimitive character preserves the order there too, since its additional
+Euler factors can vanish only on $`\operatorname{Re}s=0`. Conjugation then gives
+a zero of the original character at $`1-\bar s` with the same order.
+
+The {bpref "half_plane_statement"}[half-plane hypothesis] bounds the real
+parts of both zeros by $`1/2`. As their real parts sum to $`1`, both equal
+$`1/2`. The principal character's simple pole at $`1` has order $`-1` and is
+excluded from the nonvanishing hypothesis. See the [primitive functional
+equation in the DLMF](https://dlmf.nist.gov/25.15.E5).
 :::
 
 :::lemma_ "zeta_reflection" (parent := "public_conclusions") (lean := "New.zeta_zeros_on_line") (leanDocstring := "New.zeta_zeros_on_line") (uses := "half_plane_statement")

@@ -47,23 +47,46 @@ grid and enters the $`Y` grid at their common diagonal.
 :::
 
 :::proof "exchange_identity"
-Lift the matched residue functions to locally constant data on the completions at the places of
-the modulus. The exchange theorem for those data compares the integrals with one trivial splitting
-character. Its scalar comes from the equal-rank theta ratio and the product of partial Hecke
-$`L`-values. The product condition on the two prescribed splitting characters ensures that changing
-from the trivial splitting character multiplies both integrals by the same function of the
-determinant on $`U(W)`.
+Integrating the two theta kernels over $`[U(V)]` and $`[U(V')]` gives two functions of the same
+point in $`U(W)`, where the ranks of $`V` and $`V'` add up to that of $`W`. Lift the matched
+residue data to the completions at the places of the modulus. The comparison starts on standard
+determinant data in a larger space and descends by taking constant terms along hyperbolic planes.
+Equivariance then extends it to all matched data. For the cuspidal tower property, see
+[Chenyan Wu, Proposition 3.1](https://arxiv.org/abs/1409.0770).
+
+For these character integrals, the isotropic-line terms give Tate zeta integrals. At step $`z`
+the finite factors give $`|L^S(z,\nu)|N_S^{z-1/2}` up to fixed normalization, where $`N_S` is the
+product of residue-field sizes at the places $`S` of the modulus. The partial $`L`-function omits
+the Euler factors at $`S` and their conjugates. The normalized equal-rank squared period is a
+fixed nonzero constant for a suitable Schwartz vector. With
+$`e=(\operatorname{rk} V-\operatorname{rk} V')/2`, the remaining factors give
+$`|c|^2=C N_S^{e^2}\prod_{z=1}^e |L^S(z,\nu)|^2`, since
+$`\sum_{z=1}^e(2z-1)=e^2`.
+
+The comparison first uses a trivial splitting character on the $`V` side. When the character
+on that side is changed to $`\alpha`, the product condition on the two prescribed characters
+makes both integrals acquire the same factor $`\alpha(\det g)^{-1}`.
 :::
 
 :::lemma_ "exchange_square" (parent := "determinant_bound") (lean := "New.Exchange.one_square_identity_of_isEdgeFamily") (leanDocstring := "New.Exchange.one_square_identity_of_isEdgeFamily")
 :::
 
 :::proof "exchange_square" (uses := "exchange_identity")
-Apply the {bpref "exchange_identity"}[exchange identity] on $`U_1 \oplus U_2`. The real vector is
-the product of the two edge polynomials on the smaller intermediate space. Pair the compositions
-with a form on $`U_2` and expand their kernels as finite sums over the matched data. The two
-summed operators agree up to $`\kappa/c`. The determinant transformation on each path gives the
-equivariance clauses of the square law.
+The square compares lifting from $`U_1` up and then taking a transposed lift down to $`U_2` with
+taking the transposed lift first through the smaller intermediate space. The edge polynomials
+specify the real Fock vectors, one for each arrow. Their product in the two row blocks on the
+smaller space gives the real datum for the {bpref "exchange_identity"}[exchange identity] on
+$`U_1\oplus U_2`, which supplies a real Schwartz vector for the larger side.
+
+Pair the two compositions with a test form on $`U_2` and expand the residue data in matrix
+indicators.
+The smaller-side theta integral gives the pairing directly. On the larger side, factor polynomial
+data into the two column blocks and use real convolution on each edge. Continuity extends the
+comparison to the real Schwartz vector given by exchange. This yields a scalar $`\kappa`,
+possibly zero and common to the family, multiplying the up-then-down pairing. After summing
+against the matched residue functions and dividing by $`c\ne0`, the down-then-up sum is
+$`\kappa/c` times the up-then-down sum. A change of basis scales each path by the residue
+character of its determinant, giving the square law's equivariance.
 :::
 
 :::theorem "chain_gram" (parent := "determinant_bound") (lean := "New.Data.exists_adjoint_chain_comp_eq_smul_rallisProduct") (leanDocstring := "New.Data.exists_adjoint_chain_comp_eq_smul_rallisProduct") (uses := "admissible_data")
@@ -145,33 +168,41 @@ $`\Delta_{\xi_\iota}/\Delta_1`.
 
 The inverse Hecke-value ratio is built from $`k/2` main pairs and $`5m` ramified pairs before
 squaring. For each main pair, the {bpref "height_of_local_bounds"}[height estimate from local bounds]
-handles the pairings of projected test forms. Write $`H=\mathrm{denominatorBudget}` and
-$`C=fmb/k+3x^{34}`. Each main inverse ratio has height at most $`2H+2C+2x_1-\mathrm{directionAmount}`,
-where {bpref "direction_amount"}[the direction amount] is size less divisibility in one direction.
-Each ramified inverse ratio has height at most $`x_1`. Add these costs, including the squaring
-and the $`d_T`-th power, and use the parameter inequalities.
+handles the pairings of projected test forms. Write $`B=f a(\log b)^3/(mk)` for the denominator
+budget and set $`C=fmb/k+3x^{34}`. Each main inverse ratio has height at most $`2B+2C+2x_1-h`,
+where $`h` is the {bpref "direction_amount"}[direction amount], the size less divisibility in one
+direction. Each ramified inverse ratio has height at most $`x_1`. Add these costs, including the
+squaring and the $`d_T`-th power, and use the parameter inequalities.
 :::
 
 :::theorem "good_twist_lift_heights" (parent := "determinant_bound") (lean := "New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div") (leanDocstring := "New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div") (uses := "height_le, admissible_data, direction_amount, lift_determinant")
 :::
 
 :::proof "good_twist_lift_heights" (uses := "regular_twist_family, regular_twists_exist, one_lift_height")
-Choose a {bpref "regular_twists_exist"}[family of twists] satisfying the
-{bpref "regular_twist_family"}[regularity conditions]. Apply the
-{bpref "one_lift_height"}[single-lift height estimate] for every $`j` and substitute the
-denominator budget. The positive term in the bound becomes $`d_T f a (\log b)^4/m`.
+One {bpref "regular_twists_exist"}[family of twists] works for all lift indices. Its
+{bpref "regular_twist_family"}[regularity] supplies small ratios and bounds the total logarithmic
+denominator loss for each lift by $`B=f a(\log b)^3/(mk)`. The
+{bpref "one_lift_height"}[single-lift height estimate] gives
+$`d_T k((\log b)B-h)`, with $`h` the direction amount. The extra factor $`\log b` raises the
+third power in the budget to a fourth power. Multiplying by $`k` cancels the $`k` in the
+denominator, leaving $`d_T(f a(\log b)^4/m-kh)` per lift.
 :::
 
 :::lemma_ "chain_determinant_inverse_height" (parent := "determinant_bound") (lean := "New.Data.heightLe_chainDeterminant_one_div") (leanDocstring := "New.Data.heightLe_chainDeterminant_one_div") (uses := "height_le, admissible_data, direction_amount, main_amount, chain_determinant, lift_determinant")
 :::
 
 :::proof "chain_determinant_inverse_height" (uses := "chain_determinant_factorization")
-Invert the {bpref "chain_determinant_factorization"}[chain factorization]. The modulus norm is a
-unit at the prime of each local choice, so its power contributes zero height.
-There are at most $`m^2t` inverse Hecke-value ratios, each with height at most $`x_1`. Their total
-cost is at most $`b` before raising to $`d_T`. Add the $`m` single-lift height bounds and use
-$`m k\,\mathrm{directionAmount}=\mathrm{mainAmount}` for the
-{bpref "main_amount"}[main contribution].
+Inverting the {bpref "chain_determinant_factorization"}[chain factorization] separates
+$`Z(1)/Z(\xi_\iota)` into the single-lift ratios and the inverse coupling scalar raised to
+$`d_T`. The scalar contains a rational power of the twist modulus norm. That norm is an
+$`\ell`-adic unit at the prime of each $`\iota`, so the power adds no height.
+
+For each pair $`1\le i<j\le m`, the coupling factor compares Hecke values for the quotient of
+the untwisted lift characters at $`\xi_\iota^{j-i}` and at the trivial twist. It has $`t=5r`
+ratios, each of whose inverses has height at most $`x_1`. Thus the inverse scalar costs at most
+$`m^2t x_1\le b` before raising to $`d_T`. The $`m` single-lift bounds add to
+$`d_T(f a(\log b)^4-M)`, with $`M=mkh` the {bpref "main_amount"}[main contribution].
+Adding the two costs gives $`d_T(b+f a(\log b)^4-M)`.
 :::
 
 The determinant ratio compares the lifts of a full basis. To apply the

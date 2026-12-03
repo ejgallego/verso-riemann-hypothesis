@@ -100,10 +100,14 @@ $`\deg` of the Bessel formal degrees.
 :::
 
 :::proof "target_weighted_second_moment" (uses := "scaled_poincare_second_moment, spanning_target_dimension")
-Multiply the {bpref "spanning_target_dimension"}[bound for $`d_T`] by the
-{bpref "scaled_poincare_second_moment"}[bound for the second moment]. The factor
-$`\deg\,\mathrm{mass}_r` in the dimension bound cancels the denominator in
-$`D_X^2/(\deg\,\mathrm{mass}_r)`.
+The same factor $`\deg\,\mathrm{mass}_r` appears in both estimates.
+Here $`\deg` is the product of the Bessel formal degrees over the infinite places, and
+$`\mathrm{mass}_r` is the weighted count of classes in the genus of the standard rank-$`r`
+lattice, with weights reciprocal to the orders of their stabilizers. The
+{bpref "spanning_target_dimension"}[bound for $`d_T`] is $`|\bar G|\deg\,\mathrm{mass}_r`, and
+the {bpref "scaled_poincare_second_moment"}[bound for the second moment] is
+$`(1+9b^{-4})D_X^2/(\deg\,\mathrm{mass}_r)`. Multiplying cancels the common factor and
+leaves $`|\bar G|(1+9b^{-4})D_X^2`.
 :::
 
 # From the moment bounds to few translates
@@ -150,9 +154,10 @@ The target dimension $`d_T` is positive.
 :::
 
 :::proof "spanning_target_positive" (uses := "good_poincare_near_isometry")
-The source is nonzero and $`5b^{-4}<1`. The
-{bpref "good_poincare_near_isometry"}[mean-square lower bound] on the whole source makes $`e_0L` nonzero, so its range has positive dimension in
-the target.
+The map $`e_0L` is the scaled Poincaré map followed by projection onto the good forms.
+On the whole source, the {bpref "good_poincare_near_isometry"}[mean-square lower bound] gives
+$`\|e_0L\|_{\mathrm{HS}}^2\ge(1-5b^{-4})D_X>0` because the source is nonzero and
+$`5b^{-4}<1`. Thus the image contains a nonzero good form.
 :::
 
 A translate adds as many dimensions to the current span as the rank of its map into

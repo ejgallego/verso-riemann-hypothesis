@@ -40,10 +40,13 @@ At a finite embedding over $`p`, the allowed $`m`-fold twists have modulus norm 
 Write $`\Theta_1` for the untwisted lift.
 
 Here $`f` counts the infinite places, $`a=xb` is the long order, and $`m` is the number of lifts.
-The {bpref "main_amount"}[main amount] is $`mk` times the difference of the archimedean and
-finite-place contributions for one direction. The {bpref "total_remainder"}[total remainder] measures the excess of the prime
-sums at the $`a`-places over their expected main terms. The common allowance for the weighted
-local losses is $`D.\mathrm{errorUnit}=f a(\log b)^3`.
+Write $`D_X` for the complex dimension of the full source space. The
+{bpref "main_amount"}[main amount] $`M` is $`mk` times the difference of the archimedean and
+finite-place contributions for one direction. The {bpref "total_remainder"}[total remainder] $`R`
+measures the excess of the prime sums at the $`a`-places over their expected main terms.
+At a prime $`p` write $`g_p` for the requested valuation gain and $`e_p` for the allowed loss,
+so the local lift estimate seeks valuation at least $`g_p-e_p`. The budget for the weighted
+losses is $`S_3=f a(\log b)^3`.
 
 :::theorem "short_span" (lean := "New.Data.span_short_integralRamified_eq_top") (leanDocstring := "New.Data.span_short_integralRamified_eq_top") (uses := "admissible_data, main_amount, total_remainder, ramified_source_forms") (parent := "upper_bound")
 :::
@@ -51,26 +54,26 @@ local losses is $`D.\mathrm{errorUnit}=f a(\log b)^3`.
 :::proof "short_span" (uses := "short_ramified_span, upper_chain_datum, composite_lift, composite_lift_archimedean_size, good_projection_size, seesaw_identity, allowed_loss_budget")
 Start with the {bpref "short_ramified_span"}[short ramified generators]. They are integral at
 every finite embedding, and their squared norms after every field automorphism of $`\mathbb{C}`
-are at most $`\exp(D.\mathrm{errorUnit})`.
+are at most $`\exp(S_3)`.
 For each generator $`\varphi`, the {bpref "seesaw_identity"}[seesaw identity] identifies the
 untwisted lower lift of $`c_{ss}^{-1}\mathcal P\varphi` with the
 {bpref "composite_lift"}[upper composite lift] for an untwisted
 {bpref "upper_chain_datum"}[chain datum]. The
 {bpref "composite_lift_archimedean_size"}[size estimate for that lift] bounds its pointwise
 squared norm by an exponential with exponent
-$`\mathrm{main}-m\,\mathrm{rem}+2\sum_p\mathrm{gain}(p)\log p+2D.\mathrm{errorUnit}`, where
+$`M-mR+2\sum_p g_p\log p+2S_3`, where
 the sum runs over the non-split primes below the cut-off $`x_1`. The
 {bpref "good_projection_size"}[size bound under good projection] passes from this pointwise
 estimate to the class sum for the good translate, adding at most $`x^{99}`.
 
 At each non-split prime below $`x_1` and at the level prime $`N`, the exponent in $`c_B` is
-$`-\lfloor\mathrm{gain}(p)-\mathrm{allowedLoss}(p)\rfloor`. The
+$`-\lfloor g_p-e_p\rfloor`. The
 {bpref "allowed_loss_budget"}[weighted loss budget] and the rounding bound give
-$`\log c_B\le -\sum_p\mathrm{gain}(p)\log p+D.\mathrm{errorUnit}+b`, with the same sum as
+$`\log c_B\le -\sum_p g_p\log p+S_3+b`, with the same sum as
 above since the gain at $`N` vanishes. Multiplication by $`c_B` adds $`2\log c_B` to the
 exponent in the bound for the squared norm after every field automorphism. The two gain
 sums cancel. Finally
-$`x^{99}+4D.\mathrm{errorUnit}+2b\le f a(\log b)^4` gives the claimed bound on the original
+$`x^{99}+4S_3+2b\le f a(\log b)^4` gives the claimed bound on the original
 spanning family.
 :::
 
@@ -85,8 +88,8 @@ of making the images integral.
 Fix one translate $`s` and one finite embedding at a prime $`p`. The
 {bpref "composite_lift_local_divisibility"}[local divisibility theorem] gives a module $`S`
 with {bpref "colength_dvd"}[colength dividing] $`p^j` in the integral source module,
-where $`j\le\mathrm{allowedLoss}(p)\dim_{\mathbb C}D.\mathrm{SourceForm}`. On its ramified
-members, the same $`S` works for every twist whose modulus has norm prime to $`p`. Apply the
+where $`j\le e_p D_X`. On its ramified members, the same $`S` works for every twist whose
+modulus has norm prime to $`p`. Apply the
 {bpref "seesaw_identity"}[seesaw identity] for each such twist after dividing the Poincaré
 image by $`c_{ss}`. The factor $`c_B` removes the integer part of the guaranteed valuation.
 The {bpref "good_projection_integral"}[integrality of the normalized good projection] then
@@ -97,8 +100,8 @@ Pull back the colength relation along the inclusion of ramified forms and push i
 through $`s\mathfrak p`. To {bpref "index_le_of_colength"}[bound the index from the colengths],
 sum the local exponents weighted by $`\log p`. The
 {bpref "allowed_loss_budget"}[weighted loss budget] and
-$`\dim_{\mathbb C}D.\mathrm{SourceForm}\le 2\dim_{\mathbb C}\mathrm{src}` bound the index
-for a single translate by $`2D.\mathrm{errorUnit}\cdot\dim_{\mathbb C}\mathrm{src}`. Assign each
+$`D_X\le 2\dim_{\mathbb C}\mathrm{src}` bound the index
+for a single translate by $`2S_3\cdot\dim_{\mathbb C}\mathrm{src}`. Assign each
 member of the family to a translate whose image contains it and
 {bpref "index_le_card_mul"}[add the index bounds over the translates].
 :::
@@ -107,13 +110,33 @@ member of the family to a translate whose image contains it and
 :::
 
 :::proof "enough_forms" (uses := "spanning_target_positive, few_normalized_translates")
-The {bpref "spanning_target_positive"}[target has positive dimension]. In the proof of the
-{bpref "few_normalized_translates"}[estimate for normalized translates], the greedy step on
-all source forms leaves at most $`16\varepsilon d_T=2d_T/b^2` dimensions missing for
-$`\varepsilon=(8b^2)^{-1}<1/16`. Restriction to ramified forms costs at most $`2d_T/b^2` more
-over all chosen translates, yielding rank at least $`(1-4/b^2)d_T`. The translate budget
-$`5d_T\log(1+2b^2)` bounds $`\#t` times the full source dimension and hence also bounds
-$`\#t\cdot\dim\mathrm{src}`.
+The second moment gives {bpref "good_poincare_spread"}[spreading] for the full source. If
+the current span $`F` fills a fraction $`\alpha` of the target, some translate has preimage
+of $`F` of dimension at most $`((1+\alpha)/2+3\varepsilon_0/2)D_X`, with
+$`\varepsilon_0=(8b^2)^{-1}`. This preimage is the kernel of the map to the quotient by $`F`.
+By rank–nullity the translate therefore fills at least
+$`((1-\alpha)/2-3\varepsilon_0/2)D_X` new dimensions. While $`1-\alpha>16\varepsilon_0`,
+this gain is at least $`(2/5)(1-\alpha)D_X`.
+
+The {bpref "spanning_target_positive"}[target has positive dimension], and so does the full
+source. Above the stopping threshold, each greedy step shrinks the remaining codimension
+by a factor at most $`1-\gamma\le e^{-\gamma}`, where $`\gamma=2D_X/(5d_T)`.
+At the start the span is zero and $`16\varepsilon_0<1`, so the first gain is at least
+$`\gamma d_T`. It is also at most $`d_T`, hence $`\gamma\le1`. After at most
+$`\lceil\log(b^2/2)/\gamma\rceil` steps the missing fraction is
+at most $`16\varepsilon_0=2/b^2`. Rounding the step count up gives
+$$`\begin{aligned}
+\#t\,D_X &\le \tfrac{5}{2}\bigl(1+\log(b^2/2)\bigr)d_T \\
+         &\le 5d_T\log(1+2b^2).
+\end{aligned}`
+
+Restrict the same translates to the ramified source. Its codimension is at most
+$`fD_X/(N-1)\le b^{-8}D_X`, so the images of a complementary subspace account for at most
+$`\#t\,b^{-8}D_X\le 2d_T/b^2` further dimensions. The normalization multiplies each
+restricted map by a nonzero scalar, preserving its image. This gives the
+{bpref "few_normalized_translates"}[estimate for normalized translates] with rank at least
+$`(1-4/b^2)d_T`. Since $`\dim_{\mathbb C}\mathrm{src}\le D_X`, the same
+translate budget bounds $`\#t\cdot\dim_{\mathbb C}\mathrm{src}`.
 :::
 
 In the {bpref "main_inequality"}[main inequality], select a basis of the combined span from

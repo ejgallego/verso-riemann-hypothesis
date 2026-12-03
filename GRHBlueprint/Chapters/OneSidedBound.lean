@@ -54,12 +54,18 @@ prime the bound may have its own constant and threshold.
 :::
 
 :::proof "remainder_at_data" (uses := "total_remainder, total_remainder_eq, main_inequality")
-Use the {bpref "total_remainder_eq"}[total-remainder identity] to solve for $`R_{q_0}(x)`. The two
-corrections are
-$`R_{q_0}(x_1)` and $`-\#\Phi_a\,R_1(x_1)/\#\Phi_b`. Divide {bpref "main_inequality"}[the main inequality] by
-$`m a\#\Phi_b` to bound the remaining term. Use $`f=\varphi(q_0)\#\Phi_a` and
-$`\#\Phi_a/\#\Phi_b\le\log b` for the coefficients and take absolute values of the two
-remainders at $`x_1`.
+The algebraic estimate controls the signed prime-sum error from above.
+The {bpref "total_remainder_eq"}[total-remainder identity] isolates the
+analytic remainder $`R_{q_0}(x)` as
+$$`R_{q_0}(x)=\frac{R}{a\#\Phi_b}+R_{q_0}(x_1)
+             -\frac{\#\Phi_a}{\#\Phi_b}\,R_1(x_1),`
+where $`R` is the total remainder. Divide {bpref "main_inequality"}[the main inequality]
+by the positive number $`m a\#\Phi_b` to bound the first term.
+The place count $`f=\varphi(q_0)\#\Phi_a` and the bound
+$`\#\Phi_a/\#\Phi_b\le\log b` bound that term by
+$`\varphi(q_0)(\log b)^6/m`. Bound the two corrections at $`x_1`
+by their absolute values. The upper estimate for $`R` thus transfers to
+an upper estimate for $`R_{q_0}(x)`, the direction the nonvanishing criterion requires.
 :::
 
 :::lemma_ "eventually_exists_data_scales" (lean := "New.eventually_exists_data_scales") (leanDocstring := "New.eventually_exists_data_scales") (uses := "admissible_data") (parent := "analytic_reduction")
@@ -76,9 +82,14 @@ $`\log x_1\ge x^{\varepsilon/6}-1` are absorbed by the relaxed bounds.
 :::
 
 :::proof "prime_remainder_cutoff" (uses := "prime_remainder_decay")
-Apply {bpref "prime_remainder_decay"}[the decay theorem] with an integer $`B\ge24/\varepsilon` at the two moduli $`q_0` and $`1`.
-For large $`x` the condition $`\ell\ge x^{\varepsilon/12}` puts both estimates in force and
-gives $`\ell^{-B}\le x^{-2}`.
+The larger cut-off is chosen so that its logarithm already grows as a power
+of $`x`. This lets unconditional decay on the logarithmic scale make both
+remainder corrections negligible. Apply the
+{bpref "prime_remainder_decay"}[decay theorem] at moduli $`q_0` and $`1`
+with an integer $`B\ge24/\varepsilon`. For all sufficiently large $`x`,
+both estimates apply throughout $`\ell\ge x^{\varepsilon/12}` and
+$`\ell^{-B}\le x^{-B\varepsilon/12}\le x^{-2}`.
+The data supply this lower bound for $`\ell=\log x_1`.
 :::
 
 :::lemma_ "integer_bound" (lean := "New.eventually_primeRemainder_natCast_le") (leanDocstring := "New.eventually_primeRemainder_natCast_le") (uses := "prime_remainder") (parent := "analytic_reduction")
@@ -110,13 +121,24 @@ the stated exponent for large real $`y`.
 :::
 
 :::proof "one_sided_criterion" (uses := "zero_orders_eq, quadratic_twist_choice")
-{bpref "quadratic_twist_choice"}[Choose the prime] $`d` whose quadratic twists have no zeros in
-$`\beta\le\operatorname{Re}s` and $`|\operatorname{Im}s|\le|\operatorname{Im}\rho|`.
-The twisted total order is zero on $`(\beta,1)`, so the real comparison required by the
-{bpref "zero_orders_eq"}[equality-of-orders theorem] holds. The assumed one-sided bound at this prime gives equality
-of the twisted and untwisted totals at $`\rho`. The twisted total is zero there as well.
-All orders are nonnegative, so the entire factor of $`\psi` is nonzero at $`\rho`.
-Since $`\rho\ne1`, the original $`L`-function is nonzero there.
+The Laplace transform of the remainder for the nonnegative quadratic weights
+compares zero orders before and after twisting. Choose a prime whose twisted
+orders vanish near the target and use the one-sided bound to make the
+difference vanish there too.
+
+{bpref "quadratic_twist_choice"}[Choose the prime] $`d` so that every twisted
+factor is zero-free in $`\operatorname{Re}s\ge\beta` and
+$`|\operatorname{Im}s|\le|\operatorname{Im}\rho|`. Write $`U` and $`W` for the
+total zero orders of the untwisted and twisted entire factors. The weights on
+the class $`1` modulo $`q_0` are $`\Lambda(n)(1-(n/d))\ge0`, and the residue
+away from $`1` is $`(U-W)/(\varphi(q_0)s(1-s))`. On the real interval
+$`(\beta,1)`, $`W=0` and the denominator is positive, which gives the real
+sign condition in the {bpref "zero_orders_eq"}[equality-of-orders theorem].
+At real points $`s\ge 1` both totals vanish by nonvanishing of the entire
+factors there. Landau's theorem and the assumed upper bound give
+$`U(\rho)=W(\rho)=0`.
+Every order in the untwisted sum is nonnegative, so the factor for $`\psi`
+is nonzero. Since $`\rho\ne1`, this gives nonvanishing of $`L(\rho,\psi)`.
 :::
 
 :::definition "half_plane_statement" (lean := "DirichletLNonvanishingRightOfHalf") (parent := "public_conclusions")
@@ -129,12 +151,25 @@ $`s \ne 1` then $`L(s, \chi) \ne 0`.
 :::
 
 :::proof "grh_half_plane" (uses := "prime_remainder, one_sided_bound, one_sided_criterion")
-For $`\rho\ne1`, apply {bpref "one_sided_criterion"}[the one-sided criterion] to the character modulo $`q_0=18480q` induced by $`\chi`.
-Take $`d_0=q_0/2-1`, which is $`7` modulo $`8` and prime to $`q_0=2(d_0+1)`, and choose
-$`1/2<\beta<\operatorname{Re}\rho`. {bpref "one_sided_bound"}[The one-sided bound] with $`\varepsilon=\beta-1/2` gives the
-criterion hypothesis at every prime of this class. The induced $`L`-function is the original
-one times finitely many Euler factors $`1-\chi(p)p^{-s}`, so nonvanishing descends to
-$`L(\rho,\chi)`. At $`\rho=1` the character is nonprincipal and Dirichlet’s theorem applies.
+The lift and lattice estimates bound the signed prime-sum error. The cut-off
+estimates turn this into the remainder upper bound used to prove nonvanishing.
+For $`\rho\ne 1` and a character
+$`\chi` modulo $`q`, apply {bpref "one_sided_criterion"}[the one-sided criterion]
+after inducing $`\chi` to $`q_0=18480q`.
+
+The admissible data require $`18480=2^4\cdot3\cdot5\cdot7\cdot11` to divide
+$`q_0`. With the chosen class $`d\equiv q_0/2-1\pmod{q_0}`, these factors make
+every prime below $`13` split in $`\mathbb Q(\sqrt{-d})`, as used in the
+divisibility estimates at nonsplit primes. The factor $`2^4` also makes
+$`q_0/2` a multiple of $`8`. Thus $`d_0=q_0/2-1` is $`7` modulo $`8` and
+is coprime to $`q_0=2(d_0+1)`, since it is odd and coprime to $`d_0+1`.
+
+Choose $`1/2<\beta<\operatorname{Re}\rho`. {bpref "one_sided_bound"}[The one-sided bound]
+with $`\varepsilon=\beta-1/2` gives the required exponent $`\beta-1` for every
+prime in this class. The induced $`L`-function is the original one times
+finitely many Euler factors $`1-\chi(p)p^{-s}`, so nonvanishing descends to
+$`L(\rho,\chi)`. At $`\rho=1` the character is nonprincipal and Dirichlet's
+theorem applies.
 :::
 
 The {bpref "dirichlet_reflection"}[reflection step] uses the

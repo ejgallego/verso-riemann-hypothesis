@@ -111,11 +111,21 @@ factors gives the residue in the statement.
 :::
 
 :::proof "landau_residue_vanishes"
-Apply Landau's theorem for Laplace transforms to $`E(v)e^v`. Its eventual upper bound is
-$`Ae^{\beta v}`. The sign hypothesis on the real residues is the sign condition on the
-trailing coefficients at real poles. The theorem forces the continuation to have
-nonnegative meromorphic order throughout $`\operatorname{Re}s>\beta`, so its residues there
-vanish.
+The one-sided bound makes $`A e^{\beta v}-E(v)e^v` nonnegative for all large $`v`.
+Its Laplace transform differs from the negative of the original transform by
+$`A/(s-\beta)`, which is holomorphic on $`\operatorname{Re}s>\beta`.
+
+Landau's theorem for an eventually nonnegative integrand forces a real singularity
+at the abscissa of convergence if that abscissa lies above $`\beta`. The transform
+is holomorphic to the right of that abscissa. Thus any pole in the half-plane
+would force a rightmost real pole there. The nonnegative tail bounds the transform
+from below as the real variable approaches that pole from the right, so the
+residue at the simple pole is positive. The original transform would have a
+negative residue there, contrary to the prescribed real-axis sign. All its
+residues to the right of $`\beta` therefore vanish.
+
+For Landau's lemma and the exponential comparison, see Montgomery and Vaughan,
+*Multiplicative Number Theory I*, Section 15.1.
 :::
 
 :::theorem "zero_orders_eq" (lean := "New.sum_entireL_orders_eq_twisted_of_primeRemainder_le") (leanDocstring := "New.sum_entireL_orders_eq_twisted_of_primeRemainder_le") (uses := "prime_remainder") (parent := "analytic_reduction")
@@ -134,11 +144,19 @@ formula then gives equality of the orders. At $`1` both are already zero.
 :::
 
 :::proof "quadratic_twist_choice"
-Apply the zero-density count for quadratic twists in the chosen residue class. For
-$`\beta=1/2+9\delta` with $`\delta>0`, it bounds the number of bad primes up to $`X`
-by a constant times $`X^{1-\delta}`. These primes have a convergent sum of $`\log p/p`,
-whereas the sum over the class diverges. A prime outside the bad set supplies simultaneous
-nonvanishing for all of the twists in the box.
+Fix the height of the box and write $`\beta=1/2+9\delta` with $`\delta>0`.
+Call a prime in the class bad if at least one of its twists has a zero in the
+box. The quadratic-twist zero-density estimate bounds the number of bad primes
+up to $`X` by $`O(X^{1-\delta})`. In its proof, a zero forces a large truncated
+theta integral by the three-lines theorem. A smoothed mean-square estimate for
+the theta series, using the Pólya–Vinogradov inequality, bounds how often this happens.
+
+The counting bound makes $`\sum_p(\log p)/p` converge over the bad primes
+by partial summation, while the sum over all primes in the reduced class
+diverges by Dirichlet's theorem in its logarithmically weighted form.
+An omitted prime therefore works for every twist in the box. For related
+quadratic-twist estimates, see Jutila, *On mean values of Dirichlet polynomials
+with real characters*, Theorem 2.
 :::
 
 The {bpref "quadratic_twist_choice"}[prime selection] makes the twisted orders vanish
@@ -208,12 +226,24 @@ coefficient by $`u^{-B-1}`. The two errors sum to at most $`u^{-B}` for large $`
 :::
 
 :::proof "prime_remainder_decay" (uses := "lambda_k_residue_class, log_deriv_mean, integral_prime_remainder, prime_remainder_log_variation, log_deriv_mean_growth, tauberian_decay")
-Take $`F(s)=G_q(s)/s` and $`R(v)=R_q(e^v)` in the
-{bpref "tauberian_decay"}[Tauberian theorem]. The transform has the required divided-difference
-form since $`G_q(1)` is real. The {bpref "prime_remainder_log_variation"}[logarithmic variation bound]
-gives the Lipschitz hypothesis. The {bpref "log_deriv_mean_growth"}[growth estimate] for $`F`
-supplies the region of holomorphy and the norm bound.
-This yields the estimate for every $`B`.
+The zero-free region near $`\operatorname{Re}s=1` gives the transform enough
+holomorphy to force rapid decay on the logarithmic scale. Take
+$`F(s)=G_q(s)/s` and $`R(v)=R_q(e^v)` in the
+{bpref "tauberian_decay"}[Tauberian theorem]. The transform is
+$`(F(s)-F(1))/(s-1)` since $`G_q(1)` is real. The
+{bpref "prime_remainder_log_variation"}[logarithmic variation bound] supplies
+Lipschitz continuity of $`R`.
+
+For fixed $`q,d` and large real $`\ell`, the
+{bpref "log_deriv_mean_growth"}[growth estimate] gives
+$`|F(s)|\le \ell^{26}` and holomorphy on
+$`\operatorname{Re}s\ge 1-\ell^{-26}` with $`|s|\le e^\ell`.
+Here $`\ell` controls the size of the region in the $`s`-plane. At a large
+logarithmic argument $`v`, the Tauberian proof takes
+$`\ell=(2B+5)\log v`. The region contains a disc extending slightly to the left
+of $`1`, so Cauchy's estimate makes the normalized Taylor coefficient small.
+The coefficient approximates $`R_q(e^v)` by Lipschitz continuity, giving
+$`|R_q(e^v)|\le v^{-B}` for each natural $`B` and all sufficiently large $`v`.
 :::
 
 At the two moduli $`q_0` and $`1`, this decay makes the errors

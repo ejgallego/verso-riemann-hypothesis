@@ -52,9 +52,11 @@ prime sums are added. This class count explains how the modulus $`q_0` enters th
 :::
 
 :::proof "b_place_count"
-When $`-n\tau` is a $`b`-place, its class is $`-1` modulo $`q_0`. The class of $`\tau` is $`1` exactly
-when $`n \equiv 1 \pmod{q_0}`. In that case multiplication by the place of $`-n` gives a bijection
-from the qualifying $`a`-places to the $`b`-places.
+An $`a`-place has class $`1` modulo $`q_0` and a $`b`-place has class $`-1`.
+Thus $`-n\tau` can be a $`b`-place for an $`a`-place $`\tau` only if
+$`n\equiv1\pmod{q_0}`. In that class, multiplication by the place of $`-n`
+maps the qualifying $`a`-places bijectively onto $`\Phi_b`. Each $`b`-place
+therefore contributes exactly one change of weight in the prime sum.
 :::
 
 :::lemma_ "sum_a_places_prime_sum" (lean := "New.Data.sum_aPlaces_primeSum") (leanDocstring := "New.Data.sum_aPlaces_primeSum") (uses := "admissible_data, log_deriv_mean, prime_remainder, prime_sum") (parent := "data_and_prime_sums")
@@ -73,11 +75,17 @@ Subtracting the latter removes the constant $`c_{q_0}`.
 :::
 
 :::proof "total_remainder_eq" (uses := "log_deriv_mean, prime_sum, main_prime_sum, sum_a_places_prime_sum")
-For the {bpref "main_prime_sum"}[expected value], sum the logarithms of the weights by
-starting with $`a/x_1` everywhere and replacing it by $`a/x` on $`\Phi_b`. Since
-$`f=\#\Phi_a\varphi(q_0)`, $`\#\Phi_a` times the expected value is exactly the logarithmic
-and constant contribution in the {bpref "sum_a_places_prime_sum"}[sum over the a-places].
-Subtract it to obtain the remainder.
+Every $`a`-place contributes the window with weight $`a/x_1`, which gives
+the unrestricted remainder $`R_1(x_1)`. For $`n\equiv1\pmod{q_0}`, the
+{bpref "b_place_count"}[place count] replaces that window by the one with
+weight $`a/x` exactly $`\#\Phi_b` times. These corrections contribute the
+difference $`R_{q_0}(x)-R_{q_0}(x_1)`.
+
+For the {bpref "main_prime_sum"}[expected value], sum the logarithms of the
+same weights. Since $`f=\#\Phi_a\varphi(q_0)`, multiplying the expected value
+by $`\#\Phi_a` gives exactly the logarithmic and constant terms in the
+{bpref "sum_a_places_prime_sum"}[sum over the a-places]. Subtracting leaves
+$`a\bigl(\#\Phi_a R_1(x_1)+\#\Phi_b(R_{q_0}(x)-R_{q_0}(x_1))\bigr)`.
 :::
 
 # The size of one direction
@@ -102,8 +110,13 @@ $`\#\Phi_b\log b \ge \#\Phi_a`. For the upper bound use $`y\le b` at every place
 :::
 
 :::proof "main_amount_lower" (uses := "direction_amount, direction_amount_bounds")
-Compare the logarithmic bounds for the parameters to obtain $`x^4 f a \le mkb\,\#\Phi_a`.
-The {bpref "direction_amount_bounds"}[lower bound for the direction amount] then gives $`mkb\,\#\Phi_a \le \mathrm{main}`.
+The logarithmic parameter bounds give $`x^4 f a\le mkb\,\#\Phi_a`.
+By the {bpref "direction_amount_bounds"}[lower bound for one direction],
+multiplying its cost by $`mk` gives a main amount $`M\ge mkb\,\#\Phi_a`.
+Since $`x\ge(\log b)^{100}`, the ratio $`M/(fa)` is at least
+$`(\log b)^{400}`. This is the scale of the term that cancels in
+{bpref "main_inequality"}[the main inequality], leaving the signed remainder
+$`mR` bounded above by $`fa(\log b)^5`.
 :::
 
 :::lemma_ "main_amount_nonneg" (lean := "New.Data.mainAmount_nonneg") (leanDocstring := "New.Data.mainAmount_nonneg") (uses := "admissible_data, main_amount") (parent := "data_and_prime_sums")
