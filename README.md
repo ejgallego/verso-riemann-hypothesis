@@ -16,12 +16,13 @@ docstring, `DirichletLNonvanishingRightOfHalf` and `New.Data.targetDim_pos`, hav
 statements. Proof blocks explain the formal argument. Each source link goes to the owning
 repository at its pinned revision, including TauCeti’s definition of height.
 
-The five public conclusions and sixteen results and definitions along their proof have a
-**Reader** view. These include the one-sided criterion, Theorems A–C, and the determinant
-and lattice estimates they use. Choose **View as** on a chapter page or open a card’s
-comparison to see the Reader text, its Lean declaration, and the adopted docstring. The comparison
-also shows what the reviewer checked. Each review binds all three inputs. Twenty reviews
-target theorem or lemma statements, including the definitions of named propositions.
+All 13 chapters have a **Reader** view for at least one declaration. The 26 Readers cover the
+five public conclusions and 21 results and definitions along their proof, from Theorems A–C
+to the prime remainder’s poles and the determinant bound on colength. Choose **View as** on
+a chapter page or open a card’s comparison to read the prose beside the compiled Lean
+signature and the adopted docstring. The comparison records what the reviewer checked.
+Each review binds all three inputs. Twenty-five reviews target theorem or lemma statements,
+including the definitions of named propositions.
 The upper-chain datum review targets the structure definition and its fields. [Reader texts](GRHBlueprint/Reader/) · [Claims and reviews](GRHBlueprint/Realizations.lean)
 
 The [spine catalog](scripts/wave1_spine.json) records statement and proof dependencies separately.

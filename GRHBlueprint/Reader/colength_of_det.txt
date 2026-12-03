@@ -1,0 +1,12 @@
+Over a commutative ring O with total divisibility, let A be a
+square matrix indexed by a finite set I. Suppose det A divides
+z in O and the image of A acting on column vectors lies in an
+O-submodule L of O^I. Then L has colength dividing z in O^I.
+
+This means that for every finite family v₁, …, vₙ in O^I there
+is a square matrix B of size n over O such that
+
+    det B divides z, and ∑_{j=1}^n Bᵢⱼ vⱼ lies in L for each i.
+
+Total divisibility means that for any two elements of O,
+one divides the other.

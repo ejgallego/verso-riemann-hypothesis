@@ -1,0 +1,46 @@
+Let y and z together form a basis of a finite-dimensional
+complex inner product space V with a twisted lattice. There
+are n′ vectors in z. Under the conditions below, the family
+of forward ratios Z(ξ_ι)/Z(1) has height at most
+
+    c + 2δ + n′ b_denom.
+
+Twists and volumes
+
+A twisted lattice gives complex linear lifts Θ_ξ from V to
+inner product spaces, a choice of allowed twists at each
+prime, and integral submodules in the lift spaces at each ι.
+For each prime ℓ and field isomorphism ι from ℂ to the
+algebraic closure of ℚ_ℓ, choose a twist ξ_ι allowed at ℓ.
+The volume Z(ξ) is the Gram determinant of the images of an
+orthonormal basis of V under Θ_ξ, and 1 is the trivial twist.
+The lifts may be noninjective. With Lean's division convention
+the ratio is zero when Z(1) is zero.
+
+Covolume and index
+
+Assume the logarithm of the squared covolume of the whole
+basis y, z is bounded by c. This means that after any field
+automorphism of ℂ is applied to the untwisted lift coordinates,
+their Gram determinant in the rational metric has absolute
+value at most exp(c).
+
+Assume y has logarithmic index at most δ. Thus there are
+nonnegative e(ℓ) with ∑_{ℓ∈F} e(ℓ) log ℓ ≤ δ for every finite
+set F of primes. At each ι over ℓ, a square matrix u over the
+valuation ring satisfies ‖ι(det u)‖_ℓ ≥ ℓ^(−e(ℓ)). Its row
+combinations of y lift integrally at ι under every twist
+allowed at ℓ.
+
+Denominator bound and height
+
+For each ι, suppose there is a nonzero complex γ_ι such that
+every γ_ι Θ_{ξ_ι} z_i is integral at both ι and ι composed
+with complex conjugation. The family |γ_ι|^(−2) must have
+height at most b_denom.
+
+A family v_ι has height at most H if there exist a nonzero
+complex multiplier A, a real α, and nonnegative real h_ℓ such
+that |σ(A)| ≤ exp(α) for every field automorphism σ of ℂ,
+‖ι(Av_ι)‖_ℓ ≤ ℓ^(h_ℓ) for every ι over ℓ, and
+α + ∑_{ℓ∈F} h_ℓ log ℓ ≤ H for every finite set F of primes.

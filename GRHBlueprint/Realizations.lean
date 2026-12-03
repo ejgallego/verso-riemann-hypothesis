@@ -10,7 +10,9 @@ def readerLabels : Array Name := #[
   `public_zeta_zeros, `main_inequality, `short_span, `upper_chain_datum, `one_sided_bound,
   `one_sided_criterion, `short_index, `seesaw_identity, `enough_forms, `good_poincare_spread,
   `long_forms, `chain_determinant_factorization, `exchange_identity, `one_lift_height,
-  `eventually_exists_data, `total_remainder_eq, `covolume_add_index_nonneg]
+  `eventually_exists_data, `total_remainder_eq, `covolume_add_index_nonneg,
+  `integral_prime_remainder, `polar_prime_remainder, `prime_remainder_window,
+  `height_volume_div, `colength_of_det]
 
 private def project : Name := `GRHBlueprint
 
@@ -134,7 +136,32 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "vbp-binding-sha256-v3:eda8e2257533e5b4953196af20305c9339319f0d44d97e247d716b719c8582cd",
     "Checked the joint basis, the untwisted injection, and the same clearing scalar at conjugate " ++
     "places. The reciprocal squared norms and volume ratios have separate height bounds, and the " ++
-    "two completion costs are multiplied by n′.")]
+    "two completion costs are multiplied by n′."),
+  (`integral_prime_remainder,
+    "vbp-binding-sha256-v3:d2aea1abb7e9bd1ef6e72ad5f81a83e0a80335af8f062e1bb1cfd55e6ef689a1",
+    "Checked the odd prime and coprimality hypotheses, the strict half-plane Re s > 1, and the " ++
+    "Laplace kernel with its shift. Unfolded the signed remainder and logarithmic-derivative mean " ++
+    "to verify the divisions by s and s − 1 and the placement of the centering term."),
+  (`polar_prime_remainder,
+    "vbp-binding-sha256-v3:7dfddaf4d7851371850206ab665db31b996c5d0a4af25b6dff204792b01d8574",
+    "Unfolded the polar-function predicate to check absolute convergence to the right of two, " ++
+    "meromorphic continuation to the right of zero, and at most simple poles. Checked removal at " ++
+    "one and the signed difference of zero orders with denominator φ(q)ρ(1 − ρ)."),
+  (`prime_remainder_window,
+    "vbp-binding-sha256-v3:a8f9841e944fa01c559c0e5de1a4d9ffec10482fa521fbb57a7efc2528f6a344",
+    "Checked the real cut-off 0 < y ≤ A, the positive-part kernel and normalization by A, and the " ++
+    "exact main terms. Unfolded the centering constant for any prime d and positive modulus q."),
+  (`height_volume_div,
+    "vbp-binding-sha256-v3:c69fcb7d343d0d57dd808ba2168f3bc5359b4b229e6f00dbf05e2e54b190b2e0",
+    "Unfolded the covolume, index, and height predicates. Checked the full basis for the " ++
+    "covolume, the original family for the logarithmic index, and the same clearing scalar at the " ++
+    "two conjugate places. Verified the forward ratio and its height bound, including the " ++
+    "zero-volume convention."),
+  (`colength_of_det,
+    "vbp-binding-sha256-v3:3ed6a5d886042d91aa6b863d26fcdd54ba02af76db15efb0ff4f468451778aae",
+    "Unfolded total divisibility and colength divisibility. Checked that det A divides z, that " ++
+    "the image of A lies in L, and that every finite family admits a carrying matrix of the " ++
+    "family's size whose determinant divides z.")]
 
 private def readerReviewId (label : Name) : Name :=
   label.str "astraReaderReview"

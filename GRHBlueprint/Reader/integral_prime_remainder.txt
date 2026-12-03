@@ -1,0 +1,22 @@
+Let q be a positive modulus and d an odd prime coprime to q.
+For every complex s with Re s > 1, the Laplace transform of
+v ↦ R_q(exp v) at s − 1 is
+
+    ∫₀^∞ R_q(exp v) exp((1 − s)v) dv
+      = [G_q(s)/s − c_q(d)]/(s − 1).
+
+Here φ(q) is Euler's totient. Let χ_d(n) = (n/d) be the Legendre
+symbol and let λ_q(n) = Λ(n)(1 − χ_d(n)) for n ≡ 1 (mod q), and
+zero otherwise, where Λ is the von Mangoldt function. Set
+
+    R_q(y) = ∑_{1≤n≤y} λ_q(n)(1/n − 1/y) − log y/φ(q) − c_q(d).
+
+For a Dirichlet character χ, let E_χ be L(s, χ) for nonprincipal
+χ and the entire continuation of (s − 1)L(s, χ) for principal χ.
+Write ψχ_d for the quadratic twist of ψ at modulus qd. The
+centering constant is c_q(d) = Re G_q(1), where
+
+    φ(q)G_q(s) = ∑_ψ [E′_{ψχ_d}(s)/E_{ψχ_d}(s)
+                      − E′_ψ(s)/E_ψ(s)] − 1,
+
+and the sum runs over all characters ψ modulo q.

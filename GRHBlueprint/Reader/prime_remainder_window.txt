@@ -1,0 +1,25 @@
+Let q be a positive modulus and d a prime. For a positive
+integer A and real cut-off y with 0 < y ≤ A, the signed
+remainder has the window formula
+
+    R_q(y) = A⁻¹ ∑_{1≤n≤A} λ_q(n) max(A/n − A/y, 0)
+             − log y/φ(q) − c_q(d).
+
+In this window all terms with n > y vanish. Here φ(q) is Euler's
+totient. Let χ_d(n) = (n/d) be the Legendre symbol, which at
+d = 2 equals 1 on odd integers and 0 on even integers. Put
+λ_q(n) = Λ(n)(1 − χ_d(n)) when n ≡ 1 (mod q), and zero
+otherwise, where Λ is the von Mangoldt function. The remainder
+and its centering constant are
+
+    R_q(y) = ∑_{1≤n≤y} λ_q(n)(1/n − 1/y) − log y/φ(q) − c_q(d),
+    c_q(d) = Re G_q(1).
+
+For a Dirichlet character χ, let E_χ be L(s, χ) for nonprincipal
+χ and the entire continuation of (s − 1)L(s, χ) for principal χ.
+Write ψχ_d for the quadratic twist of ψ at modulus qd. Then
+
+    φ(q)G_q(s) = ∑_ψ [E′_{ψχ_d}(s)/E_{ψχ_d}(s)
+                      − E′_ψ(s)/E_ψ(s)] − 1,
+
+where the sum runs over all characters ψ modulo q.

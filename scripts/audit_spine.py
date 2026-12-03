@@ -75,6 +75,8 @@ READER_STATEMENTS = PUBLIC_CONCLUSIONS | {
     "upper_chain_datum", "seesaw_identity", "good_poincare_spread",
     "long_forms", "chain_determinant_factorization", "exchange_identity", "one_lift_height",
     "eventually_exists_data", "total_remainder_eq", "covolume_add_index_nonneg",
+    "integral_prime_remainder", "polar_prime_remainder", "prime_remainder_window",
+    "height_volume_div", "colength_of_det",
 }
 READER_VIEWS = {"lean": "Lean", "markdown": "Markdown", "reader": "Reader"}
 REVIEWED_VIEW = "reviewed against Lean"
@@ -928,6 +930,7 @@ def html_attribute(tag, name):
 def check_reader_manifest(manifest):
     """Verify the reviewed Reader text, its native target, and the adopted docstring."""
     reader_rows = []
+    reader_chapters = set()
     for node in manifest["nodes"]:
         label = node["label"]
         display = node.get("realizations") or {}
@@ -942,6 +945,7 @@ def check_reader_manifest(manifest):
         if len(readers) != 1 or len(links) != 1:
             fail(f"{label}: display must have one Reader statement and one correspondence")
             continue
+        reader_chapters.add(NODES[label]["chapter"])
 
         filename = f"{label}.txt"
         try:
@@ -1002,7 +1006,8 @@ def check_reader_manifest(manifest):
             fail(f"{label}: expected complete Lean view and Markdown and Reader views linked "
                  "through the current correspondence")
     check_keys("Reader statement manifest cohort", reader_rows, READER_STATEMENTS)
-    return len(reader_rows)
+    check_keys("Reader chapter coverage", reader_chapters, CHAPTER_ORDER)
+    return len(reader_rows), len(reader_chapters)
 
 
 def check_comparison_routes(pages):
@@ -1683,7 +1688,7 @@ def main(argv=None):
     check_chapter_order(pages)
     prose_refs = check_prose_references(pages, previews, cache)
     figures = check_figures(pages)
-    reader_statements = check_reader_manifest(manifest)
+    reader_statements, reader_chapters = check_reader_manifest(manifest)
     check_reader_views(pages)
     comparisons = check_comparison_routes(pages)
     check_proof_comparison(comparisons.get("public_half_plane/halfPlaneProof", ""), NODES["public_half_plane"])
@@ -1691,7 +1696,8 @@ def main(argv=None):
     groups = check_groups(manifest, previews)
     check_graph(manifest, groups, pages)
     print(f"groups={len(manifest['groups'])} prose references={prose_refs} figure instances={figures} "
-          f"Reader statements={reader_statements} comparison routes={len(comparisons)}")
+          f"Reader statements={reader_statements} across {reader_chapters} chapters "
+          f"comparison routes={len(comparisons)}")
 
     labels = [entry.get("label") for entry in query("labels").get("labels") or []]
     check_keys("label set mismatch", labels, NODES)

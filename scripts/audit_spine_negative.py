@@ -165,8 +165,7 @@ def swap_comparison_cards(html_dir):
                     first[0] + text[second.end():], encoding="utf-8")
 
 
-def edit_main_template(html_dir, marker, change):
-    page = html_dir / "The-main-inequality/index.html"
+def edit_template(page, marker, change):
     text = page.read_text(encoding="utf-8")
     start = text.index(marker)
     end = text.index("</template>", start)
@@ -176,11 +175,12 @@ def edit_main_template(html_dir, marker, change):
 
 
 def edit_main_comparison(html_dir, change):
-    edit_main_template(html_dir, 'data-bp-popup-address="main_inequality/main_inequality.readerCorrespondence"', change)
+    edit_template(html_dir / "The-main-inequality/index.html",
+                  'data-bp-popup-address="main_inequality/main_inequality.readerCorrespondence"', change)
 
 
 def edit_main_menu(html_dir, change):
-    edit_main_template(html_dir, 'data-bp-view-switcher="main_inequality"', change)
+    edit_template(html_dir / "The-main-inequality/index.html", 'data-bp-view-switcher="main_inequality"', change)
 
 
 def erase_rendered_review_note(html_dir):
@@ -200,6 +200,13 @@ def restore_raw_markdown_comparison(html_dir):
         '<figure class="bp_comparison_document bp_comparison_document_prose"><figcaption>Lean docstring</figcaption>'
         '<pre data-bp-document-node="main_inequality" data-bp-document-slug="markdown.statement" '
         'data-bp-document-index="0"></pre></figure>', text))
+
+
+def redirect_colength_comparison_markdown(html_dir):
+    edit_template(html_dir / "Colength-and-heights/index.html",
+                  'data-bp-popup-address="colength_of_det/colength_of_det.readerCorrespondence"',
+                  lambda text: re.subn('data-bp-preview-slot="colength_of_det--statement"',
+                                       'data-bp-preview-slot="colength_trans--statement"', text))
 
 
 def unwrap_reader_comparison(html_dir):
@@ -800,6 +807,16 @@ CASES = [
     ("adopted Markdown comparison restored to an unrendered document",
      r"main_inequality: comparison must open its own Lean signature and rendered Markdown previews",
      None, restore_raw_markdown_comparison),
+    ("colength comparison loads another valid rendered Markdown statement",
+     r"colength_of_det: comparison must open its own Lean signature and rendered Markdown previews",
+     None, redirect_colength_comparison_markdown),
+    ("Chapter 11 polar remainder loses its Reader menu",
+     r"realization switcher cohort: .*missing.*polar_prime_remainder",
+     None, lambda d: edit(d / "Weighted-prime-remainders-and-their-poles/index.html",
+                          'data-bp-view-switcher="polar_prime_remainder"', 'data-bp-inert-switcher')),
+    ("forward volume-ratio Reader evidence marked stale",
+     r"height_volume_div: Reader correspondence lacks current passing Astra evidence",
+     on("height_volume_div", "status", stale_reader_evidence), None),
     ("Reader comparison loses its prose class",
      r"main_inequality: comparison Reader text must occupy a wrapped prose document",
      None, unwrap_reader_comparison),
@@ -961,6 +978,9 @@ def main():
         results.append(run("Reader source pole exception s = 1 -> s = 0 without rebinding",
                            r"public_half_plane: captured Reader text differs",
                            reader_change=lambda d: edit(d / "public_half_plane.txt", "s = 1", "s = 0")))
+        results.append(run("Reader remainder window excludes its endpoint without rebinding",
+                           r"prime_remainder_window: captured Reader text differs",
+                           reader_change=lambda d: edit(d / "prime_remainder_window.txt", "0 < y ≤ A", "0 < y < A")))
     caught = sum(results[1:])
     controls = len(results) - 1
     print(f"baseline {'passes' if results[0] else 'FAILS'}; {caught}/{controls} mutations caught")
