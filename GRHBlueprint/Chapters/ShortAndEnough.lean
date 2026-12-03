@@ -110,33 +110,13 @@ member of the family to a translate whose image contains it and
 :::
 
 :::proof "enough_forms" (uses := "spanning_target_positive, few_normalized_translates")
-The second moment gives {bpref "good_poincare_spread"}[spreading] for the full source. If
-the current span $`F` fills a fraction $`\alpha` of the target, some translate has preimage
-of $`F` of dimension at most $`((1+\alpha)/2+3\varepsilon_0/2)D_X`, with
-$`\varepsilon_0=(8b^2)^{-1}`. This preimage is the kernel of the map to the quotient by $`F`.
-By rank–nullity the translate therefore fills at least
-$`((1-\alpha)/2-3\varepsilon_0/2)D_X` new dimensions. While $`1-\alpha>16\varepsilon_0`,
-this gain is at least $`(2/5)(1-\alpha)D_X`.
-
-The {bpref "spanning_target_positive"}[target has positive dimension], and so does the full
-source. Above the stopping threshold, each greedy step shrinks the remaining codimension
-by a factor at most $`1-\gamma\le e^{-\gamma}`, where $`\gamma=2D_X/(5d_T)`.
-At the start the span is zero and $`16\varepsilon_0<1`, so the first gain is at least
-$`\gamma d_T`. It is also at most $`d_T`, hence $`\gamma\le1`. After at most
-$`\lceil\log(b^2/2)/\gamma\rceil` steps the missing fraction is
-at most $`16\varepsilon_0=2/b^2`. Rounding the step count up gives
-$$`\begin{aligned}
-\#t\,D_X &\le \tfrac{5}{2}\bigl(1+\log(b^2/2)\bigr)d_T \\
-         &\le 5d_T\log(1+2b^2).
-\end{aligned}`
-
-Restrict the same translates to the ramified source. Its codimension is at most
-$`fD_X/(N-1)\le b^{-8}D_X`, so the images of a complementary subspace account for at most
-$`\#t\,b^{-8}D_X\le 2d_T/b^2` further dimensions. The normalization multiplies each
-restricted map by a nonzero scalar, preserving its image. This gives the
-{bpref "few_normalized_translates"}[estimate for normalized translates] with rank at least
-$`(1-4/b^2)d_T`. Since $`\dim_{\mathbb C}\mathrm{src}\le D_X`, the same
-translate budget bounds $`\#t\cdot\dim_{\mathbb C}\mathrm{src}`.
+The {bpref "spanning_target_positive"}[target has positive dimension], and the second moment
+gives {bpref "good_poincare_spread"}[spreading] for the full source. If the current span fills a
+fraction $`\alpha` of the target and $`1-\alpha>2/b^2`, some translate adds at least
+$`\tfrac25(1-\alpha)D_X` dimensions. The greedy procedure stops when at most the fraction
+$`2/b^2` is missing. By the {bpref "few_normalized_translates"}[estimate for normalized translates],
+restricting those same translates to the ramified source costs at most another $`2d_T/b^2`
+dimensions, leaving rank at least $`(1-4/b^2)d_T` within the stated translate budget.
 :::
 
 In the {bpref "main_inequality"}[main inequality], select a basis of the combined span from

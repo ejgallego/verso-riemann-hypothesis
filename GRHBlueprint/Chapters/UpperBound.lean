@@ -27,7 +27,8 @@ for the rational normalization and the local colengths that control the index. T
 untwisted lift. The rational normalization cancels the prime gains in that size bound.
 The {bpref "admissible_data"}[data] fix the field $`E`, the number $`m` of lifts, the level
 prime $`N`, and the scales $`x,b` with $`a=xb`. Write $`f` for the number of infinite places
-of $`E`. Write $`S_3=f a(\log b)^3` for the weighted local loss budget.
+of $`E`. For each prime $`p`, write $`e_p` for the allowed local loss. The budget for
+these losses weighted by $`\log p` is $`S_3=f a(\log b)^3`.
 
 # Ramified source forms and the two chains
 

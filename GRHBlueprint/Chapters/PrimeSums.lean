@@ -113,10 +113,9 @@ $`\#\Phi_b\log b \ge \#\Phi_a`. For the upper bound use $`y\le b` at every place
 The logarithmic parameter bounds give $`x^4 f a\le mkb\,\#\Phi_a`.
 By the {bpref "direction_amount_bounds"}[lower bound for one direction],
 multiplying its cost by $`mk` gives a main amount $`M\ge mkb\,\#\Phi_a`.
-Since $`x\ge(\log b)^{100}`, the ratio $`M/(fa)` is at least
-$`(\log b)^{400}`. This is the scale of the term that cancels in
-{bpref "main_inequality"}[the main inequality], leaving the signed remainder
-$`mR` bounded above by $`fa(\log b)^5`.
+In particular $`M\ge x^4fa\ge0`. In {bpref "main_inequality"}[the main inequality],
+the error allowance $`S=fa(\log b)^4` is also nonnegative. Thus the rank bound
+$`n\le d_T` gives $`n(M+S)\le d_T(M+S)`, and the term $`d_T M` cancels exactly.
 :::
 
 :::lemma_ "main_amount_nonneg" (lean := "New.Data.mainAmount_nonneg") (leanDocstring := "New.Data.mainAmount_nonneg") (uses := "admissible_data, main_amount") (parent := "data_and_prime_sums")

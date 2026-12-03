@@ -74,7 +74,8 @@ makes both integrals acquire the same factor $`\alpha(\det g)^{-1}`.
 :::proof "exchange_square" (uses := "exchange_identity")
 The square compares lifting from $`U_1` up and then taking a transposed lift down to $`U_2` with
 taking the transposed lift first through the smaller intermediate space. The edge polynomials
-specify the real Fock vectors, one for each arrow. Their product in the two row blocks on the
+specify each arrow's real Fock vector, the test vector at the archimedean places in the
+theta kernel. Their product in the two row blocks on the
 smaller space gives the real datum for the {bpref "exchange_identity"}[exchange identity] on
 $`U_1\oplus U_2`, which supplies a real Schwartz vector for the larger side.
 

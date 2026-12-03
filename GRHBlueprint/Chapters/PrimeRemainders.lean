@@ -118,11 +118,11 @@ $`A/(s-\beta)`, which is holomorphic on $`\operatorname{Re}s>\beta`.
 Landau's theorem for an eventually nonnegative integrand forces a real singularity
 at the abscissa of convergence if that abscissa lies above $`\beta`. The transform
 is holomorphic to the right of that abscissa. Thus any pole in the half-plane
-would force a rightmost real pole there. The nonnegative tail bounds the transform
+would force a real pole at the abscissa. The nonnegative tail bounds the transform
 from below as the real variable approaches that pole from the right, so the
 residue at the simple pole is positive. The original transform would have a
-negative residue there, contrary to the prescribed real-axis sign. All its
-residues to the right of $`\beta` therefore vanish.
+negative residue at that pole, contrary to the prescribed real-axis sign. Its continuation
+is therefore holomorphic throughout $`\operatorname{Re}s>\beta`, and its residues there vanish.
 
 For Landau's lemma and the exponential comparison, see Montgomery and Vaughan,
 *Multiplicative Number Theory I*, Section 15.1.
@@ -132,8 +132,10 @@ For Landau's lemma and the exponential comparison, see Montgomery and Vaughan,
 :::
 
 :::proof "zero_orders_eq" (uses := "polar_function, polar_prime_remainder, landau_residue_vanishes")
-By the {bpref "polar_prime_remainder"}[residue formula], the residue at a real $`x` with
-$`\beta<x<1` is nonnegative by the comparison of orders and the positive denominator. At $`x\ge 1` both sums of orders vanish by nonvanishing there.
+Write $`U` and $`W` for the untwisted and twisted total zero orders. For $`\beta<x<1`,
+the hypothesis $`W(x)\le U(x)` and the positive denominator in the
+{bpref "polar_prime_remainder"}[residue formula] give Landau's real sign condition.
+For real $`x\ge1` both totals vanish by nonvanishing of the entire factors.
 The one-sided bound on $`R_q` becomes an exponential upper bound after $`x=e^v`.
 {bpref "landau_residue_vanishes"}[Landau's lemma] gives zero residue at the chosen complex
 point. Away from $`1` the residue
@@ -154,7 +156,7 @@ the theta series, using the Pólya–Vinogradov inequality, bounds how often thi
 The counting bound makes $`\sum_p(\log p)/p` converge over the bad primes
 by partial summation, while the sum over all primes in the reduced class
 diverges by Dirichlet's theorem in its logarithmically weighted form.
-An omitted prime therefore works for every twist in the box. For related
+A prime in the class outside the bad set therefore works for every twist in the box. For related
 quadratic-twist estimates, see Jutila, *On mean values of Dirichlet polynomials
 with real characters*, Theorem 2.
 :::
@@ -234,13 +236,13 @@ $`(F(s)-F(1))/(s-1)` since $`G_q(1)` is real. The
 {bpref "prime_remainder_log_variation"}[logarithmic variation bound] supplies
 Lipschitz continuity of $`R`.
 
-For fixed $`q,d` and large real $`\ell`, the
+For fixed $`q,d` and large real $`T`, the
 {bpref "log_deriv_mean_growth"}[growth estimate] gives
-$`|F(s)|\le \ell^{26}` and holomorphy on
-$`\operatorname{Re}s\ge 1-\ell^{-26}` with $`|s|\le e^\ell`.
-Here $`\ell` controls the size of the region in the $`s`-plane. At a large
+$`|F(s)|\le T^{26}` and holomorphy on
+$`\operatorname{Re}s\ge 1-T^{-26}` with $`|s|\le e^T`.
+Here $`T` controls the size of the region in the $`s`-plane. At a large
 logarithmic argument $`v`, the Tauberian proof takes
-$`\ell=(2B+5)\log v`. The region contains a disc extending slightly to the left
+$`T=(2B+5)\log v`. The region contains a disc extending slightly to the left
 of $`1`, so Cauchy's estimate makes the normalized Taylor coefficient small.
 The coefficient approximates $`R_q(e^v)` by Lipschitz continuity, giving
 $`|R_q(e^v)|\le v^{-B}` for each natural $`B` and all sufficiently large $`v`.

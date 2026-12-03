@@ -160,28 +160,37 @@ $`\|e_0L\|_{\mathrm{HS}}^2\ge(1-5b^{-4})D_X>0` because the source is nonzero and
 $`5b^{-4}<1`. Thus the image contains a nonzero good form.
 :::
 
-A translate adds as many dimensions to the current span as the rank of its map into
-the quotient by that span. The preimage of the span is the kernel of this quotient map, so
-the spreading bound on the preimage gives a lower bound on the rank gained.
-
 :::theorem "few_normalized_translates" (lean := "New.Data.exists_le_finrank_iSup_range_normalizedPoincare") (leanDocstring := "New.Data.exists_le_finrank_iSup_range_normalizedPoincare") (uses := "admissible_data, ramified_source_forms") (parent := "second_moment")
 :::
 
 :::proof "few_normalized_translates" (uses := "filling_data, good_poincare_spread")
-The {bpref "good_poincare_spread"}[spreading bound] applies to the full source. At
-$`0<\varepsilon_0<1/16`, the greedy spanning lemma adds translates until at most the fraction
-$`16\varepsilon_0=2/b^2` of the target is missing. While above that threshold,
-each step multiplies the codimension by at most $`1-2D_X/(5d_T)`, using
-{bpref "spanning_target_positive"}[positivity of $`d_T`]. The lemma gives a
-set $`t` whose size times $`D_X` is at most
-$`(5/2)(1+\log(1/(16\varepsilon_0)))d_T\le 5d_T\log(1+2b^2)`.
+Apply the {bpref "good_poincare_spread"}[spreading bound] to the full source. If
+the current span $`F` fills a fraction $`\alpha` of the target, some translate has preimage
+of $`F` of dimension at most $`((1+\alpha)/2+3\varepsilon_0/2)D_X`, with
+$`\varepsilon_0=(8b^2)^{-1}`. This preimage is the kernel of the map to the quotient by $`F`.
+By rank–nullity the translate therefore fills at least
+$`((1-\alpha)/2-3\varepsilon_0/2)D_X` new dimensions. While $`1-\alpha>16\varepsilon_0`,
+this gain is at least $`(2/5)(1-\alpha)D_X`.
 
-The {bpref "ramified_source_forms"}[ramified source] has codimension at most
-$`fD_X/(N-1)\le b^{-8}D_X`, where $`f` counts the infinite places of $`E` and $`N` is the
-level prime. Restricting every translate to that source therefore loses at most
-$`\#t\,b^{-8}D_X\le 2d_T/b^2` dimensions in total. The range of each normalized map is the image
-of the ramified source under $`\#\bar G\,e_0s\mathcal P`, since the normalization multiplies it by a
-nonzero scalar. The two dimension losses add to at most $`4d_T/b^2`.
+The {bpref "spanning_target_positive"}[target has positive dimension], and so does the full
+source. Above the stopping threshold, each greedy step shrinks the remaining codimension
+by a factor at most $`1-\gamma\le e^{-\gamma}`, where $`\gamma=2D_X/(5d_T)`.
+At the start the span is zero and $`16\varepsilon_0<1`, so the first gain is at least
+$`\gamma d_T`. It is also at most $`d_T`, hence $`\gamma\le1`. After at most
+$`\lceil\log(b^2/2)/\gamma\rceil` steps the missing fraction is
+at most $`16\varepsilon_0=2/b^2`. Let $`t` be the set of translates chosen. Rounding the step count up gives
+$$`\begin{aligned}
+\#t\,D_X &\le \tfrac{5}{2}\bigl(1+\log(b^2/2)\bigr)d_T \\
+         &\le 5d_T\log(1+2b^2).
+\end{aligned}`
+
+Let $`N` be the level prime and $`f` the number of infinite places of $`E`. The
+{bpref "ramified_source_forms"}[ramified source] has codimension at most
+$`fD_X/(N-1)\le b^{-8}D_X`, so the images of a complementary subspace account for at most
+$`\#t\,b^{-8}D_X\le 2d_T/b^2` further dimensions. The normalized maps have the same images as the restricted translates,
+since the normalization multiplies each map by a nonzero scalar. The two losses add to at most
+$`4d_T/b^2`, and $`\dim_{\mathbb C}\mathrm{src}\le D_X` gives the claimed budget for the
+ramified source.
 :::
 
 The {bpref "spanning_target_positive"}[positive target dimension] and the estimate on

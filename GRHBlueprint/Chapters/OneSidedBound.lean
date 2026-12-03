@@ -66,6 +66,9 @@ $`\#\Phi_a/\#\Phi_b\le\log b` bound that term by
 $`\varphi(q_0)(\log b)^6/m`. Bound the two corrections at $`x_1`
 by their absolute values. The upper estimate for $`R` thus transfers to
 an upper estimate for $`R_{q_0}(x)`, the direction the nonvanishing criterion requires.
+For the data chosen in the {bpref "integer_bound"}[integer bound],
+$`m\ge\sqrt{x}` and $`\log b\le 2x^\varepsilon`, so the algebraic term is at most
+$`64\varphi(q_0)x^{-1/2+6\varepsilon}`, a power saving for $`0<\varepsilon<1/100`.
 :::
 
 :::lemma_ "eventually_exists_data_scales" (lean := "New.eventually_exists_data_scales") (leanDocstring := "New.eventually_exists_data_scales") (uses := "admissible_data") (parent := "analytic_reduction")
@@ -136,7 +139,7 @@ $`(\beta,1)`, $`W=0` and the denominator is positive, which gives the real
 sign condition in the {bpref "zero_orders_eq"}[equality-of-orders theorem].
 At real points $`s\ge 1` both totals vanish by nonvanishing of the entire
 factors there. Landau's theorem and the assumed upper bound give
-$`U(\rho)=W(\rho)=0`.
+$`U(\rho)=W(\rho)`. The choice of $`d` gives $`W(\rho)=0`, hence $`U(\rho)=0`.
 Every order in the untwisted sum is nonnegative, so the factor for $`\psi`
 is nonzero. Since $`\rho\ne1`, this gives nonvanishing of $`L(\rho,\psi)`.
 :::
