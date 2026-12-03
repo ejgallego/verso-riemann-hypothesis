@@ -76,34 +76,35 @@ def primeRemainders : Scene where
 
 private def kernel (z t : Float) : Float := max (1 / t - 1 / z) 0
 
-private def cutoffChart : Picture := Id.run do
+private def cutoffChart (x x₁ : Float) (shortLabel longLabel : String) (exploring : Bool) : Picture := Id.run do
   let upper : Plot.Frame := {
-    xMin := 0.8, xMax := 6.2, yMin := -0.07, yMax := 0.81,
+    xMin := 0.8, xMax := 6.2, yMin := if exploring then -0.09 else -0.07, yMax := if exploring then 0.9 else 0.81,
     left := 94, top := 272, width := 486, height := 233 }
-  let lower := { upper with top := 670, height := 134, yMin := -0.29, yMax := 0.04 }
+  let lower := { upper with top := 670, height := 134, yMin := if exploring then -0.57 else -0.29, yMax := 0.04 }
   let inputs := #[1, 2, 3, 4, 5, 6]
   let ticks := inputs.map fun n => (n.toFloat, toString n)
   let short : Plot.Series := {
-    label := ["K", subscript "2", " (z = x = 2)"], value := kernel 2,
+    label := ["K", subscript shortLabel, s!" (z = x = {shortLabel})"], value := kernel x,
     color := teal, radius := 3.8, dash := .dashed }
   let long : Plot.Series := {
-    label := ["K", subscript "4", " (z = x₁ = 4)"], value := kernel 4,
+    label := ["K", subscript longLabel, s!" (z = x₁ = {longLabel})"], value := kernel x₁,
     color := blue, radius := 8, openMarker := true }
   let diff : Plot.Series := {
-    label := ["K", subscript "2", "(t) − K", subscript "4", "(t)"],
+    label := ["K", subscript shortLabel, "(t) − K", subscript longLabel, "(t)"],
     value := fun t => short.value t - long.value t, color := amber, radius := 4.5 }
   let curves := upper.clip #[
-    upper.curve long 1 6 160 #[4], upper.curve short 1 6 160 #[2],
+    upper.curve long 1 6 160 #[x₁], upper.curve short 1 6 160 #[x],
     upper.samples long inputs, upper.samples short inputs]
   let difference := lower.clip #[
-    lower.curve diff 1 6 160 #[2, 4], lower.samples diff inputs]
+    lower.curve diff 1 6 160 #[x, x₁], lower.samples diff inputs]
   return group #[
     short.legend 79 202 189, long.legend 352 484 189,
     text 43 244 "Kernel weight" 26 ink 700,
     formula 320 632 30 ("Difference   " :: diff.label) diff.color,
     upper.axes ticks #[(0, "0"), (0.25, "¼"), (0.5, "½"), (0.75, "¾")],
     curves,
-    lower.axes ticks #[(0, "0"), (-0.125, "−⅛"), (-0.25, "−¼")],
+    lower.axes ticks (if exploring then #[(0, "0"), (-0.25, "−¼"), (-0.5, "−½")]
+      else #[(0, "0"), (-0.125, "−⅛"), (-0.25, "−¼")]),
     difference]
 
 /-- Two illustrative cut-offs, drawn from the actual positive-part kernel on a common t-axis. -/
@@ -129,12 +130,29 @@ def cutoffKernel : Scene where
     text 320 35 "How the cut-off changes the kernel" 32 ink 700 "middle",
     formula 320 92 31 ["K", subscript "z", "(t) = max(1/t − 1/z, 0)"],
     text 320 140 "Illustrative cut-offs" 26 muted 600 "middle",
-    cutoffChart,
+    cutoffChart 2 4 "2" "4" false,
     text 580 564 "Input t" 24 muted 400 "end",
     line 40 598 600 598 outline 1,
     text 580 864 "Input t" 24 muted 400 "end",
     rect 32 892 576 95 amberTint,
     text 320 922 "Constant to 2, then rising to zero" 25 amber 700 "middle",
     text 320 961 "Between the cut-offs, the difference is ¼ − 1/t." 24 ink 400 "middle"]
+
+/-- The explorer uses half-integer cut-offs and a fixed scale across all states. -/
+def cutoffExplorerSvg (shortHalf longHalf : Nat) : String := Id.run do
+  if shortHalf < 3 || shortHalf ≥ longHalf || longHalf > 12 then return ""
+  let label (n : Nat) := toString (n / 2) ++ (if n % 2 == 0 then "" else ".5")
+  let short := label shortHalf
+  let long := label longHalf
+  let scene : Scene := {
+    id := "cutoff-explorer", height := 891, title := "Illustrative cut-offs",
+    desc := "", caption := "", body := #[
+      text 320 42 "Illustrative cut-offs" 32 ink 700 "middle",
+      formula 320 99 30 ["K", subscript "z", "(t) = max(1/t − 1/z, 0)"],
+      cutoffChart (shortHalf.toFloat / 2) (longHalf.toFloat / 2) short long true,
+      text 580 564 "Input t" 24 muted 400 "end",
+      text 580 864 "Input t" 24 muted 400 "end"] }
+  return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 891\">" ++
+    s!"<title>Illustrative cut-offs {short} and {long}</title>" ++ scene.svgBody ++ "</svg>"
 
 end GRHBlueprint.Diagrams

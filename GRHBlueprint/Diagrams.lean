@@ -39,18 +39,39 @@ private def figureHtml (scene : Scene) : Verso.Output.Html :=
     </figure>
   }
 
+private def explorerFiles : Std.HashSet DataFile := Id.run do
+  let mut files := Std.HashSet.emptyWithCapacity
+  files := files.insert ⟨"cutoff/explorer.mjs", (include_str "Diagrams/explorer.mjs").toUTF8⟩
+  for (x, y) in #[(2, 4), (2, 5), (3, 6)] do
+    files := files.insert ⟨s!"cutoff/preset-{x}-{y}.svg", (cutoffExplorerSvg (2*x) (2*y)).toUTF8⟩
+  return files
+
 block_extension Block.grhFigure (key : String) where
   data := Json.str key
   traverse _ _ _ := pure none
   toHtml := some fun _ _ _ data _ => do
     let some scene := sceneFromJson data
       | reportError "Invalid GRH figure data" *> pure .empty
-    pure (figureHtml scene)
+    let figure := figureHtml scene
+    if scene.id == "cutoff-kernel" then
+      pure <| .seq #[figure, html%{<script type="module" src="-verso-data/cutoff/explorer.mjs"></script>}]
+    else pure figure
   toTeX := some fun _ _ _ data _ => do
     let some scene := sceneFromJson data
       | reportError "Invalid GRH figure data" *> pure .empty
     pure (.text (scene.title ++ ". " ++ scene.desc ++ " " ++ scene.caption))
+  extraDataFiles := explorerFiles
   extraCss := [r#"
+.grh-cutoff-explorer {
+  max-inline-size: min(100%, 30rem);
+  margin: 1.25rem auto;
+}
+.grh-cutoff-explorer fieldset { margin: .5rem 0; border: 0; padding: 0; }
+.grh-cutoff-explorer label { display: inline-flex; gap: .25rem; padding: .35rem .65rem .35rem 0; }
+.grh-cutoff-explorer img { display: block; width: 100%; background: white; }
+.grh-cutoff-explorer output { display: block; margin: .4rem 0; }
+@media screen { #grh-figure-cutoff-kernel.exploring { display: none; } }
+@media print { .grh-cutoff-explorer { display: none; } }
 .grh-figure {
   max-inline-size: min(100%, 30rem);
   margin-block: 1.75rem;
