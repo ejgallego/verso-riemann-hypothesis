@@ -176,8 +176,8 @@ FIGURE_LABELS = {
         "D_X = d_T: 7 steps", "D_X = d_T/2: 16 steps",
     ),
     "remainder-exponents": (
-        "Why the exponent is −1/2", "x^{−2} + 2x^{−2 + ε}", "64φ(q_0)x^{−1/2 + 6ε}",
-        "−1/2 + 6δ ≤ −1/2 + ε", "β − 1 > −1/2 ⇔ β > 1/2",
+        "Why −1/2 is the threshold", "x^{−2} + 2x^{−2 + ε}", "64φ(q_0)x^{−1/2 + 6ε}",
+        "−1/2 + 6δ ≤ −1/2 + ε", "β − 1 > −1/2 if and only if β > 1/2",
     ),
     # Statements.lean:5–15 and New/Main.lean:29–43.
     "critical-strip": (

@@ -21,11 +21,14 @@ CAPTIONS = {
         "Restricting to the ramified source loses at most another 1/32",
         "the total missing fraction is at most 1/16.",
         "The actual span can reach the stopping threshold sooner.",
+        "⌈log 32 / γ⌉ with γ = 2D_X/(5d_T).",
     ),
     "remainder-exponents": (
-        "For sufficiently large x", "one-sided upper bound", "For each requested ε > 0",
-        "δ = min(1/200, ε/6), so 6δ ≤ ε.", "For 1/2 < β < Re ρ",
-        "the choice ε = β − 1/2 supplies the exponent β − 1", "principal pole excluded",
+        "For fixed 0 < ε < 1/100 and all sufficiently large integers x",
+        "the algebraic term and the two cut-off corrections give the one-sided upper bound (64φ(q₀) + 3)x^(−1/2 + 6ε)",
+        "For each requested ε > 0 the exponent −1/2 + ε holds for all sufficiently large real x.",
+        "δ = min(1/200, ε/6), so 6δ ≤ ε.", "For ρ ≠ 1 and 1/2 < β < Re ρ",
+        "the choice ε = β − 1/2 supplies the exponent β − 1",
     ),
 }
 
@@ -82,7 +85,7 @@ def check_greedy(paths, texts):
     rule = segment(paths, AMBER, (x(0), y(stop)), (x(18), y(stop)), "full-source stopping rule")
     require(rule.element.get("stroke-dasharray") not in (None, "none"), "expected dashed stopping rule")
     label(texts, f"stop at 2/b² = {stop}")
-    label(texts, "Proof budget ⌈log 32 / γ⌉")
+    label(texts, "Proof budget")
     for ratio, color, fill, radius, dash in (
         (Fraction(1), BLUE, WHITE, 7, "none"), (Fraction(1, 2), TEAL, TEAL, 4, "16 8"),
     ):
@@ -116,11 +119,14 @@ def check_exponents(paths, texts):
     def x(t):
         return 53 + (float(t) + 2) * 265
 
-    for name in ("Integer bounds for 0 < ε < 1/100", "x^{−2} + 2x^{−2 + ε}",
+    for name in ("Why −1/2 is the threshold", "Exponents of the remainder bounds", "x^{−2} + 2x^{−2 + ε}",
                  "64φ(q_0)x^{−1/2 + 6ε}", "Real exponents −1/2 + ε",
                  "−1/2 + 6δ ≤ −1/2 + ε", "Choose δ = min(1/200, ε/6) for the integer bound.",
-                 "−1/2 + ε = β − 1 (ε = β − 1/2)", "β − 1 > −1/2 ⇔ β > 1/2"):
+                 "−1/2 + ε = β − 1 (ε = β − 1/2)", "β − 1 > −1/2 if and only if β > 1/2"):
         label(texts, name)
+    ray_label = label(texts, "Real exponents −1/2 + ε")
+    check_points([ray_label.xy()], [(x(-0.5) - 18, 316)], "real exponent label")
+    require(ray_label.element.get("text-anchor") == "end", "real exponent label must end before the open circle")
     segment(paths, MUTED, (x(-2), 258), (x(0), 258), "exponent axis")
     for i in range(-4, 1):
         exponent = Fraction(i, 2)
@@ -134,11 +140,11 @@ def check_exponents(paths, texts):
     dot = one((p for p in paths if p.radius() and p.element.get("fill") == TEAL), "fixed −2 exponent dot")
     check_points([dot.xy()], [(x(-2), 251)], "fixed −2 exponent")
 
-    # The real estimate permits every ε > 0, including exponents beyond the rightmost tick.
+    # The real estimate permits every ε > 0. The displayed ray ends at the zero tick.
     head = one((p for p in paths if p.element.get("fill") == AMBER and len(p.vertices()) == 3), "amber arrowhead")
     tip, lower, upper = head.vertices()
-    require(tip[0] > x(0) and same(tip[1], 316) and same(lower[0], upper[0]) and
-            lower[0] < tip[0] and upper[1] < tip[1] < lower[1], "the open ray must point right past zero")
+    require(same(tip[0], x(0)) and same(tip[1], 316) and same(lower[0], upper[0]) and
+            lower[0] < tip[0] and upper[1] < tip[1] < lower[1], "the open ray must point right and end at zero")
     segment(paths, AMBER, (x(-0.5), 316), (lower[0], 316), "real exponent ray")
     ray_layers = [p for p in paths if p.element.get("fill") == WHITE or p.element.get("stroke") == AMBER]
     pair = one(marker_pairs(ray_layers), "open endpoint of the real exponent ray")
@@ -153,11 +159,19 @@ def check_wave4(key, svg, caption, svg_label):
     if key == "greedy-translates":
         check_greedy(paths, texts)
     else:
+        title = one(svg.findall(SVG + "title"), "SVG title")
+        require(title.text == "Why −1/2 is the threshold", "incorrect exponent threshold title")
         check_exponents(paths, texts)
     desc = one(svg.findall(SVG + "desc"), "SVG description")
-    expected = ("3/5 when the source and target dimensions agree", "4/5 when the source dimension is half",
+    expected = ("Until the stopping threshold is met, one can choose translates",
+                "γ = 2D_X/(5d_T)", "⌈log 32 / γ⌉", "3/5 when the source and target dimensions agree", "4/5 when the source dimension is half",
                 "7 and 16 steps", "9 and 18 steps") if key == "greedy-translates" else (
-                    "0 < ε < 1/100", "strictly greater than −1/2", "ε = β − 1/2 gives exactly β − 1")
+                    "For fixed 0 < ε < 1/100 and all sufficiently large integers x",
+                    "adding both corrections to the algebraic term gives the upper bound (64φ(q₀) + 3)x^(−1/2 + 6ε)",
+                    "For each ε > 0 the real bound holds for all sufficiently large real x",
+                    "strictly greater than −1/2", "ε = β − 1/2 gives exactly β − 1",
+                    "For every character the criterion applies at ρ ≠ 1 with 1/2 < β < Re ρ.",
+                    "for every prime in the specified class", "The threshold may depend on the prime.")
     description = " ".join("".join(desc.itertext()).split())
     for phrase in expected:
         require(phrase in description, f"description missing {phrase!r}")
@@ -220,7 +234,9 @@ def main():
             title = one(svg.findall(SVG + "title"), "figure title")
             desc = one(svg.findall(SVG + "desc"), "figure description")
             summary = f"{title.text}. {desc.text} {''.join(caption.itertext())}"
-            require(tex.count(summary) == 1, f"{key}: incomplete TeX summary")
+            # Verso.Output.TeX escapes these two literal characters in the new formulas.
+            escaped = summary.translate(str.maketrans({"_": r"\_", "^": r"\textasciicircum{}"}))
+            require(tex.count(escaped) == 1, f"{key}: incomplete TeX summary")
         print(f"{key}: verified")
 
 
