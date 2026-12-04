@@ -32,6 +32,7 @@ from urllib.parse import unquote, urljoin
 from xml.etree import ElementTree
 
 from audit_wave3 import LABELS as WAVE3_LABELS, check_wave3
+from audit_wave4 import PAGES as WAVE4_PAGES, check_lean_sources, check_wave4
 
 SITE_ROOT = Path("_out/site")
 SITE = SITE_ROOT / "html-multi"
@@ -1481,6 +1482,11 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
         check_wave3(key, svg, caption, svg.find(f"{SVG_NS}desc"), svg_label, span_shift,
                     lambda message: fail(f"{context}: {message}"))
         return
+    if key in WAVE4_PAGES:
+        try:
+            check_wave4(key, svg, caption, svg_label)
+        except ValueError as exc:
+            fail(f"{context}: {exc}")
     expected = FIGURE_LABELS[key]
     expected_counts = Counter(expected)
     texts = [(text, svg_label(text)) for text in svg.iter(f"{SVG_NS}text")
@@ -1502,6 +1508,10 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
 
 def check_figures(pages):
     """Compare authored figure placements, SVG accessibility, and math-bearing labels."""
+    try:
+        check_lean_sources()
+    except (OSError, ValueError) as exc:
+        fail(f"Wave 4 Lean sources: {exc}")
     src_root = Path(PROJECT)
     sources = {"Blueprint": ("index.html", src_root / "Blueprint.lean")}
     sources.update({chapter: (f"{slug}/index.html", src_root / "Chapters" / f"{chapter}.lean")

@@ -71,9 +71,9 @@ their prescribed ranges, with $`p_0p_1` for the principal level and $`N` for the
 :::proof "exists_sparse_places"
 Identify the infinite places with the units modulo $`q_1`. The sparse-exponent
 construction gives a family of unit labels of class $`-1` modulo $`q_0` whose
-cardinality times $`W^6` is at least the tower degree. Here $`n>0` lets us
-write $`n=m+1`, and $`W\ge1` gives $`2^s\le W^{m+2}` as required by the
-construction. Pull the labels back along the multiplicative equivalence. This preserves
+cardinality times $`W^6` is at least the tower degree. Since $`n>0`, write $`n=n_0+1`.
+The hypotheses $`2^s\le W^n` and $`W\ge1` give $`2^s\le W^{n_0+2}`,
+as required by the construction. Pull the labels back along the multiplicative equivalence. This preserves
 their number and their class. A forbidden pair of ratios among the places would give the
 same pair among their labels after reduction modulo the prime-to-$`\ell` part of $`q_1`,
 contradicting sparsity.
