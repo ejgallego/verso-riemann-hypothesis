@@ -69,14 +69,14 @@ their prescribed ranges, with $`p_0p_1` for the principal level and $`N` for the
 :::
 
 :::proof "exists_sparse_places"
-Choose a power of two $`H` with $`H^n \le 2^s/W < (2H)^n`. The size constraints give
-$`H\le W` and leave room for a Behrend set of exponents for the places
-$`-g^e`, where $`g` is the place of $`1+3l_0q_0`. These places are distinct and of class
-$`-1` modulo $`q_0`. For the prime $`2`, reduction modulo $`3l_0` rules out the prescribed ratios
-by the order of $`4`. For an odd prime, two such ratios give a weighted linear relation
-among three exponents modulo the order of $`g` in the $`2`-part. The Behrend property forces
-the exponents to coincide, which contradicts the order bound for the prime.
-The lower bound on $`H^n` gives the stated size.
+Identify the infinite places with the units modulo $`q_1`. The sparse-exponent
+construction gives a family of unit labels of class $`-1` modulo $`q_0` whose
+cardinality times $`W^6` is at least the tower degree. Here $`n>0` lets us
+write $`n=m+1`, and $`W\ge1` gives $`2^s\le W^{m+2}` as required by the
+construction. Pull the labels back along the multiplicative equivalence. This preserves
+their number and their class. A forbidden pair of ratios among the places would give the
+same pair among their labels after reduction modulo the prime-to-$`\ell` part of $`q_1`,
+contradicting sparsity.
 :::
 
 :::lemma_ "construct_admissible_choices" (lean := "New.Parameters.IsLargeScale.exists_isAdmissibleData") (leanDocstring := "New.Parameters.IsLargeScale.exists_isAdmissibleData") (parent := "data_and_prime_sums")

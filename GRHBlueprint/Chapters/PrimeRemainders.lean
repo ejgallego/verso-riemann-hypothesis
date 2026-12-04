@@ -142,7 +142,7 @@ point. Away from $`1` the residue
 formula then gives equality of the orders. At $`1` both are already zero.
 :::
 
-:::lemma_ "quadratic_twist_choice" (lean := "New.exists_entireL_quadTwist_ne_zero") (leanDocstring := "New.exists_entireL_quadTwist_ne_zero") (parent := "analytic_reduction")
+:::lemma_ "quadratic_twist_choice" (lean := "New.exists_entireL_legendreTwist_ne_zero") (leanDocstring := "New.exists_entireL_legendreTwist_ne_zero") (parent := "analytic_reduction")
 :::
 
 :::proof "quadratic_twist_choice"

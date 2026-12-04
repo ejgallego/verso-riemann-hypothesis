@@ -32,7 +32,7 @@ package GRHBlueprint where
     ⟨`weak.verso.blueprint.relationPanels.openOnHover, true⟩,
     -- Link GRH declarations to the pinned `leanprover-community/riemann-hypothesis` commit.
     ⟨`weak.verso.blueprint.externalCode.sourceLinkTemplate,
-      "https://github.com/leanprover-community/riemann-hypothesis/blob/ae94e16db199537210ca3ac4a6937a8fd89b0e50/{repoRelpath}#L{line}-L{endLine}"⟩]
+      "https://github.com/leanprover-community/riemann-hypothesis/blob/1a70e066892efb3a6b8bf5a2dee2dfcd0283e8c6/{repoRelpath}#L{line}-L{endLine}"⟩]
 
 @[default_target]
 lean_lib GRHBlueprint

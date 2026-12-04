@@ -98,7 +98,7 @@ $`L`-function equals $`\zeta`, so the zero has real part $`1/2`.
 
 :::source_document "grh-public-theorems"
 %%%
-title := "Public GRH theorems (community Lean source, ae94e16d)"
+title := "Public GRH theorems (community Lean source, 1a70e066892)"
 kind := .text
 %%%
 :::

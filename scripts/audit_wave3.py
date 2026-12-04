@@ -10,8 +10,8 @@ INK, TEAL, BLUE, AMBER, WHITE = (
 )
 
 # Expected readings from the RH theorems, in painted reading order.
-# New/Determinant/Twist/LongForms.lean:193,225 and
-# New/Reduction/Lattices/TwistedLattice.lean:499.
+# New/Determinant/Twist/LongForms.lean:200,271 and
+# New/Reduction/Lattices/TwistedLattice.lean:503.
 PANELS = {
     "long-forms": (
         ("basis completion", (
@@ -34,7 +34,7 @@ PANELS = {
         )),
         ("Theorem C conclusion", ("d_T(M − 3S) ≤ c + 2δ", "Theorem C · joint bound for the family")),
     ),
-    # New/Reduction/Zeros/PrimeError.lean:282,314,331,388,406.
+    # New/Reduction/Zeros/PrimeError.lean:236,286,292,349,368.
     "prime-remainders": (
         ("domains", ("Which poles survive smoothing?", "Integral converges", "Continuation", "0", "½", "1",
                      "Real part")),
@@ -51,7 +51,7 @@ PANELS = {
             "Hypothetical point with ½ < Re ρ < 1", "Possible simple pole only if U_ρ ≠ W_ρ",
         )),
     ),
-    # New/Reduction/Zeros/PrimeError.lean:250. The scales 2, 4 are illustrative.
+    # New/Reduction/Zeros/PrimeError.lean:204. The scales 2, 4 are illustrative.
     "cutoff-kernel": (
         ("kernel and legend", ("How the cut-off changes the kernel", "K_z(t) = max(1/t − 1/z, 0)",
                                "Illustrative cut-offs", "K_2 (z = x = 2)", "K_4 (z = x₁ = 4)")),

@@ -472,10 +472,15 @@ def swap_landing_chapters(html_dir):
 
 def wrong_tau_source(html_dir):
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
-    chapter = catalog["chapters"][catalog["nodes"]["height_le"]["chapter"]]
-    path = html_dir / chapter / "index.html"
-    edit(path, f"https://github.com/{_reference.TAUCETI_REPO}/blob/{_reference.TAUCETI_REV}/",
-         f"https://github.com/{_reference.REPO}/blob/{_reference.PUBLISHED_REV}/")
+    height = catalog["nodes"]["height_le"]
+    path = html_dir / catalog["chapters"][height["chapter"]] / "index.html"
+    text = path.read_text(encoding="utf-8")
+    (start,) = _reference.panels(text, height["decl"])
+    panel = _reference.element_at(text, start)
+    old = f"https://github.com/{_reference.TAUCETI_REPO}/blob/{_reference.TAUCETI_REV}/"
+    new = f"https://github.com/{_reference.REPO}/blob/{_reference.PUBLISHED_REV}/"
+    assert panel.count(old) == 1
+    edit(path, panel, panel.replace(old, new))
 
 
 def erase_proof_anchor(html_dir):

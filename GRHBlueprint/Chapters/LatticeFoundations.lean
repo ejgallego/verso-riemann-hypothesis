@@ -29,6 +29,8 @@ module and its image modulo a prime power has bounded colength. The
 {bpref "onto_up_to_colength_prod"}[product bound] applies to the
 {bpref "marked_hecke_product_colength"}[product of marked Hecke operators] in the upper bound.
 
+In the colength lemmas below, $`M\multimap_z N` denotes the
+{bpref "colength_dvd"}[finite-family determinant condition] with bound $`z`.
 The matrix acts on the entire finite family, so one determinant measures the cost of all
 the row combinations at once. Successive changes of family multiply the determinants, which
 is why estimates for individual Hecke operators give an estimate for their product.
@@ -36,7 +38,7 @@ is why estimates for individual Hecke operators give an estimate for their produ
 :::definition "colength_dvd" (lean := "New.ColengthDvd") (leanDocstring := "New.ColengthDvd") (parent := "lattices_and_heights")
 :::
 
-:::lemma_ "colength_trans" (lean := "New.ColengthDvd.trans") (leanDocstring := "New.ColengthDvd.trans") (uses := "colength_dvd") (parent := "lattices_and_heights")
+:::lemma_ "colength_trans" (lean := "Submodule.ColengthDvd.trans") (leanDocstring := "Submodule.ColengthDvd.trans") (parent := "lattices_and_heights")
 :::
 
 :::proof "colength_trans"
@@ -45,7 +47,7 @@ the resulting family into the final module. The product matrix acts by the two s
 changes of family, and its determinant divides the product of the bounds.
 :::
 
-:::lemma_ "colength_comp" (lean := "New.ColengthDvd.comp") (leanDocstring := "New.ColengthDvd.comp") (uses := "colength_dvd") (parent := "lattices_and_heights")
+:::lemma_ "colength_comp" (lean := "Submodule.ColengthDvd.map_sup_smul") (leanDocstring := "Submodule.ColengthDvd.map_sup_smul") (parent := "lattices_and_heights")
 :::
 
 :::proof "colength_comp" (uses := "colength_trans")

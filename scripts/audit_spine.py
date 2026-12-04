@@ -41,11 +41,11 @@ READER_ROOT = Path("GRHBlueprint/Reader")
 CATALOG = Path(__file__).with_name("wave1_spine.json")
 PROJECT = "GRHBlueprint"
 # Published revision of GRH sources linked from the site (lakefile.lean sourceLinkTemplate).
-PUBLISHED_REV = "ae94e16db199537210ca3ac4a6937a8fd89b0e50"
+PUBLISHED_REV = "1a70e066892efb3a6b8bf5a2dee2dfcd0283e8c6"
 REPO = "leanprover-community/riemann-hypothesis"
 TAUCETI_ROOT = GRH / ".lake/packages/TauCeti"
 TAUCETI_REPO = "TauCetiProject/TauCeti"
-TAUCETI_REV = "2a9233e5be32675476ae438bef6f6dd4ba93eb64"
+TAUCETI_REV = "1fb0789b2d6f20cffded6f99a9f4739c45dbb791"
 PACKAGES = {
     "GRH": (GRH_SRC, REPO, PUBLISHED_REV, "src/"),
     "TauCeti": (TAUCETI_ROOT, TAUCETI_REPO, TAUCETI_REV, ""),
@@ -181,15 +181,15 @@ FIGURE_LABELS = {
         "mR ≤ 2(E_C + E_AB) ≤ f a (log b)⁵", "S = f a (log b)⁴",
         "2I = 20 log(1 + 2b²) f a (log b)³", "3S = 3 f a (log b)⁴",
     ),
-    # New/UpperBound/Seesaw/SeesawIdentity.lean:654.
+    # New/UpperBound/Seesaw/SeesawIdentity.lean:653.
     "seesaw": ("Lower result = c · upper result, c ≠ 0",),
-    # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:649–665.
+    # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:654–670.
     "exchange": ("m² turns · one per square",),
     # Main.lean:10–25, and the chapter assignments in the reading roadmap.
     "spine": tuple(label for labels, _, _ in SPINE_BOXES for label in labels),
-    # New/Reduction/Data/AdmissibleData.lean:137–145, :233, :256–281.
-    # Magnitudes.lean:117 gives the weight in real numbers, and
-    # New/Reduction/PrimeSums.lean:130–160 splits the two cut-offs.
+    # New/Reduction/Data/AdmissibleData.lean:141–149, :237, :260–285.
+    # Magnitudes.lean:119 gives the weight in real numbers, and
+    # New/Reduction/PrimeSums.lean:132–162 splits the two cut-offs.
     "places": (
         "Infinite places of E as units modulo q₁",
         "a-places", "τ ≡ 1 mod q₀", "Weight a/x₁",
@@ -199,13 +199,13 @@ FIGURE_LABELS = {
         "Prime sums at a-places", "Long order a = xb",
         "Weight b → cut-off x", "Weight a/x₁ → cut-off x₁",
     ),
-    # New/Reduction/ShortAndEnough.lean:405 and MainInequality.lean:151–155.
+    # New/Reduction/ShortAndEnough.lean:357 and MainInequality.lean:151–155.
     "spanning": (
         "Selected translates span most of the target", "Poincaré images (schematic)",
         "Target dimension d_T",
         "d_T − n ≤ 4d_T/b²", "In particular, n ≥ d_T/2",
     ),
-    # New/Reduction/Lattices/TwistedLattice.lean:91–97, :164–183.
+    # New/Reduction/Lattices/TwistedLattice.lean:98–106, :169–188.
     "twists": (
         "Fix a pair ι ∣ ℓ", "One matrix u over 𝒪_ι", "u may depend on ι",
         "z_i = ∑_k u_ik y_k", TWIST_DETERMINANT_NORM, "Every twist allowed at ℓ",
