@@ -22,6 +22,12 @@ def Frame.x (p : Frame) (t : Float) : Float :=
 def Frame.y (p : Frame) (w : Float) : Float :=
   p.top + p.height * (p.yMax - w) / (p.yMax - p.yMin)
 
+/-- Draw a horizontal number line with exact data-coordinate ticks on a linear frame. -/
+def Frame.numberLine (p : Frame) (y : Float) (ticks : Array (Float × String)) : Picture :=
+  group <| #[line p.left y (p.left + p.width) y muted 2] ++ ticks.flatMap fun (v, label) =>
+    #[line (p.x v) (y - 5) (p.x v) (y + 6) muted,
+      text (p.x v) (y + 23) label 24 muted 400 "middle"]
+
 /-- Only data marks are clipped. Axis labels remain in the page margin. -/
 def Frame.clip (p : Frame) (marks : Array Picture) : Picture :=
   let cx := p.left + p.width / 2
@@ -42,6 +48,10 @@ def Frame.axes (p : Frame) (xs ys : Array (Float × String)) : Picture := Id.run
     items := items ++ #[line x bottom x (bottom + 6) muted,
       text x (bottom + 23) label 25 muted 400 "middle"]
   return group items
+
+/-- Label a base-2 vertical axis with positive values in the original data units. -/
+def Frame.log₂Axes (p : Frame) (xs ys : Array (Float × String)) : Picture :=
+  p.axes xs (ys.map fun (v, label) => (v.log2, label))
 
 /-- The same line and marker styles identify a series in the plot and in its legend. -/
 structure Series where

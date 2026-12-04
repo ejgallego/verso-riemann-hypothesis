@@ -140,7 +140,8 @@ FIGURE_PLACEMENTS = {
     "UpperBound": ("seesaw",),
     "LowerBound": ("exchange",),
     "AdmissibleData": ("places",),
-    "Spanning": ("spanning",),
+    "Spanning": ("spanning", "greedy-translates"),
+    "OneSidedBound": ("remainder-exponents",),
     "TwistedLattice": ("twists",),
 }
 # Each link surrounds the visible labels and background of one roadmap box.
@@ -169,6 +170,14 @@ PLACE_WEIGHT_COLORS = {
 }
 FIGURE_LABELS = {
     **WAVE3_LABELS,
+    "greedy-translates": (
+        "How many translates suffice?", "Illustrative values: b = 8", "stop at 2/b² = 1/32",
+        "D_X = d_T: 7 steps", "D_X = d_T/2: 16 steps",
+    ),
+    "remainder-exponents": (
+        "Why the exponent is −1/2", "x^{−2} + 2x^{−2 + ε}", "64φ(q_0)x^{−1/2 + 6ε}",
+        "−1/2 + 6δ ≤ −1/2 + ε", "β − 1 > −1/2 ⇔ β > 1/2",
+    ),
     # Statements.lean:5–15 and New/Main.lean:29–43.
     "critical-strip": (
         "Open strip 0 < Re s < 1", "Re s > ½", "1 − s for χ⁻¹",

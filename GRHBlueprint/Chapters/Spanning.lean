@@ -193,6 +193,8 @@ $`4d_T/b^2`, and $`\dim_{\mathbb C}\mathrm{src}\le D_X` gives the claimed budget
 ramified source.
 :::
 
+{grh_figure "greedy-translates"}
+
 The {bpref "spanning_target_positive"}[positive target dimension] and the estimate on
 {bpref "few_normalized_translates"}[normalized translates] give {bpref "enough_forms"}[Theorem B].
 In the {bpref "main_inequality"}[main inequality], the translate count controls the total

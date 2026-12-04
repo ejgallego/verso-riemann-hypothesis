@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Statements
 import Main
 
@@ -106,6 +107,8 @@ The {bpref "prime_remainder_cutoff"}[estimate at the cut-off] bounds the absolut
 two remainders at $`x_1` by $`x^{-2}`. Their contributions
 are at most $`x^{-2}+2x^{\varepsilon-2}`, which is bounded by $`3x^{-1/2+6\varepsilon}` for $`x\ge1`.
 :::
+
+{grh_figure "remainder-exponents"}
 
 :::theorem "one_sided_bound" (lean := "New.eventually_primeRemainder_le_mul_rpow") (leanDocstring := "New.eventually_primeRemainder_le_mul_rpow") (uses := "prime_remainder") (parent := "analytic_reduction")
 :::
