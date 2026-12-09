@@ -76,7 +76,8 @@ block_extension Block.grhFigure (key : String) where
     pure (.text (scene.title ++ ". " ++ scene.desc ++ " " ++ scene.caption))
   extraDataFiles := explorerFiles
   -- The `@font-face` rules use `-verso-data/fonts/` URLs, which resolve against each page's `<base>`.
-  extraCss := [include_str "Diagrams/fonts/face.css", r#"
+  -- `paintRoleCss` maps the figure palette onto VersoBlueprint's colour tokens.
+  extraCss := [include_str "Diagrams/fonts/face.css", paintRoleCss, r#"
 .grh-cutoff-explorer {
   max-inline-size: min(100%, 30rem);
   margin: 1.25rem auto;

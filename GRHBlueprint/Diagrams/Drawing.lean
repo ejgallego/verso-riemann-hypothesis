@@ -55,6 +55,41 @@ private def figureFontFamily := FigureFont.family
 
 private def cssColor (color : Color) : String := s!"rgb({color.r},{color.g},{color.b})"
 
+/-- A palette colour's semantic role in the figure stylesheet. -/
+structure PaintRole where
+  name : String
+  color : Color
+  /-- The VersoBlueprint token this role follows, if one fits. -/
+  token : Option String
+
+/-- Roles for the palette. Colours with no fitting VersoBlueprint token keep their literal value. -/
+def paintRoles : List PaintRole := [
+  ⟨"ink", ink, some "--bp-color-text-strong"⟩,
+  ⟨"muted", muted, some "--bp-color-text-subtle"⟩,
+  ⟨"outline", outline, some "--bp-color-text-faint"⟩,
+  ⟨"blue", blue, none⟩,
+  ⟨"blue-tint", blueTint, some "--bp-color-focus-surface"⟩,
+  ⟨"teal", teal, none⟩,
+  ⟨"teal-tint", tealTint, none⟩,
+  ⟨"amber", amber, some "--bp-color-status-warning-strong"⟩,
+  ⟨"amber-tint", amberTint, some "--bp-color-surface-warn"⟩,
+  ⟨"surface", white, some "--bp-color-surface"⟩]
+
+/-- Figure CSS that repaints each literal palette colour through its role: a `--grh-paint-*`
+custom property on `.grh-figure`, set from the role's token with the literal as the fallback.
+The SVG keeps its literal fills and strokes, so it renders unchanged without this stylesheet, as
+in the standalone cut-off presets. VersoBlueprint has no dark theme yet; once it does, its token
+values carry the figures with it. -/
+def paintRoleCss : String :=
+  let vars := paintRoles.map fun r =>
+    let lit := cssColor r.color
+    s!"  --grh-paint-{r.name}: " ++ (r.token.map (s!"var({·}, {lit})") |>.getD lit) ++ ";"
+  let rules := paintRoles.map fun r =>
+    let lit := cssColor r.color
+    s!".grh-figure [fill=\"{lit}\"] \{ fill: var(--grh-paint-{r.name}); }\n" ++
+    s!".grh-figure [stroke=\"{lit}\"] \{ stroke: var(--grh-paint-{r.name}); }"
+  ".grh-figure {\n" ++ "\n".intercalate vars ++ "\n}\n" ++ "\n".intercalate rules ++ "\n"
+
 private def formulaSpanSvg (span : FormulaSpan) : String :=
   let fill := span.color.map (fun color => s!" fill=\"{cssColor color}\"") |>.getD ""
   let shift := match span.baseline with
