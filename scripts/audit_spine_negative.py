@@ -683,6 +683,21 @@ def drop_runs(markup):
     return re.sub(r"<text\b[^>]*>.*?</text>", "", markup, flags=re.S)
 
 
+CONNECTOR = r'<path d="M[-0-9.]+ [-0-9.]+ L[-0-9.]+ [-0-9.]+ L[-0-9.]+ [-0-9.]+ L([-0-9.]+) [-0-9.]+"[^>]*stroke="rgb\(115,134,160\)" stroke-width="2"[^>]*/>'
+
+
+def drop_inverse_connector(figure):
+    wires = list(re.finditer(CONNECTOR, figure))
+    assert len(wires) == 2, wires
+    return figure[:wires[1].start()] + figure[wires[1].end():]
+
+
+def push_arrow_into_product(figure):
+    # Move both connector ends and their arrowheads 30 units left, into the label's text.
+    tip = re.search(CONNECTOR, figure)[1]
+    return figure.replace(f"{tip} ", f"{float(tip) - 30:.4f} ")
+
+
 STOP = "stop at 2/b^{2} = 1/32"
 PHI = "Φ_q(1) = (G_q(s)/s)′|_s=1"
 
@@ -749,6 +764,10 @@ WAVE3_CASES = (
      lambda f: change_painted_label(f, "M − 3S", "M + 3S")),
     ("long-forms", "adjoint no longer superscripted", r"basis completion SVG subscript/superscript runs",
      flatten_adjoint),
+    ("long-forms", "inverse ratio no longer joins the product", r"ratio panel 'Z\(1\) / Z\(ξ_ι\)' must connect to Pointwise product = 1",
+     drop_inverse_connector),
+    ("long-forms", "product arrow runs into its text", r"must stop 4 units clear of the product's text",
+     push_arrow_into_product),
     ("long-forms", "near-full fraction changed only in caption", r"caption must state.*fraction 1 − 4/b²",
      lambda f: change_figure_prose(f, "figcaption", "1 − 4/b²", "1 − 5/b²")),
     ("long-forms", "description uses different local twists", r"description must state.*same twist for both ratios",

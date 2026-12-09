@@ -1,13 +1,18 @@
 """Independent math checks for three rendered Wave 3 figures."""
 
 from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
 import re
 
 SVG = "{http://www.w3.org/2000/svg}"
 TOLERANCE = 0.001  # SVG viewBox units, above Illuminate's four-place rounding.
-INK, TEAL, BLUE, AMBER, WHITE = (
+INK, TEAL, BLUE, AMBER, WHITE, OUTLINE = (
     "rgb(24,38,59)", "rgb(17,107,102)", "rgb(23,72,139)", "rgb(143,74,22)", "rgb(255,255,255)",
+    "rgb(115,134,160)",
 )
+FIGURE_FONT = Path(__file__).resolve().parents[1] / "GRHBlueprint/Diagrams/FigureFont.lean"
+CONNECTOR_CLEARANCE = 4  # SVG units between the product label's text and the arrow tip.
 
 # Expected readings from the RH theorems, in painted reading order.
 # New/Determinant/Twist/LongForms.lean:216,280 and
@@ -589,6 +594,70 @@ def check_kernel(texts, paths, report):
         left = right
 
 
+@cache
+def advances(bold):
+    """Advance widths in em of the embedded figure face, from the generated Lean tables."""
+    source = FIGURE_FONT.read_text(encoding="utf-8")
+    table = re.search(rf"def {'bold' if bold else 'regular'} : Array \(Nat × Float\) := #\[(.*?)\]", source, re.S)
+    return {chr(int(cp)): float(w) for cp, w in re.findall(r"\((\d+), ([0-9.]+)\)", table[1])}
+
+
+def text_width(element, label):
+    bold = element.get("font-weight") in ("bold", "600", "700")
+    return float(element.get("font-size", "0")) * sum(advances(bold).get(c, 0.6) for c in label)
+
+
+def outline_box(mark):
+    """Bounding box (left, top, right, bottom) of a rounded outline: the end points of its
+    absolute M, L and A commands (a quarter arc stays inside the box of its end points)."""
+    points = []
+    for command, args in re.findall(r"([MLAZ])([^MLAZ]*)", mark.element.get("d", "")):
+        numbers = list(map(float, re.findall(NUMBER, args)))
+        if command == "A" and len(numbers) == 7:
+            numbers = numbers[5:]
+        elif command == "A" or len(numbers) % 2:
+            raise ValueError(f"unsupported outline {mark.element.get('d')!r}")
+        points += [mark.point(x, y) for x, y in zip(numbers[::2], numbers[1::2])]
+    xs, ys = [x for x, _ in points], [y for _, y in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def check_connectors(texts, paths, report):
+    """Both reciprocal ratio panels lead into `Pointwise product = 1`, clear of its text."""
+    product = [(m, label) for m, label in texts if label == "Pointwise product = 1"]
+    if len(product) != 1:
+        return
+    mark, label = product[0]
+    if mark.element.get("text-anchor") != "middle":
+        report("Pointwise product = 1 must be centred so its extent is known")
+        return
+    x, y = mark.xy()
+    size = float(mark.element.get("font-size", "0"))
+    text_right = x + text_width(mark.element, label) / 2
+    wires = [(m, m.vertices()) for m in paths if m.element.get("stroke") == OUTLINE
+             and m.element.get("stroke-width") == "2" and len(m.vertices()) == 4]
+    heads = [m.vertices() for m in paths if m.element.get("stroke") == OUTLINE and len(m.vertices()) == 3]
+    for color, name in ((TEAL, "Z(ξ_ι) / Z(1)"), (BLUE, "Z(1) / Z(ξ_ι)")):
+        panels = [outline_box(m) for m in paths if m.element.get("stroke") == color
+                  and m.element.get("fill") == "none" and " A" in m.element.get("d", "")]
+        if len(panels) != 1:
+            report(f"ratio panel {name!r} must be one bordered panel")
+            continue
+        left, top, right, bottom = panels[0]
+        leads = [v for _, v in wires if 0 <= v[0][0] - right <= 4 and top < v[0][1] < bottom]
+        if len(leads) != 1:
+            report(f"ratio panel {name!r} must connect to Pointwise product = 1")
+            continue
+        tip = leads[0][-1]
+        if not (abs(tip[1] - y) <= size / 4):
+            report(f"connector from {name!r} must end level with Pointwise product = 1")
+        if tip[0] - text_right < CONNECTOR_CLEARANCE:
+            report(f"connector from {name!r} must stop {CONNECTOR_CLEARANCE} units clear of the product's text")
+        if not any(same(h[1][0], tip[0]) and same(h[1][1], tip[1]) and h[0][0] > tip[0] and h[2][0] > tip[0]
+                   for h in heads):
+            report(f"connector from {name!r} needs an arrowhead pointing into the product")
+
+
 def check_wave3(key, svg, caption, desc, svg_label, span_shift, report):
     check_prose(caption, CAPTION[key], "caption", report)
     check_prose(desc, DESCRIPTION[key], "description", report)
@@ -606,5 +675,7 @@ def check_wave3(key, svg, caption, desc, svg_label, span_shift, report):
             check_rays(texts, paths, report)
         elif key == "cutoff-kernel":
             check_kernel(texts, paths, report)
+        elif key == "long-forms":
+            check_connectors(texts, paths, report)
     except ValueError as exc:
         report(f"malformed painted SVG geometry: {exc}")

@@ -1,13 +1,88 @@
-import GRHBlueprint.Diagrams.Drawing
+import GRHBlueprint.Diagrams.Compose
 
 namespace GRHBlueprint.Diagrams
 
-open Drawing
+open Illuminate Illuminate.Diagram Drawing Compose
+
+namespace LongForms
+
+/-- Column width inside the 640-unit canvas, and the margin above and below it. -/
+private def column : Float := 592
+private def margin : Float := 24
+
+private def ratioRows (lhs : List FormulaSpan) (color : Color) (bound : List FormulaSpan) :
+    List (Align × Picture) :=
+  [(.center, mathLabel 29 lhs color), (.center, mathLabel 29 bound)]
+
+private def ratioA := ratioRows ["Z(ξ", subscript "ι", ") / Z(1)"] teal ["Height ≤ c + 2δ + n′(2x₁²b² + b)"]
+private def ratioB := ratioRows ["Z(1) / Z(ξ", subscript "ι", ")"] blue ["Height ≤ d", subscript "T", "(b + S − M)"]
+
+/-- Both ratio panels take the wider one's measured width. -/
+private def ratioWidth : Float := max (panelWidth ratioA 24) (panelWidth ratioB 24)
+
+private def heading (s : String) (color : Color) : Picture :=
+  row column (.left 20) (label s 27 color 700)
+
+/-- The figure as one column, centred on the origin. Rows keep the hand-placed scene's text, sizes
+and palette; their positions, the panel sizes and the canvas height follow from measured
+envelopes. -/
+def composed : Picture :=
+  let col := vsep 0 [
+    row column .center (label "Why a nearly full family is long" 32 ink 700),
+    gap 22,
+    row column .center <| panel blueTint (padX := 24) [
+      (Align.left 0, label "Complete the basis" 27 blue 700),
+      (Align.center, mathLabel 30 ["n forms  +  n′ auxiliary forms"]),
+      (Align.center, mathLabel 31 ["n′ = d", subscript "T", " − n"] blue)],
+    gap 18,
+    row column .center (label "The basis factor cancels between twists." 25 muted),
+    gap 16,
+    row column .center (mathLabel 31 ["Z(ξ) = det(Θ", subscript "ξ", superscript "∗", "Θ",
+      subscript "ξ", ")"]),
+    gap 20, hrule column, gap 20,
+    heading "Use the same local twist in both ratios" ink,
+    gap 18,
+    row column .center <| namedWithAnchors `ratioA <|
+      panel tealTint ratioA (border := teal) (padX := 24) (w := some ratioWidth),
+    gap 16,
+    row column .center <| namedWithAnchors `ratioB <|
+      panel blueTint ratioB (border := blue) (padX := 24) (w := some ratioWidth),
+    gap 22,
+    row column .center (namedWithAnchors `product (label "Pointwise product = 1" 28 ink 700)),
+    gap 14,
+    row column .center (label "The two signed height bounds sum to at least zero." 23 muted),
+    gap 14,
+    row column .center (mathLabel 29 ["d", subscript "T", "(M − S − b) ≤ c + 2δ + n′(2x₁²b² + b)"]),
+    gap 20, hrule column, gap 20,
+    heading "Absorb the two error terms" amber,
+    gap 16,
+    row column .center (mathLabel 29 ["n′ ≤ 4d", subscript "T", "/b²     4(2x₁² + 1/b) ≤ b ≤ S"]),
+    gap 12,
+    row column .center (mathLabel 28 ["n′(2x₁²b² + b) ≤ 4d", subscript "T", "(2x₁² + 1/b) ≤ d",
+      subscript "T", " b"]),
+    gap 20,
+    row column .center <| panel amberTint (border := amber) (padX := 28) [
+      (Align.center, mathLabel 34 ["d", subscript "T", "(M − 3S) ≤ c + 2δ"] amber),
+      (Align.center, label "Theorem C · joint bound for the family" 24 ink 600)]]
+  -- Join the two ratios on the right and lead them into their product, through named anchors.
+  let elbow := ratioWidth / 2 + 22
+  let joint (src : Lean.Name) (d : Picture) : Picture :=
+    d.connectU { point := src, shift := ⟨2, 0⟩ }
+      { point := `product.east, shift := ⟨10, 0⟩, arrowhead := some {} } elbow
+      (stroke := stroke outline 2)
+  joint `ratioB.east (joint `ratioA.east col)
+
+/-- Canvas height, from the composed extent. -/
+def canvasHeight : Nat := (Diagram.height composed + 2 * margin).ceil.toUInt64.toNat
+
+end LongForms
+
+open LongForms
 
 /-- Reciprocal heights at the same local twists give Theorem C for the chosen family. -/
 def longForms : Scene where
   id := "long-forms"
-  height := 1118
+  height := canvasHeight
   title := "Why a nearly full family is long"
   desc :=
     "Complete the n independent forms to a basis with n′ auxiliary forms, one per missing " ++
@@ -29,31 +104,6 @@ def longForms : Scene where
     "height bound, one nonzero multiplier controls the finite-place denominators across all ι. The " ++
     "budget adds a logarithmic bound on the multiplier’s archimedean conjugates to the denominator " ++
     "losses over any finite set of primes."
-  body := #[
-    text 320 35 "Why a nearly full family is long" 32 ink 700 "middle",
-    rect 24 72 592 180 blueTint,
-    text 44 101 "Complete the basis" 27 blue 700,
-    formula 320 151 30 ["n forms  +  n′ auxiliary forms"],
-    formula 320 202 31 ["n′ = d", subscript "T", " − n"] blue,
-    text 320 278 "The basis factor cancels between twists." 25 muted 400 "middle",
-    formula 320 330 31 ["Z(ξ) = det(Θ", subscript "ξ", superscript "∗", "Θ", subscript "ξ", ")"],
-    line 24 361 616 361 outline 1,
-    text 44 396 "Use the same local twist in both ratios" 27 ink 700,
-    rect 24 430 592 112 tealTint teal,
-    formula 320 459 29 ["Z(ξ", subscript "ι", ") / Z(1)"] teal,
-    formula 320 509 29 ["Height ≤ c + 2δ + n′(2x₁²b² + b)"],
-    rect 24 557 592 112 blueTint blue,
-    formula 320 587 29 ["Z(1) / Z(ξ", subscript "ι", ")"] blue,
-    formula 320 637 29 ["Height ≤ d", subscript "T", "(b + S − M)"],
-    text 320 707 "Pointwise product = 1" 28 ink 700 "middle",
-    text 320 747 "The two signed height bounds sum to at least zero." 23 muted 400 "middle",
-    formula 320 797 29 ["d", subscript "T", "(M − S − b) ≤ c + 2δ + n′(2x₁²b² + b)"],
-    line 24 838 616 838 outline 1,
-    text 44 871 "Absorb the two error terms" 27 amber 700,
-    formula 320 915 29 ["n′ ≤ 4d", subscript "T", "/b²     4(2x₁² + 1/b) ≤ b ≤ S"],
-    formula 320 959 28 ["n′(2x₁²b² + b) ≤ 4d", subscript "T", "(2x₁² + 1/b) ≤ d", subscript "T", " b"],
-    rect 24 997 592 103 amberTint amber,
-    formula 320 1026 34 ["d", subscript "T", "(M − 3S) ≤ c + 2δ"] amber,
-    text 320 1080 "Theorem C · joint bound for the family" 24 ink 600 "middle"]
+  body := #[composed.translate 320 (-(margin + ext composed Vec2.north))]
 
 end GRHBlueprint.Diagrams
