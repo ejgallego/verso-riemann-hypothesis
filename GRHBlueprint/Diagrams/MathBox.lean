@@ -1,0 +1,205 @@
+import GRHBlueprint.Diagrams.Drawing
+import GRHBlueprint.Diagrams.GlyphBounds
+
+/-! # Stacked maths labels
+
+A small TeX-style box model for figure labels that need two-dimensional layout: stacked
+fractions, evaluation bars and stretched delimiters. A `Box` knows its advance width and its ink
+ascent and descent, in em of the base size with y up from the baseline. They come from the
+`FigureFont` advances and the `GlyphBounds` of the shipped subsets, so a label's extent is known in
+Lean before any browser draws it.
+
+Every leaf is an ordinary SVG `<text>` in the figure face, so the glyph audit still sees each run.
+Structural parts are classed groups (`grh-frac` holding `grh-num`, `grh-rule` and `grh-den`;
+`grh-sub`, `grh-sup`, `grh-bar` and `grh-delim`). The label itself is a `grh-math` group whose
+`data-label` holds its linear reading. The audits rebuild that reading from the painted parts and
+check their geometry, so a label cannot pass on its attribute alone. -/
+
+namespace GRHBlueprint.Diagrams.MathBox
+
+open Illuminate Drawing
+
+/-- A laid-out mark, relative to its box's origin (left end of the baseline), in em, y up. -/
+inductive Item where
+  /-- A run with its baseline-left corner at `(x, y)`, at `scale` times the base size, stretched
+  vertically about its baseline by `stretch` (1 except for delimiters). -/
+  | run (x y scale stretch : Float) (s : String)
+  /-- A filled rectangle with lower-left corner `(x, y)`. -/
+  | rule (x y w h : Float)
+  /-- A structural part, drawn as a group with this class. -/
+  | part (cls : String) (items : Array Item)
+
+instance : Inhabited Item := ⟨.rule 0 0 0 0⟩
+
+partial def Item.shift (dx dy : Float) : Item → Item
+  | .run x y k t s => .run (x + dx) (y + dy) k t s
+  | .rule x y w h => .rule (x + dx) (y + dy) w h
+  | .part c items => .part c (items.map (·.shift dx dy))
+
+partial def Item.scale (k : Float) : Item → Item
+  | .run x y k' t s => .run (x * k) (y * k) (k * k') t s
+  | .rule x y w h => .rule (x * k) (y * k) (w * k) (h * k)
+  | .part c items => .part c (items.map (·.scale k))
+
+structure Box where
+  width : Float
+  /-- Ink above the baseline. -/
+  ascent : Float
+  /-- Ink below the baseline, positive downward. -/
+  descent : Float
+  items : Array Item := #[]
+  /-- The linear reading, in the audits' notation: `_x` for a subscript, `^{x}` for a
+  superscript, `a/b` for a fraction and `|_x` for an evaluation bar. -/
+  linear : String := ""
+deriving Inhabited
+
+/-- Layout parameters in em of the base size. Scripts match `Drawing.formula`'s tspans; the axis
+and the rules come from the face's minus sign. -/
+structure Style where
+  bold : Bool := true
+  scriptScale : Float := 0.78
+  supShift : Float := 0.44 * 0.78
+  subShift : Float := 0.24 * 0.78
+  /-- Clearance between a fraction rule and the ink of its numerator and denominator. -/
+  fracGap : Float := 0.16
+  /-- How far the rule overhangs the wider of numerator and denominator. -/
+  fracOverhang : Float := 0.08
+  /-- Space outside the rule on each side (TeX's null-delimiter space). -/
+  fracOuter : Float := 0.10
+  /-- Rule and bar strokes, relative to the minus sign's stroke. -/
+  ruleFactor : Float := 0.8
+  barFactor : Float := 0.7
+  /-- How far an evaluation bar extends past the ink of its body. -/
+  barOvershoot : Float := 0.04
+  /-- Clearance between a stretched delimiter and the ink it encloses. -/
+  delimGap : Float := 0.06
+  thick : Float := 5 / 18
+
+/-- The maths axis: the centre of the face's minus sign. -/
+def Style.axis (st : Style) : Float :=
+  let (lo, hi) := GlyphBounds.ink st.bold "−"; (lo + hi) / 2
+
+def Style.minusStroke (st : Style) : Float :=
+  let (lo, hi) := GlyphBounds.ink st.bold "−"; hi - lo
+
+def Style.rule (st : Style) : Float := st.minusStroke * st.ruleFactor
+
+/-- Height of Illuminate's `central` text baseline above the alphabetic one, in em. -/
+def central : Float := (FigureFont.ascent - FigureFont.descent) / 2
+
+namespace Box
+
+def empty : Box := { width := 0, ascent := 0, descent := 0 }
+
+/-- A run in the face. Keep spaces inside runs only; SVG drops leading and trailing ones. -/
+def text (st : Style) (s : String) : Box :=
+  let (lo, hi) := GlyphBounds.ink st.bold s
+  { width := FigureFont.width 1 st.bold s, ascent := hi, descent := -lo,
+    items := #[.run 0 0 1 1 s], linear := s }
+
+/-- Horizontal space that the linear reading ignores. -/
+def kern (w : Float) : Box := { empty with width := w }
+
+/-- Horizontal space that reads as a space. -/
+def space (w : Float) : Box := { empty with width := w, linear := " " }
+
+def moved (b : Box) (dx dy : Float) : Array Item := b.items.map (·.shift dx dy)
+
+def scale (k : Float) (b : Box) : Box :=
+  { b with width := b.width * k, ascent := b.ascent * k, descent := b.descent * k,
+           items := b.items.map (·.scale k) }
+
+def raise (dy : Float) (b : Box) : Box :=
+  { b with ascent := b.ascent + dy, descent := b.descent - dy, items := b.moved 0 dy }
+
+def wrap (cls : String) (b : Box) : Box := { b with items := #[.part cls b.items] }
+
+def hbox (bs : List Box) : Box :=
+  bs.foldl (init := empty) fun acc b =>
+    { width := acc.width + b.width, ascent := max acc.ascent b.ascent,
+      descent := max acc.descent b.descent, items := acc.items ++ b.moved acc.width 0,
+      linear := acc.linear ++ b.linear }
+
+def sup (st : Style) (base e : Box) : Box :=
+  { hbox [base, kern 0.03, wrap "grh-sup" (raise st.supShift (e.scale st.scriptScale))] with
+    linear := base.linear ++ "^{" ++ e.linear ++ "}" }
+
+def sub (st : Style) (base s : Box) : Box :=
+  { hbox [base, kern 0.01, wrap "grh-sub" (raise (-st.subShift) (s.scale st.scriptScale))] with
+    linear := base.linear ++ "_" ++ s.linear }
+
+/-- A stacked fraction centred on the maths axis. -/
+def frac (st : Style) (num den : Box) : Box :=
+  let t := st.rule
+  let ruleW := max num.width den.width + 2 * st.fracOverhang
+  let w := ruleW + 2 * st.fracOuter
+  let up := st.axis + t / 2 + st.fracGap + num.descent
+  let down := st.axis - t / 2 - st.fracGap - den.ascent
+  { width := w, ascent := up + num.ascent, descent := den.descent - down,
+    items := #[.part "grh-frac" #[
+      .part "grh-num" (num.moved ((w - num.width) / 2) up),
+      .part "grh-rule" #[.rule st.fracOuter (st.axis - t / 2) ruleW t],
+      .part "grh-den" (den.moved ((w - den.width) / 2) down)]],
+    linear := num.linear ++ "/" ++ den.linear }
+
+/-- `body` between delimiters stretched vertically to clear its ink, centred on the axis. -/
+def delim (st : Style) (l r : String) (body : Box) : Box :=
+  let (lo, hi) := GlyphBounds.ink st.bold (l ++ r)
+  let half := max (body.ascent - st.axis) (body.descent + st.axis) + st.delimGap
+  let k := max 1 (2 * half / (hi - lo))
+  let dy := st.axis - (lo + hi) * k / 2
+  let wl := FigureFont.width 1 st.bold l
+  let wr := FigureFont.width 1 st.bold r
+  let top := dy + hi * k
+  let bottom := dy + lo * k
+  { width := wl + body.width + wr, ascent := max body.ascent top,
+    descent := max body.descent (-bottom),
+    items := #[.part "grh-delim" (#[.run 0 dy 1 k l] ++ body.moved wl 0 ++
+      #[.run (wl + body.width) dy 1 k r])],
+    linear := l ++ body.linear ++ r }
+
+/-- `body|_{s}`: a bar symmetric about the axis that clears the body's ink, with the script at
+its foot, as TeX sets `\left.\right|_{…}`. -/
+def evalBar (st : Style) (body s : Box) : Box :=
+  let t := st.minusStroke * st.barFactor
+  let half := max (body.ascent - st.axis) (body.descent + st.axis) + st.barOvershoot
+  let bottom := st.axis - half
+  let script := s.scale st.scriptScale
+  let base := bottom - 0.03
+  let barX := body.width + 0.08
+  let scriptX := barX + t + 0.08
+  { width := scriptX + script.width, ascent := max body.ascent (st.axis + half),
+    descent := max body.descent (max (-bottom) (script.descent - base)),
+    items := body.items ++ #[.part "grh-bar" #[.rule barX bottom t (2 * half)],
+      .part "grh-sub" (script.moved scriptX base)],
+    linear := body.linear ++ "|_" ++ s.linear }
+
+end Box
+
+partial def Item.picture (size : Float) (color : Color) (bold : Bool) : Item → Picture
+  | .run x y k t s =>
+    let fs := size * k
+    let glyph := (Diagram.text s { fontFamily := FigureFont.family, fontSize := fs, color, bold,
+                                   anchor := .start }).translate 0 (central * fs)
+    (if t == 1 then glyph else glyph.scaleXY 1 t).translate (x * size) (y * size)
+  | .rule x y w h =>
+    (Diagram.rect (w * size) (h * size) color { width := 0 }).translate
+      ((x + w / 2) * size) ((y + h / 2) * size)
+  | .part cls items => .foreign (.mathPart cls [] none) (group (items.map (·.picture size color bold)))
+
+/-- Draw a label centred horizontally on `cx` with its baseline's central line at `y`, where
+`Drawing.formula` would put a single-line label. -/
+def Box.draw (b : Box) (st : Style) (cx y : Float) (size : Nat) (color : Color := ink) : Picture :=
+  let fs := size.toFloat
+  let label := " ".intercalate (b.linear.splitOn " " |>.filter (· ≠ ""))
+  let body := group (b.items.map (·.picture fs color st.bold))
+  (Diagram.foreign (.mathPart "grh-math" [("data-label", label), ("stroke", "none")] none) body).translate
+    (cx - b.width * fs / 2) (-(y + central * fs))
+
+/-- Draw a label centred horizontally on `cx` with its ink centred vertically on `cy`. -/
+def Box.drawInkCentred (b : Box) (st : Style) (cx cy : Float) (size : Nat) (color : Color := ink) :
+    Picture :=
+  let fs := size.toFloat
+  b.draw st cx (cy + (b.ascent - b.descent) * fs / 2 - central * fs) size color
+
+end GRHBlueprint.Diagrams.MathBox

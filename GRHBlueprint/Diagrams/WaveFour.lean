@@ -1,4 +1,5 @@
 import GRHBlueprint.Diagrams.Plot
+import GRHBlueprint.Diagrams.MathBox
 
 namespace GRHBlueprint.Diagrams
 
@@ -21,6 +22,15 @@ private def greedyTrace (ratio : Float) (color : Illuminate.Color) (hollow : Boo
     dash := if hollow then .solid else .dashed }
   return p.clip #[p.curve s 0 steps.toFloat steps, p.samples s (Array.range (steps + 1))]
 
+open MathBox Box in
+/-- `stop at 2/b² = 1/32`, with both fractions stacked. The label sits between two grid lines,
+so its fractions use a tighter gap than the default. -/
+private def stopLabel : Box :=
+  let st : Style := { fracGap := 0.10 }
+  let T := text st
+  hbox [T "stop at", space (FigureFont.width 1 true " "), frac st (T "2") (sup st (T "b") (T "2")),
+    space st.thick, T "=", space st.thick, frac st (T "1") (T "32")]
+
 def greedyTranslates : Scene where
   id := "greedy-translates"
   height := 628
@@ -28,8 +38,8 @@ def greedyTranslates : Scene where
   desc := "Until the stopping threshold is met, one can choose translates so that the full-source " ++
     "missing fraction contracts by a factor at most 3/5 when the source and target dimensions " ++
     "agree, or 4/5 when the source dimension is half the target dimension. Starting at one, " ++
-    "the two envelopes first cross 1/32 at 7 and 16 steps. With γ = 2D_X/(5d_T), the proof " ++
-    "budget ⌈log 32 / γ⌉ gives 9 and 18 steps, respectively."
+    "the two envelopes first cross the stopping threshold 2/b², which is 1/32 for b = 8, at 7 and 16 steps. " ++
+    "With γ = 2D_X/(5d_T), the proof budget ⌈log 32 / γ⌉ gives 9 and 18 steps, respectively."
   caption := "For b = 8 the full-source stopping allowance is 1/32. The proof budget is " ++
     "⌈log 32 / γ⌉ with γ = 2D_X/(5d_T). The actual span can reach the stopping threshold sooner. " ++
     "Restricting to the ramified source loses at most another 1/32, so the total missing fraction " ++
@@ -46,7 +56,8 @@ def greedyTranslates : Scene where
       p.log₂Axes #[(0,"0"), (4,"4"), (8,"8"), (12,"12"), (16,"16")]
         #[(1,"1"), (1/2,"1/2"), (1/4,"1/4"), (1/8,"1/8"), (1/16,"1/16"), (1/32,"1/32")],
       line (p.x 0) rule (p.x 18) rule amber 2.5 .dashed,
-      text 390 (rule - 17) "stop at 2/b² = 1/32" 22 amber 600 "middle",
+      -- Between the two traces, with its ink centred between the 1/16 grid line and the rule.
+      stopLabel.drawInkCentred {} 367 ((p.y ((1 / 16 : Float).log2) + rule) / 2) 24 amber,
       greedyTrace (3/5) blue true, greedyTrace (4/5) teal false,
       line (p.x 7) (p.y (7 * (3/5 : Float).log2) + 9) 246 453 blue,
       formula 215 475 24 ["D", subscript "X", " = d", subscript "T", ": 7 steps"] blue,

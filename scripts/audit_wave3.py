@@ -191,14 +191,171 @@ class Mark:
         return None
 
 
-def visible_marks(element, matrix=IDENTITY, clip=""):
-    style = element.get("style", "")
-    if (element.tag == SVG + "defs" or "hidden" in element.attrib or element.get("aria-hidden") == "true"
+MATH = "grh-math"
+
+
+def classes(element):
+    return element.get("class", "").split()
+
+
+def is_math(element):
+    """A MathBox label: a group of painted runs and rules, with its linear reading in data-label."""
+    return element.tag == SVG + "g" and MATH in classes(element)
+
+
+def math_part(element):
+    """The linear reading, without spaces, of one painted run or MathBox part."""
+    if element.tag == SVG + "text":
+        return "".join("".join(element.itertext()).split())
+    if element.tag != SVG + "g":
+        return ""
+    kind = classes(element)
+    if "grh-rule" in kind or "grh-bar" in kind:
+        painted = element.find(f".//{SVG}path") is not None
+        return ("/" if "grh-rule" in kind else "|") if painted else ""
+    inner = math_reading(element)
+    if "grh-sub" in kind:
+        return "_" + inner
+    if "grh-sup" in kind:
+        return "^{" + inner + "}"
+    return inner
+
+
+def math_reading(element):
+    """Rebuild a MathBox label's linear reading, without spaces, from its painted parts."""
+    return "".join(math_part(child) for child in element)
+
+
+def math_label(element):
+    """The declared reading when the painted parts spell it out; otherwise what is painted."""
+    declared = " ".join(element.get("data-label", "").split())
+    painted = math_reading(element)
+    return declared if painted == "".join(declared.split()) else painted
+
+
+def math_leaves(mark):
+    """(mark, enclosing MathBox parts) for every painted run and rule of a MathBox label."""
+    def walk(element, matrix, parts):
+        for child in element:
+            local = compose(matrix, svg_matrix(child.get("transform", "")))
+            if child.tag in (SVG + "text", SVG + "path"):
+                yield Mark(child, local, mark.clip), parts
+            elif child.tag == SVG + "g":
+                yield from walk(child, local, parts + (child,))
+    yield from walk(mark.element, mark.transform, ())
+
+
+def run_size(mark):
+    """Rendered font size and vertical stretch of a run (delimiters are stretched)."""
+    a, _, _, d, _, _ = mark.transform
+    return float(mark.element.get("font-size", "0")) * abs(a), abs(d / a) if a else 0
+
+
+def box(marks):
+    """Bounding box of path vertices: (left, top, right, bottom), y down."""
+    points = [p for m in marks for p in m.vertices()]
+    xs, ys = [x for x, _ in points], [y for _, y in points]
+    return (min(xs), min(ys), max(xs), max(ys)) if points else None
+
+
+def check_math(mark):
+    """Problems with the painted structure of one MathBox label (empty if sound)."""
+    label = " ".join(mark.element.get("data-label", "").split())
+    if not label:
+        return ["MathBox label without a data-label reading"]
+    painted = math_reading(mark.element)
+    problems = [] if painted == "".join(label.split()) else [
+        f"MathBox {label!r} paints {painted!r}"]
+    if any(hidden_svg(child) for child in mark.element.iter()):
+        problems.append(f"MathBox {label!r}: hidden painted part")
+    leaves = list(math_leaves(mark))
+    runs = [(m, parts) for m, parts in leaves if m.element.tag == SVG + "text"]
+    within = lambda group: [(m, parts) for m, parts in leaves if group in parts]
+    for group in mark.element.iter(SVG + "g"):
+        kind = classes(group)
+        if "grh-rule" in kind or "grh-bar" in kind:
+            paths = [m.element for m, _ in within(group) if m.element.tag == SVG + "path"]
+            if len(paths) != 1 or paths[0].get("fill") in (None, "none", "transparent"):
+                problems.append(f"MathBox {label!r}: rule must have one filled path")
+            elif paths[0].get("stroke", group.get("stroke", mark.element.get("stroke", "none"))) != "none":
+                problems.append(f"MathBox {label!r}: rule must be fill-only")
+        if "grh-frac" in kind:
+            pieces = [c for c in group if c.tag == SVG + "g"]
+            names = [next((k for k in classes(c) if k.startswith("grh-")), "") for c in pieces]
+            if names != ["grh-num", "grh-rule", "grh-den"]:
+                problems.append(f"MathBox {label!r}: fraction parts {names}, expected numerator, rule, denominator")
+                continue
+            num, rule, den = pieces
+            bar = box(m for m, _ in within(rule) if m.element.tag == SVG + "path")
+            num_runs = [m for m, _ in within(num) if m.element.tag == SVG + "text"]
+            den_runs = [m for m, _ in within(den) if m.element.tag == SVG + "text"]
+            if bar is None or not num_runs or not den_runs:
+                problems.append(f"MathBox {label!r}: fraction needs a numerator, a painted rule and a denominator")
+                continue
+            left, top, right, bottom = bar
+            if right - left <= 3 * (bottom - top):
+                problems.append(f"MathBox {label!r}: fraction rule must be a horizontal bar")
+            if any(not (m.xy()[1] < top and left <= m.xy()[0] <= right) for m in num_runs):
+                problems.append(f"MathBox {label!r}: numerator must sit above its rule, within its length")
+            if any(not (m.xy()[1] > bottom and left <= m.xy()[0] <= right) for m in den_runs):
+                problems.append(f"MathBox {label!r}: denominator must sit below its rule, within its length")
+        elif "grh-sub" in kind or "grh-sup" in kind:
+            # The base is the last run painted before the script.
+            script = [m for m, _ in within(group) if m.element.tag == SVG + "text"]
+            order = list(mark.element.iter(SVG + "text"))
+            first = order.index(script[0].element) if script else 0
+            base = [m for m, _ in runs if order.index(m.element) < first]
+            if not script or not base:
+                problems.append(f"MathBox {label!r}: script without a painted base")
+                continue
+            base = base[-1]
+            raised = all(m.xy()[1] < base.xy()[1] for m in script)
+            lowered = all(m.xy()[1] > base.xy()[1] for m in script)
+            smaller = all(run_size(m)[0] < run_size(base)[0] for m in script)
+            if not smaller or not (raised if "grh-sup" in kind else lowered):
+                problems.append(f"MathBox {label!r}: {'superscript' if 'grh-sup' in kind else 'subscript'} "
+                                f"{''.join(script[0].element.itertext())!r} must be smaller and "
+                                f"{'raised' if 'grh-sup' in kind else 'lowered'}")
+        elif "grh-bar" in kind:
+            bar = box(m for m, _ in within(group) if m.element.tag == SVG + "path")
+            order = list(mark.element.iter())
+            body = [m for m, _ in runs if order.index(m.element) < order.index(group)]
+            if bar is None or not body:
+                problems.append(f"MathBox {label!r}: evaluation bar needs a painted bar after its body")
+                continue
+            left, top, right, bottom = bar
+            if (bottom - top) <= 3 * (right - left) or any(not top <= m.xy()[1] <= bottom for m in body):
+                problems.append(f"MathBox {label!r}: evaluation bar must be vertical and span its body")
+        elif "grh-delim" in kind:
+            inside = [m for m, _ in within(group) if m.element.tag == SVG + "text"]
+            if len(inside) < 3 or any(run_size(m)[1] < 1 for m in (inside[0], inside[-1])):
+                problems.append(f"MathBox {label!r}: delimiters must enclose their body")
+                continue
+            lo = min(m.xy()[1] for m in inside[1:-1])
+            hi = max(m.xy()[1] for m in inside[1:-1])
+            for m in (inside[0], inside[-1]):
+                size, stretch = run_size(m)
+                if not (m.xy()[1] - 0.45 * size * stretch <= lo and hi <= m.xy()[1] + 0.45 * size * stretch):
+                    problems.append(f"MathBox {label!r}: delimiter {''.join(m.element.itertext())!r} "
+                                    "must stretch over its body")
+    return problems
+
+
+def hidden_svg(element):
+    return ("hidden" in element.attrib or element.get("aria-hidden") == "true"
             or element.get("display") == "none" or element.get("visibility") == "hidden"
-            or re.search(r"(?:display:\s*none|visibility:\s*hidden)", style)):
+            or re.search(r"(?:display:\s*none|visibility:\s*hidden)", element.get("style", "")))
+
+
+def visible_marks(element, matrix=IDENTITY, clip=""):
+    if element.tag == SVG + "defs" or hidden_svg(element):
         return
     matrix = compose(matrix, svg_matrix(element.get("transform", "")))
     clip = element.get("clip-path", clip)
+    if is_math(element):
+        # One label; `math_leaves` reaches its painted runs and rules.
+        yield Mark(element, matrix, clip)
+        return
     if element.tag in (SVG + "path", SVG + "text"):
         yield Mark(element, matrix, clip)
     for child in element:
@@ -222,7 +379,11 @@ def read_labels(key, text_marks, span_shift, report):
                 continue
             element = actual[i][0].element
             expected_runs = [("sub", sub) if sub else ("super", sup) for sub, sup in RUN.findall(wanted)]
-            runs = [(span_shift(span), "".join(span.itertext())) for span in element if span_shift(span)]
+            if is_math(element):
+                runs = [("sub" if "grh-sub" in classes(g) else "super", "".join("".join(g.itertext()).split()))
+                        for g in element.iter(SVG + "g") if {"grh-sub", "grh-sup"} & set(classes(g))]
+            else:
+                runs = [(span_shift(span), "".join(span.itertext())) for span in element if span_shift(span)]
             if runs != expected_runs:
                 report(f"{panel} SVG subscript/superscript runs for {wanted!r}: expected {expected_runs}, found {runs}")
     if len(labels) != offset:
@@ -433,8 +594,13 @@ def check_wave3(key, svg, caption, desc, svg_label, span_shift, report):
     check_prose(desc, DESCRIPTION[key], "description", report)
     try:
         marks = list(visible_marks(svg))
-        texts = [(mark, svg_label(mark.element)) for mark in marks if mark.element.tag == SVG + "text"]
+        texts = [(mark, svg_label(mark.element)) for mark in marks
+                 if mark.element.tag == SVG + "text" or is_math(mark.element)]
         paths = [mark for mark in marks if mark.element.tag == SVG + "path"]
+        for mark in marks:
+            if is_math(mark.element):
+                for problem in check_math(mark):
+                    report(problem)
         read_labels(key, texts, span_shift, report)
         if key == "prime-remainders":
             check_rays(texts, paths, report)

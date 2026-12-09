@@ -40,6 +40,9 @@ def superscript (label : String) : FormulaSpan := { label, baseline := .superscr
 inductive FigureSvg where
   | formula (size : Nat) (color : Color) (spans : List FormulaSpan)
   | link (href label : String)
+  /-- A part of a stacked maths label (see `MathBox`): a group with one class, extra attributes
+  and an optional SVG title. Audits read the label back from these classed parts. -/
+  | mathPart (cls : String) (attrs : List (String × String)) (title : Option String)
 
 abbrev Picture := Diagram FigureSvg
 
@@ -107,9 +110,13 @@ instance : BackendRender FigureSvg where
       "".intercalate (spans.map formulaSpanSvg) ++ "</text>"
     | .link href label =>
       s!"<a class=\"grh-spine-link\" href=\"{escapeXml href}\" aria-label=\"{escapeXml label}\">"
+    | .mathPart cls attrs title =>
+      s!"<g class=\"{cls}\"" ++ String.join (attrs.map fun (k, v) => s!" {k}=\"{escapeXml v}\"") ++ ">" ++
+        (title.map (s!"<title>{escapeXml ·}</title>") |>.getD "")
   renderClose
     | .formula .. => ""
     | .link .. => "</a>"
+    | .mathPart .. => "</g>"
 
 /-- A fixed-size drawing with a text alternative and a visible caption. Coordinates start at the
 upper left of the canvas. -/

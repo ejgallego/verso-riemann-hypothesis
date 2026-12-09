@@ -1,4 +1,5 @@
 import GRHBlueprint.Diagrams.Plot
+import GRHBlueprint.Diagrams.MathBox
 
 namespace GRHBlueprint.Diagrams
 
@@ -9,10 +10,20 @@ private def hypotheticalMark (x y : Float) : Picture :=
     |>.moveTo ⟨0, 9⟩ |>.lineTo ⟨9, 0⟩ |>.lineTo ⟨0, -9⟩ |>.lineTo ⟨-9, 0⟩ |>.close
   (Illuminate.Diagram.fromPath diamond ink { color := white, width := 2 }).translate x (-y)
 
+open MathBox Box in
+/-- `Φ_q(1) = (G_q(s)/s)′|_{s=1}`, with the quotient stacked inside stretched parentheses. -/
+private def phiAtOne : Box :=
+  let st : Style := {}
+  let T := text st
+  let quotient := delim st "(" ")" (frac st (hbox [sub st (T "G") (T "q"), T "(s)"]) (T "s"))
+  let prime := T "′"
+  hbox [sub st (T "Φ") (T "q"), T "(1)", space st.thick, T "=", space st.thick,
+    evalBar st (hbox [quotient, raise (quotient.ascent - prime.ascent) prime]) (T "s=1")]
+
 /-- Distinguish the integral's convergence domain from the continuation and its possible poles. -/
 def primeRemainders : Scene where
   id := "prime-remainders"
-  height := 1216
+  height := 1261
   title := "Which poles survive smoothing?"
   desc :=
     "Two rays compare real parts. For s with real part greater than one, the Dirichlet series and " ++
@@ -57,22 +68,22 @@ def primeRemainders : Scene where
     formula 320 510 29 ["Φ", subscript "q", "(s) = ∫₀", superscript "∞", " R", subscript "q",
       "(eᵛ)e", superscript "(1−s)v", " dv"],
     formula 320 565 29 ["= [G", subscript "q", "(s)/s − c", subscript "q", "]/(s − 1)"],
-    rect 24 633 592 166 amberTint,
+    rect 24 633 592 211 amberTint,
     circle 54 665 8 amber white,
     text 77 665 "Removable singularity at one" 27 amber 700,
-    formula 320 717 29 ["G", subscript "q", "(1) = c", subscript "q"],
-    formula 320 764 29 ["Φ", subscript "q", "(1) = (G", subscript "q", "(s)/s)′|", subscript "s=1"],
-    rect 24 823 592 369 blueTint,
-    text 44 855 "Meromorphic continuation" 27 blue 700,
-    text 44 902 "Residues for Re ρ > 0,  ρ ≠ 1" 25 ink 400,
-    formula 320 955 29 ["Res", subscript "ρ", " G", subscript "q", " = (W", subscript "ρ",
+    formula 320 708 29 ["G", subscript "q", "(1) = c", subscript "q"],
+    phiAtOne.draw {} 320 786 29,
+    rect 24 868 592 369 blueTint,
+    text 44 900 "Meromorphic continuation" 27 blue 700,
+    text 44 947 "Residues for Re ρ > 0,  ρ ≠ 1" 25 ink 400,
+    formula 320 1000 29 ["Res", subscript "ρ", " G", subscript "q", " = (W", subscript "ρ",
       " − U", subscript "ρ", ")/φ(q)"],
-    formula 320 1011 29 ["Res", subscript "ρ", " Φ", subscript "q", " = (U", subscript "ρ",
+    formula 320 1056 29 ["Res", subscript "ρ", " Φ", subscript "q", " = (U", subscript "ρ",
       " − W", subscript "ρ", ")/[φ(q)ρ(1 − ρ)]"],
-    line 44 1050 596 1050 white 3,
-    hypotheticalMark 58 1095,
-    text 82 1095 "Hypothetical point with ½ < Re ρ < 1" 25 ink 600,
-    formula 320 1152 29 ["Possible simple pole only if U", subscript "ρ", " ≠ W", subscript "ρ"]]
+    line 44 1095 596 1095 white 3,
+    hypotheticalMark 58 1140,
+    text 82 1140 "Hypothetical point with ½ < Re ρ < 1" 25 ink 600,
+    formula 320 1197 29 ["Possible simple pole only if U", subscript "ρ", " ≠ W", subscript "ρ"]]
 
 private def kernel (z t : Float) : Float := max (1 / t - 1 / z) 0
 

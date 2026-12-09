@@ -8,7 +8,8 @@ from math import ceil, log, log2
 from pathlib import Path
 from xml.etree import ElementTree
 
-from audit_wave3 import AMBER, BLUE, SVG, TEAL, WHITE, check_marker, marker_pairs, same, visible_marks
+from audit_wave3 import (AMBER, BLUE, SVG, TEAL, WHITE, check_marker, check_math, classes, is_math,
+                         marker_pairs, math_leaves, math_part, math_reading, same, visible_marks)
 
 PAGES = {
     "greedy-translates": "Spanning-and-the-second-moment",
@@ -63,6 +64,22 @@ def label(texts, name):
     return one((m for m, text in texts if text == name), f"painted label {name!r}")
 
 
+def check_stop_label(mark, rule_y, stop):
+    """The stopping allowance 2/b² = 1/32 is painted as two stacked fractions above its rule."""
+    require(is_math(mark.element), "stopping label must be a stacked MathBox label")
+    fractions = [g for g in mark.element.iter(SVG + "g") if "grh-frac" in classes(g)]
+    parts = [tuple(math_part(c) for c in g if c.tag == SVG + "g") for g in fractions]
+    b = 8
+    require(parts == [("2", "/", "b^{2}"), (str(stop.numerator), "/", str(stop.denominator))]
+            and Fraction(2, b**2) == stop,
+            f"stopping label must paint 2 over b^2 and 1 over 32 with their rules, found {parts}")
+    require(math_reading(mark.element).startswith("stopat"), "stopping label must read 'stop at'")
+    problems = check_math(mark)
+    require(not problems, "; ".join(problems))
+    lowest = max(m.xy()[1] for m, _ in math_leaves(mark) if m.element.tag == SVG + "text")
+    require(lowest < rule_y, "stopping label must sit above its dashed rule")
+
+
 def check_greedy(paths, texts):
     # The five step ticks calibrate a linear axis; each halving on the y-axis has equal height.
     def x(k):
@@ -84,7 +101,7 @@ def check_greedy(paths, texts):
     stop = Fraction(16, 8 * b**2)
     rule = segment(paths, AMBER, (x(0), y(stop)), (x(18), y(stop)), "full-source stopping rule")
     require(rule.element.get("stroke-dasharray") not in (None, "none"), "expected dashed stopping rule")
-    label(texts, f"stop at 2/b² = {stop}")
+    check_stop_label(label(texts, "stop at 2/b^{2} = 1/32"), y(stop), stop)
     label(texts, "Proof budget")
     for ratio, color, fill, radius, dash in (
         (Fraction(1), BLUE, WHITE, 7, "none"), (Fraction(1, 2), TEAL, TEAL, 4, "16 8"),
@@ -154,8 +171,12 @@ def check_exponents(paths, texts):
 
 def check_wave4(key, svg, caption, svg_label):
     marks = list(visible_marks(svg))
-    texts = [(m, svg_label(m.element)) for m in marks if m.element.tag == SVG + "text"]
+    texts = [(m, svg_label(m.element)) for m in marks if m.element.tag == SVG + "text" or is_math(m.element)]
     paths = [m for m in marks if m.element.tag == SVG + "path"]
+    for m in marks:
+        if is_math(m.element):
+            problems = check_math(m)
+            require(not problems, "; ".join(problems))
     if key == "greedy-translates":
         check_greedy(paths, texts)
     else:
@@ -165,7 +186,7 @@ def check_wave4(key, svg, caption, svg_label):
     desc = one(svg.findall(SVG + "desc"), "SVG description")
     expected = ("Until the stopping threshold is met, one can choose translates",
                 "γ = 2D_X/(5d_T)", "⌈log 32 / γ⌉", "3/5 when the source and target dimensions agree", "4/5 when the source dimension is half",
-                "7 and 16 steps", "9 and 18 steps") if key == "greedy-translates" else (
+                "stopping threshold 2/b², which is 1/32 for b = 8", "7 and 16 steps", "9 and 18 steps") if key == "greedy-translates" else (
                     "For fixed 0 < ε < 1/100 and all sufficiently large integers x",
                     "adding both corrections to the algebraic term gives the upper bound (64φ(q₀) + 3)x^(−1/2 + 6ε)",
                     "For each ε > 0 the real bound holds for all sufficiently large real x",

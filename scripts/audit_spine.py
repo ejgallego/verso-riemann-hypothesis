@@ -31,7 +31,7 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin
 from xml.etree import ElementTree
 
-from audit_wave3 import LABELS as WAVE3_LABELS, check_wave3
+from audit_wave3 import LABELS as WAVE3_LABELS, check_math, check_wave3, is_math, math_label, visible_marks
 from audit_wave4 import PAGES as WAVE4_PAGES, check_lean_sources, check_wave4
 
 SITE_ROOT = Path("_out/site")
@@ -172,7 +172,7 @@ PLACE_WEIGHT_COLORS = {
 FIGURE_LABELS = {
     **WAVE3_LABELS,
     "greedy-translates": (
-        "How many translates suffice?", "Illustrative values: b = 8", "stop at 2/b² = 1/32",
+        "How many translates suffice?", "Illustrative values: b = 8", "stop at 2/b^{2} = 1/32",
         "D_X = d_T: 7 steps", "D_X = d_T/2: 16 steps",
     ),
     "remainder-exponents": (
@@ -1399,7 +1399,9 @@ def span_shift(span):
 
 
 def svg_label(element):
-    """Read painted text with native SVG subscripts and exponents."""
+    """Read painted text with native SVG subscripts and exponents, or a stacked MathBox label."""
+    if is_math(element):
+        return math_label(element)
     parts = [element.text or ""]
     for span in element:
         value = "".join(span.itertext())
@@ -1410,6 +1412,15 @@ def svg_label(element):
             value = "^{" + value + "}"
         parts.extend((value, span.tail or ""))
     return " ".join("".join(parts).split())
+
+
+def label_elements(element):
+    """Painted labels in document order: SVG texts, with each stacked MathBox label as one."""
+    for child in element:
+        if child.tag == f"{SVG_NS}text" or is_math(child):
+            yield child
+        else:
+            yield from label_elements(child)
 
 
 def check_spine_links(svg, pages, document_base, context):
@@ -1502,7 +1513,11 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
             fail(f"{context}: {exc}")
     expected = FIGURE_LABELS[key]
     expected_counts = Counter(expected)
-    texts = [(text, svg_label(text)) for text in svg.iter(f"{SVG_NS}text")
+    for mark in visible_marks(svg):
+        if is_math(mark.element) and key not in WAVE4_PAGES:
+            for problem in check_math(mark):
+                fail(f"{context}: {problem}")
+    texts = [(text, svg_label(text)) for text in label_elements(svg)
              if "hidden" not in text.attrib and text.get("aria-hidden") != "true"]
     tracked = tuple(label for _, label in texts if label in expected_counts)
     counts = Counter(tracked)

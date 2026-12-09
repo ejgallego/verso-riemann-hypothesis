@@ -59,6 +59,11 @@ DejaVu Sans and Noto Sans Math (`GRHBlueprint/Diagrams/fonts/`, with licences). 
 baked into `GRHBlueprint/Diagrams/FigureFont.lean`, where `FigureFont.width` measures a
 single-style run in SVG user units. When measuring a label, collapse repeated spaces as the SVG renderer
 does for ordinary text. Formula runs preserve those spaces.
+The same run writes the glyphs' vertical ink bounds, measured on the shipped subsets, to
+`GRHBlueprint/Diagrams/GlyphBounds.lean`. `GRHBlueprint/Diagrams/MathBox.lean` uses both tables
+to lay out labels that need stacked fractions, evaluation bars or stretched delimiters. Each run
+is still SVG text in the face. The label's linear reading is in `data-label`, and the audits
+rebuild that reading from the painted parts and check their geometry.
 `scripts/audit_glyphs.py` rejects figure text the face cannot draw. To add characters
 or change sources, run `python3 scripts/build_figure_font.py --scan _out/site/html-multi`
 (needs `fonttools[woff]` and the Debian font packages named in `fonts/README.txt`) and rebuild.

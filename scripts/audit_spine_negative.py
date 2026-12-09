@@ -633,6 +633,60 @@ def swap_figure_parts(figure, left, right, new_left, new_right):
             + new_right + figure[right.end():])
 
 
+def group_span(markup, opening, index=0):
+    """Start and end of the index-th balanced <g> element that starts with `opening`."""
+    starts = [i for i in range(len(markup)) if markup.startswith(opening, i)]
+    start = starts[index]
+    depth = 0
+    for tag in re.finditer(r"<g\b|</g>", markup[start:]):
+        depth += 1 if tag[0] == "<g" else -1
+        if depth == 0:
+            return start, start + tag.end()
+    raise AssertionError(opening)
+
+
+def edit_math_label(figure, label, change):
+    # Keep data-label, <desc> and the caption intact: the audits must read what is painted.
+    start, end = group_span(figure, f'<g class="grh-math" data-label="{label}"')
+    changed = change(figure[start:end])
+    assert changed != figure[start:end], label
+    return figure[:start] + changed + figure[end:]
+
+
+def edit_math_part(markup, cls, change, index=0):
+    start, end = group_span(markup, f'<g class="{cls}"', index)
+    return markup[:start] + change(markup[start:end]) + markup[end:]
+
+
+def invert_fraction(markup):
+    (ns, ne), (ds, de) = group_span(markup, '<g class="grh-num"'), group_span(markup, '<g class="grh-den"')
+    inner = lambda s, e: markup[markup.index(">", s) + 1:e - len("</g>")]
+    num, den = inner(ns, ne), inner(ds, de)
+    return (markup[:ns] + '<g class="grh-num">' + den + "</g>" + markup[ne:ds]
+            + '<g class="grh-den">' + num + "</g>" + markup[de:])
+
+
+def erase_paths(markup):
+    return re.sub(r"<path\b[^>]*/>", "", markup)
+
+
+def demote_part(markup):
+    return re.sub(r'^<g class="[^"]+"', "<g", markup)
+
+
+def lower_numerator(markup):
+    # Same runs, same reading; only the numerator moves below its rule.
+    return re.sub(r"matrix\(1,0,0,1,([-0-9.]+),[-0-9.]+\)", r"matrix(1,0,0,1,\1,-40)", markup, count=1)
+
+
+def drop_runs(markup):
+    return re.sub(r"<text\b[^>]*>.*?</text>", "", markup, flags=re.S)
+
+
+STOP = "stop at 2/b^{2} = 1/32"
+PHI = "Φ_q(1) = (G_q(s)/s)′|_s=1"
+
+
 def swap_height_ratios(figure):
     rows = list(re.finditer(r'<text\b[^>]*>(<tspan>Z\((?:ξ|1\) / Z\(ξ)</tspan>.*?)</text>', figure, re.S))
     assert len(rows) == 2, rows
@@ -707,7 +761,11 @@ WAVE3_CASES = (
     ("prime-remainders", "Laplace exponent reversed", r"absolute convergence painted label 6.*\(1−s\)v",
      lambda f: change_painted_label(f, "(1−s)v", "(s−1)v")),
     ("prime-remainders", "s divisor omitted inside analytic derivative", r"removable singularity painted label 3.*\(s\)/s",
-     lambda f: change_painted_label(f, "(s)/s)′|", "(s))′|")),
+     lambda f: edit_math_label(f, PHI, lambda m: edit_math_part(m, "grh-den", drop_runs))),
+    ("prime-remainders", "evaluation bar erased with its label intact", r"MathBox .*evaluation bar needs a painted bar",
+     lambda f: edit_math_label(f, PHI, lambda m: edit_math_part(m, "grh-bar", erase_paths))),
+    ("prime-remainders", "evaluation point no longer a subscript", r"removable singularity SVG subscript/superscript runs|painted label 3.*\|s=1",
+     lambda f: edit_math_label(f, PHI, lambda m: edit_math_part(m, "grh-sub", demote_part, index=2))),
     ("prime-remainders", "zero orders reversed in G residue", r"continuation and residues painted label 3.*W_ρ − U_ρ",
      reverse_G_residue),
     ("prime-remainders", "wrong factor in residue denominator", r"continuation and residues painted label 4.*1 − ρ",
@@ -733,6 +791,28 @@ WAVE3_CASES = (
 
 def change_wave3(key, mutate, case_file):
     edit_figure(case_file(WAVE3_PAGES[key]), key, mutate)
+
+
+# The stacked stopping allowance in `greedy-translates`. Each mutation keeps its data-label.
+STOP_CASES = (
+    ("stop fraction inverted with its label intact", r"MathBox 'stop at 2/b\^\{2\} = 1/32' paints 'stopatb\^\{2\}/2=1/32'",
+     lambda m: invert_fraction(m)),
+    ("stop fraction rule erased", r"MathBox 'stop at 2/b\^\{2\} = 1/32' paints 'stopat2b\^\{2\}=1/32'",
+     lambda m: edit_math_part(m, "grh-rule", erase_paths)),
+    ("stop fraction rule given a black outline", r"rule must be fill-only",
+     lambda m: edit_math_part(m, "grh-rule", lambda g: g.replace("<path ", '<path stroke="black" ', 1))),
+    ("stop denominator hidden with its reading intact", r"hidden painted part",
+     lambda m: edit_math_part(m, "grh-den", lambda g: g.replace("<g ", '<g display="none" ', 1))),
+    ("stop exponent flattened", r"MathBox 'stop at 2/b\^\{2\} = 1/32' paints 'stopat2/b2=1/32'",
+     lambda m: edit_math_part(m, "grh-sup", demote_part)),
+    ("stop numerator moved below its rule", r"MathBox 'stop at 2/b\^\{2\} = 1/32': numerator must sit above its rule",
+     lambda m: edit_math_part(m, "grh-num", lower_numerator)),
+)
+
+
+def change_stop_label(mutate, case_file):
+    edit_figure(case_file("Spanning-and-the-second-moment/index.html"), "greedy-translates",
+                lambda figure: edit_math_label(figure, STOP, mutate))
 
 
 def alter_index_coefficient(case_file):
@@ -1043,6 +1123,8 @@ def cases(nodes):
     yield Case("baseline", figures=True)
     for key, name, expect, change in WAVE3_CASES:
         yield Case(name, expect, files=partial(change_wave3, key, change), figures=True)
+    for name, expect, change in STOP_CASES:
+        yield Case(name, expect, files=partial(change_stop_label, change), figures=True)
     for row in CASES:
         yield Case(*row)
     for row in FIGURE_CASES:
