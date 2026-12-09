@@ -86,7 +86,7 @@ $$`M-E_C\ \le\ \frac{V+2\delta}{d_T}\ \le\ M-\frac{n}{d_T}\,mR+E_{AB}.`
   combined with the translate budget in Theorem B, gives $`\delta=d_T I`.
 * {bpref "enough_forms"}[Theorem B] finds a small set of translates whose images span almost
   all of the target. They supply $`n` independent forms with $`(1-4/b^2)d_T\le n\le d_T`.
-  At the chosen scale this gives $`n\ge d_T/2`. This is where the
+  At the chosen scale this gives $`n\ge 7d_T/8`. This is where the
   {bpref "good_poincare_spread"}[second-moment estimate for the Poincaré map] enters.
 * {bpref "long_forms"}[Theorem C] bounds $`V+2\delta` from below for that same family.
   Completing it to a basis and comparing {bpref "chain_determinant"}[determinants of twisted lifts]
@@ -94,8 +94,8 @@ $$`M-E_C\ \le\ \frac{V+2\delta}{d_T}\ \le\ M-\frac{n}{d_T}\,mR+E_{AB}.`
 
 On the upper side, $`n\le d_T` lets us replace $`(n/d_T)(M+S)` by $`M+S` because the
 {bpref "main_amount_nonneg"}[main amount is nonnegative] and $`S\ge0`.
-Canceling $`M` gives $`(n/d_T)mR\le E_C+E_{AB}`. Since $`n/d_T\ge1/2` and the allowances
-are nonnegative, $`mR\le 2(E_C+E_{AB})`. Bounding this sum gives the
+Canceling $`M` gives $`(n/d_T)mR\le E_C+E_{AB}`. Since $`n/d_T\ge7/8` and the allowances
+are nonnegative, $`mR\le (8/7)(E_C+E_{AB})`. The scale bounds give $`E_C+E_{AB}\le49S` and $`56\le\log b`, yielding the
 {bpref "main_inequality"}[main inequality] $`mR\le f a(\log b)^5`.
 
 The {bpref "total_remainder_eq"}[prime-sum identity] expresses $`R` in terms of the analytic
@@ -110,9 +110,9 @@ At $`s=1` Dirichlet’s theorem handles nonprincipal characters.
 
 *Trust and axioms*
 
-The [public propositions](https://github.com/leanprover-community/riemann-hypothesis/blob/1a70e066892efb3a6b8bf5a2dee2dfcd0283e8c6/src/Statements.lean)
+The [public propositions](https://github.com/leanprover-community/riemann-hypothesis/blob/a89db00a6b74a2ef61fa873e0c665abfb5668626/src/Statements.lean)
 give the quantifiers and pole exceptions. The
-[five public theorems](https://github.com/leanprover-community/riemann-hypothesis/blob/1a70e066892efb3a6b8bf5a2dee2dfcd0283e8c6/src/Main.lean)
+[five public theorems](https://github.com/leanprover-community/riemann-hypothesis/blob/a89db00a6b74a2ef61fa873e0c665abfb5668626/src/Main.lean)
 are checked against the pinned Lean development. Across the 116 declarations shown here,
 the dependency checks find zero uses of `sorry` and exactly three axioms,
 `propext`, `Classical.choice`, and `Quot.sound`.

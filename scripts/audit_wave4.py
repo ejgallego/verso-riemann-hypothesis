@@ -199,8 +199,11 @@ def check_lean_sources():
         (analytic, "eventually_primeRemainder_natCast_le",
          ("(hε : 0 < ε) (hε_lt : ε < 1 / 100)",
           "(64 * P.q₀.totient + 3) * (x : ℝ) ^ (-1 / 2 + 6 * ε)",
-          "P.q₀.totient * (2 * (x : ℝ) ^ ε) ^ 6 / (x : ℝ) ^ (1 / 2 : ℝ) + (x : ℝ) ^ (-2 : ℝ) + "
-          "2 * (x : ℝ) ^ ε * (x : ℝ) ^ (-2 : ℝ)")),
+          "TauCeti.eventually_le_rpow_natCast_of_two_cutoffs", "D.primeRemainder_le")),
+        (tc / "NumberTheory/LFunctions/Zeros/OneSidedBound/IntegerEstimate.lean",
+         "eventually_le_rpow_natCast_of_two_cutoffs",
+         ("C * (2 * x ^ ε) ^ 6 / x ^ (1 / 2 : ℝ)", "L * |S y| ≤ 2 * x ^ (-(1 / 2) + 6 * ε)",
+          "_ ≤ (2 * x ^ ε) * x ^ (-2 : ℝ)", "(hRy y hy hylog)")),
         (analytic, "eventually_primeRemainder_le_mul_rpow",
          ("δ < 1 / 100 ∧ 6 * δ ≤ ε", "min (1 / 200) (ε / 6)")),
         (analytic, "grh", ("β - 1 = -1 / 2 + (β - 1 / 2)", "sub_pos.2 hβ", "hρ_ne hβρ", "LFunction_changeLevel _ χ h_pole")),

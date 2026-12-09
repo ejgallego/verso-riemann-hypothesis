@@ -42,7 +42,7 @@ READER_ROOT = Path("GRHBlueprint/Reader")
 CATALOG = Path(__file__).with_name("wave1_spine.json")
 PROJECT = "GRHBlueprint"
 # Published revision of GRH sources linked from the site (lakefile.lean sourceLinkTemplate).
-PUBLISHED_REV = "1a70e066892efb3a6b8bf5a2dee2dfcd0283e8c6"
+PUBLISHED_REV = "a89db00a6b74a2ef61fa873e0c665abfb5668626"
 REPO = "leanprover-community/riemann-hypothesis"
 TAUCETI_ROOT = GRH / ".lake/packages/TauCeti"
 TAUCETI_REPO = "TauCetiProject/TauCeti"
@@ -184,22 +184,22 @@ FIGURE_LABELS = {
         "Open strip 0 < Re s < 1", "Re s > ½", "1 − s for χ⁻¹",
         "Pole exception for principal χ at s = 1", "−6", "−4", "−2",
     ),
-    # New/Reduction/MainInequality.lean:93–165.
+    # New/Reduction/MainInequality.lean:135–194.
     "cancellation": (
         "M − E_C", "E_C = 3S", "(V + 2δ) / d_T", "M − (n / d_T)mR + E_AB",
-        "E_AB = S + 2I", "(n / d_T)mR ≤ E_C + E_AB", "n ≥ d_T / 2 ⇒",
-        "mR ≤ 2(E_C + E_AB) ≤ f a (log b)⁵", "S = f a (log b)⁴",
+        "E_AB = S + 2I", "(n / d_T)mR ≤ E_C + E_AB", "n ≥ 7d_T / 8 ⇒",
+        "mR ≤ 56S ≤ f a (log b)⁵", "S = f a (log b)⁴",
         "2I = 20 log(1 + 2b²) f a (log b)³", "3S = 3 f a (log b)⁴",
     ),
-    # New/UpperBound/Seesaw/SeesawIdentity.lean:653.
+    # New/UpperBound/Seesaw/SeesawIdentity.lean:675.
     "seesaw": ("Lower result = c · upper result, c ≠ 0",),
-    # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:654–670.
+    # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:660–676.
     "exchange": ("m² turns · one per square",),
     # Main.lean:10–25, and the chapter assignments in the reading roadmap.
     "spine": tuple(label for labels, _, _ in SPINE_BOXES for label in labels),
     # New/Reduction/Data/AdmissibleData.lean:141–149, :237, :260–285.
-    # Magnitudes.lean:119 gives the weight in real numbers, and
-    # New/Reduction/PrimeSums.lean:132–162 splits the two cut-offs.
+    # Magnitudes.lean:120 gives the weight in real numbers, and
+    # New/Reduction/PrimeSums.lean:134–164 splits the two cut-offs.
     "places": (
         "Infinite places of E as units modulo q₁",
         "a-places", "τ ≡ 1 mod q₀", "Weight a/x₁",
@@ -209,13 +209,13 @@ FIGURE_LABELS = {
         "Prime sums at a-places", "Long order a = xb",
         "Weight b → cut-off x", "Weight a/x₁ → cut-off x₁",
     ),
-    # New/Reduction/ShortAndEnough.lean:357 and MainInequality.lean:151–155.
+    # New/Reduction/ShortAndEnough.lean:362 and MainInequality.lean:169–173.
     "spanning": (
         "Selected translates span most of the target", "Poincaré images (schematic)",
         "Target dimension d_T",
         "d_T − n ≤ 4d_T/b²", "In particular, n ≥ d_T/2",
     ),
-    # New/Reduction/Lattices/TwistedLattice.lean:98–106, :169–188.
+    # New/Reduction/Lattices/TwistedLattice.lean:100–108, :171–192.
     "twists": (
         "Fix a pair ι ∣ ℓ", "One matrix u over 𝒪_ι", "u may depend on ι",
         "z_i = ∑_k u_ik y_k", TWIST_DETERMINANT_NORM, "Every twist allowed at ℓ",

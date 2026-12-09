@@ -88,7 +88,7 @@ def cancellation : Scene where
     "AB. M is the main amount, R is the signed total remainder, and m is the number of lifts. " ++
     "E subscript C equals 3S, and E subscript AB equals S plus 2I. Canceling M bounds the product " ++
     "of mR and the dimension ratio by the sum of the two error allowances. They are nonnegative, " ++
-    "and n is at least half the target dimension, so mR is at most twice that sum, which is at " ++
+    "and n covers at least seven eighths of the target. The sum is at most 49S, so mR is at most 56S. Since log b is at least 56, this is at " ++
     "most f times a times the fifth power of log b. S is f times a times the fourth power of " ++
     "log b. 2I is 20 times " ++
     "the logarithm of one plus twice b squared, times f times a times the third power of log b."
@@ -118,8 +118,8 @@ def cancellation : Scene where
     text 44 524 "After canceling M" 24 amber 700,
     formula 320 567 32 ["(n / d", subscript "T", ")mR ≤ E", subscript "C", " + E", subscript "AB"] amber,
     line 44 599 596 599 white 2,
-    formula 320 627 29 ["n ≥ d", subscript "T", " / 2   ⇒"] amber,
-    formula 320 670 31 ["mR ≤ 2(E", subscript "C", " + E", subscript "AB", ") ≤ f a (log b)⁵"] amber,
+    formula 320 627 29 ["n ≥ 7d", subscript "T", " / 8   ⇒"] amber,
+    formula 320 670 31 ["mR ≤ 56S ≤ f a (log b)⁵"] amber,
     rect 24 722 592 153 blueTint,
     text 44 749 "A(a)" 24 blue 700,
     text 183 749 "S = f a (log b)⁴" 25 ink,

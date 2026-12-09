@@ -67,15 +67,15 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "Unfolded the explicit zeta-zero proposition and checked its exclusions of one and −2(n + 1) and " ++
     "its real-part conclusion."),
   (`main_inequality,
-    "vbp-binding-sha256-v3:7f2e730fe6dfc11345a338ffd67fc0c084ea620c1c5c525399ce09dac4527524",
+    "vbp-binding-sha256-v3:c7992a30750f8c7f7d77235991592990d212ee935cdd989387ee053b3f446b2c",
     "Checked the admissible parameters and four scale inequalities, the signed prime-sum remainder, " ++
     "and the fifth power of the logarithm in the bound."),
   (`short_span,
-    "vbp-binding-sha256-v3:7c7fa9f8fb3c8308a8a58898a86f722296c3bb00e78f84ca4d44ff866e3d6215",
+    "vbp-binding-sha256-v3:3b49c7e34dd3079296f77ae0e7ccd0b8819a399268ac89d835bb3a4dd390d005",
     "Checked the complex span, integrality at every prime and place, all elements of the chosen group, " ++
     "and the squared lift-coordinate norm after each field automorphism with its fourth-power error."),
   (`upper_chain_datum,
-    "vbp-binding-sha256-v3:62779cdb87ad6e116772a3e27afae2c129c339622f3857c2b797d5c533cf8dd2",
+    "vbp-binding-sha256-v3:d095351e252d445ba415066760bf2cc252986610040271f4d9c6f5a557dab0d9",
     "Checked the principal level p₀p₁, vanishing away from Mq, cleared integrality away from q, " ++
     "denominator one, the empty-Q bound for every field automorphism, and joint twisted invariance."),
   (`one_sided_bound,
@@ -88,48 +88,48 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "covers every character modulo q₀ and excludes ρ = 1 throughout the strict half-plane Re ρ > " ++
     "β."),
   (`short_index,
-    "vbp-binding-sha256-v3:b080d7e7f7fafef91fb6e506fc35e4102b7a5062da040f3f3dcd5a78f07ea093",
+    "vbp-binding-sha256-v3:ba7728857e544e9808c372d0787192fff03597ba7f0b7f9fbb7e7f69abb706cc",
     "Checked the integral ramified source at every prime and place, the freedom to choose a " ++
     "translate for each family member, and the exact logarithmic index budget with a common " ++
     "carrying matrix for all twists allowed at each place."),
   (`seesaw_identity,
-    "vbp-binding-sha256-v3:c7c687811801b758bf782293562b0537d6972000a0ea3fd979634ca44ece7fe7",
+    "vbp-binding-sha256-v3:27616c866ff4b85fb9afc42813697d4a72342f48b46662dac271366f8cfc1e81",
     "Checked the Poincaré choices, allowable twists, one scalar shared across twists, and the " ++
     "twist-dependent chain datum and equality for every ramified source form."),
   (`enough_forms,
-    "vbp-binding-sha256-v3:68b6f31952e618e94e6805f447f878509aa5e989ce59e2e0ec8e5dd9e05232bf",
+    "vbp-binding-sha256-v3:11daaeae6ed6d2a62f89b9641148a7aa132896c6a22bc389a8070d6b1aa189a9",
     "Checked positivity of the target dimension, the factor 5 d_T log(1 + 2b²) in the budget, and " ++
     "the (1 − 4/b²)d_T bound for the span of normalized images of the ramified source."),
   (`good_poincare_spread,
-    "vbp-binding-sha256-v3:e331d8ac335574270a61b0cd20dc6e43b1ba037002e00f04671f86d7f8bfa434",
+    "vbp-binding-sha256-v3:97f7651a1c2d089365d512cd08a78fbdb8a6ce0f42b88c5fa5208f3a991cd108",
     "Unfolded the spreading condition and checked the full source, the translate of the scaled " ++
     "good projection, and the exact preimage bound with error 3/(16b²)."),
   (`long_forms,
-    "vbp-binding-sha256-v3:c9edd20b6d1d1f3493f5d92324c366fa01ede782806dafe2867b59459064b8a7",
+    "vbp-binding-sha256-v3:b84ef1ddb76beffa1ac37555a8f69ceec2b21924b257797c5131a8a82bc2dd51",
     "Checked the near-full dimension and independence hypotheses, the conjugate Gram " ++
     "determinants, and a single carrying matrix at each place for every allowed twist. " ++
     "Substitution of M and S gives d_T(M − 3S) ≤ c + 2δ."),
   (`chain_determinant_factorization,
-    "vbp-binding-sha256-v3:428b00638b4d61e1f1e027516eb70d4f4819466234caf17bfb36b2e3a26b4850",
+    "vbp-binding-sha256-v3:b3321e7b9854a8130a479595d99b30a9ee5b739b4cc213729cd9c2d95f970849",
     "Unfolded both Gram determinants and the quotient ratios. Checked positivity at the actual " ++
     "twist ξʲ, the common integer exponent with real half-power, the pairwise factors inside the " ++
     "target-dimension power, and the single-lift ratios outside it."),
   (`exchange_identity,
-    "vbp-binding-sha256-v3:bcabb13a1ba3daefb5c27fdeb388488eec8e33ce227434319a577c39003f919f",
+    "vbp-binding-sha256-v3:6a718dfc4e9db71d21a6a89d8b6e7e437b0b36c96a8f5e93cee3ba0e04de0759",
     "Checked the signed ranks and weights, the Schwartz vectors chosen before the modulus, and " ++
     "the nonzero scalar shared by all matched residue functions for that modulus and character. " ++
     "Its squared magnitude uses the distinct residue-field sizes and the partial Hecke factors."),
   (`one_lift_height,
-    "vbp-binding-sha256-v3:37c7a5ad3fc6bb290b2e92946a4419d3c614db86195354e81d0975e4110acc11",
+    "vbp-binding-sha256-v3:b0ad8feb8435acbe59602438a506772cd45680837eebfb210087f593d42eb2b6",
     "Checked 1 ≤ z ≤ 5r, z ≤ c(τ) ≤ 4b, exact ramification at the chosen places, and both " ++
     "regularity estimates for denominators. Unfolding the single lift gives the height bound for " ++
     "Zⱼ(1)/Zⱼ(ξ_ι^j)."),
   (`eventually_exists_data,
-    "vbp-binding-sha256-v3:53a50f5327d9b3f42da4f3a8f335ba836344a52df1177398ab4b49665019e43c",
+    "vbp-binding-sha256-v3:95a7666674654a1e283cc82a488376ce19857521965da78677832e84c3a8c38a",
     "Checked the floor at the second cut-off, all three least choices, the five scale " ++
     "inequalities, and the tower relation 2^s = m^22 against the data fields."),
   (`total_remainder_eq,
-    "vbp-binding-sha256-v3:3d20e3583ee4829c5a6a1b51e83c3fea5ddd4913b2ef1b4cd13df7e312e807d4",
+    "vbp-binding-sha256-v3:2949dd5808d16fce52976cb5fd7869aa9b13577694adc8ffd5eba5affd7a696d",
     "Checked the local cut-offs and weights, the translating class, and the signs and " ++
     "multiplicities of the centered remainders for the same prime d."),
   (`covolume_add_index_nonneg,

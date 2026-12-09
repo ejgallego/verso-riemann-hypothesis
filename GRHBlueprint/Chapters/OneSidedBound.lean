@@ -20,13 +20,16 @@ open Verso.Genre.Manual
 open Verso.Genre.Manual.InlineLean
 open Informal
 
+-- This chapter cites declarations from both RH and Tau Ceti.
+set_option verso.blueprint.externalCode.sourceLinkTemplate ""
+
 #doc (Manual) "The one-sided bound and nonvanishing" =>
 
 The {bpref "grh_half_plane"}[half-plane theorem] follows from an upper bound on a weighted prime
 remainder. Fix a positive multiple $`q_0` of $`18480` and a prime $`d` with
 $`d\equiv q_0/2-1\pmod{q_0}`. At an integer $`x`, {bpref "main_inequality"}[the main inequality]
 applied to {bpref "admissible_data"}[admissible data] bounds one term. The
-{bpref "prime_remainder_cutoff"}[prime number theorem at the larger cut-off] $`x_1` bounds the
+{bpref "prime_remainder_cutoff"}[logarithmic decay estimate at the larger cut-off] $`x_1` bounds the
 other terms. The resulting {bpref "integer_bound"}[bound at integers] extends to
 {bpref "one_sided_bound"}[a bound at real arguments]
 $`R_{q_0}(y)\le(128\,\varphi(q_0)+32)y^{-1/2+\varepsilon}` for every $`\varepsilon>0` and all
@@ -72,35 +75,38 @@ $`m\ge\sqrt{x}` and $`\log b\le 2x^\varepsilon`, so the algebraic term is at mos
 $`64\varphi(q_0)x^{-1/2+6\varepsilon}`, a power saving for $`0<\varepsilon<1/100`.
 :::
 
-:::lemma_ "eventually_exists_data_scales" (lean := "New.eventually_exists_data_scales") (leanDocstring := "New.eventually_exists_data_scales") (uses := "admissible_data") (parent := "analytic_reduction")
+:::lemma_ "prime_remainder_cutoff" (lean := "TauCeti.eventually_abs_le_rpow_of_log_rpow_decay") (leanDocstring := "TauCeti.eventually_abs_le_rpow_of_log_rpow_decay") (parent := "analytic_reduction")
 :::
 
-:::proof "eventually_exists_data_scales" (uses := "eventually_exists_data")
-Use {bpref "eventually_exists_data"}[the existence theorem for admissible data] with its lower
-bound on $`m` and the equality of the real scale with the natural cut-off.
-For large $`x` the additive constants in $`\log b\le x^\varepsilon+1` and
-$`\log x_1\ge x^{\varepsilon/6}-1` are absorbed by the relaxed bounds.
+:::proof "prime_remainder_cutoff"
+Suppose an eventual inverse-logarithmic bound of order $`B` holds for a function $`f`.
+For large $`x`, every $`y>0` with $`\log y\ge x^\delta-1` exceeds the threshold for that bound.
+Since $`\delta>0`, we also have $`x^{\delta/2}\ge 2`, so
+$`\log y\ge x^{\delta/2}`. Raising this inequality to the power $`-B` gives
+$`|f(y)|\le x^{-\delta B/2}\le x^r` when $`-\delta B/2\le r`.
 :::
 
-:::lemma_ "prime_remainder_cutoff" (lean := "New.eventually_abs_primeRemainder_exp_le") (leanDocstring := "New.eventually_abs_primeRemainder_exp_le") (uses := "prime_remainder") (parent := "analytic_reduction")
+:::lemma_ "eventually_exists_data_scales" (lean := "TauCeti.eventually_le_rpow_natCast_of_two_cutoffs") (leanDocstring := "TauCeti.eventually_le_rpow_natCast_of_two_cutoffs") (parent := "analytic_reduction")
 :::
 
-:::proof "prime_remainder_cutoff" (uses := "prime_remainder_decay")
-The larger cut-off is chosen so that its logarithm already grows as a power
-of $`x`. This lets unconditional decay on the logarithmic scale make both
-remainder corrections negligible. Apply the
-{bpref "prime_remainder_decay"}[decay theorem] at moduli $`q_0` and $`1`
-with an integer $`B\ge24/\varepsilon`. For all sufficiently large $`x`,
-both estimates apply throughout $`\ell\ge x^{\varepsilon/12}` and
-$`\ell^{-B}\le x^{-B\varepsilon/12}\le x^{-2}`.
-The data supply this lower bound for $`\ell=\log x_1`.
+:::proof "eventually_exists_data_scales" (uses := "prime_remainder_cutoff")
+For each sufficiently large integer $`x`, take the second cut-off $`y`, logarithmic scale
+$`L`, and lift count $`m` from the hypothesis. Apply the
+{bpref "prime_remainder_cutoff"}[decay estimate] to both remainders with
+$`\delta=\varepsilon/6`. The inequality $`24\le\varepsilon B` gives an error at most $`x^{-2}`
+for each. Now $`L\le x^\varepsilon+1\le2x^\varepsilon` and $`m\ge\sqrt x`.
+The main term contributes at most $`64 C x^{-1/2+6\varepsilon}`, and the two errors
+together contribute at most $`3x^{-1/2+6\varepsilon}`.
 :::
 
 :::lemma_ "integer_bound" (lean := "New.eventually_primeRemainder_natCast_le") (leanDocstring := "New.eventually_primeRemainder_natCast_le") (uses := "prime_remainder") (parent := "analytic_reduction")
 :::
 
-:::proof "integer_bound" (uses := "admissible_data, remainder_at_data, eventually_exists_data_scales, prime_remainder_cutoff")
-At a large integer $`x` choose {bpref "eventually_exists_data_scales"}[data with the required scales],
+:::proof "integer_bound" (uses := "admissible_data, remainder_at_data, eventually_exists_data_scales, eventually_exists_data, prime_remainder_decay")
+Choose an integer $`B\ge24/\varepsilon`. Apply the {bpref "prime_remainder_decay"}[prime number theorem]
+at moduli $`q_0` and $`1`, with $`\log y` as the argument of its exponential cut-off.
+At each sufficiently large integer $`x`, the {bpref "eventually_exists_data"}[admissible-data theorem]
+supplies the inputs to the {bpref "eventually_exists_data_scales"}[two-cut-off estimate],
 including $`\log b\le 2x^\varepsilon` and $`m\ge\sqrt x`. The first term in the
 {bpref "remainder_at_data"}[remainder bound at these data] is at most $`64\,\varphi(q_0)x^{-1/2+6\varepsilon}`.
 The {bpref "prime_remainder_cutoff"}[estimate at the cut-off] bounds the absolute values of the

@@ -42,8 +42,8 @@ $$`M-E_C\ \le\ \frac{V+2\delta}{d_T}\ \le\ M-\frac{n}{d_T}\,mR+E_{AB}.`
 
 {grh_figure "cancellation"}
 
-At the chosen scale, $`n\ge d_T/2>0`. After canceling $`M` and dividing by $`n/d_T`,
-the nonnegative error sum gives $`mR\le 2(E_C+E_{AB})\le f a(\log b)^5`.
+At the chosen scale, $`n\ge 7d_T/8>0`. After canceling $`M` and dividing by $`n/d_T`,
+the nonnegative error sum gives $`mR\le \tfrac87(E_C+E_{AB})\le 56S\le f a(\log b)^5`.
 
 :::theorem "main_inequality" (lean := "New.star_inequality") (leanDocstring := "New.star_inequality") (uses := "admissible_data, total_remainder") (parent := "central_inequality")
 :::
@@ -64,7 +64,9 @@ number of chosen translates. Apply the translate budget from Theorem B to take $
 Apply {bpref "long_forms"}[Theorem C] to this same family. Because the
 {bpref "main_amount_nonneg"}[main amount is nonnegative] and $`S\ge0`, the upper bound may
 replace $`n(M+S)` by $`d_T(M+S)`. Cancel $`d_T M` against the lower side to obtain
-$`nmR\le d_T(E_C+E_{AB})`. Dividing by $`n` and using $`d_T\le2n` gives the bound.
+$`nmR\le d_T(E_C+E_{AB})`. The scale bounds give $`\log(1+2b^2)\le(9/4)\log b` and hence $`I\le(45/2)S`.
+Thus $`E_C+E_{AB}\le49S`. Since $`n\ge7d_T/8`, division gives $`mR\le56S`,
+and $`56\le\log b` supplies the final factor.
 :::
 
 The {bpref "remainder_at_data"}[prime-remainder estimate at admissible data] puts this bound
