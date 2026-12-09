@@ -1,0 +1,62 @@
+{
+ "grh-figure-sans-main-regular.woff2": {
+  "source": "LiberationSans-Regular.ttf",
+  "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144",
+  "glyphs": 259,
+  "bytes": 11784,
+  "vmetrics": [
+   0.9052734375,
+   0.2119140625
+  ]
+ },
+ "grh-figure-sans-symbols-regular.woff2": {
+  "source": "DejaVuSans.ttf",
+  "sha256": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280",
+  "glyphs": 78,
+  "bytes": 6112,
+  "vmetrics": [
+   0.92822265625,
+   0.23583984375
+  ]
+ },
+ "grh-figure-sans-math-regular.woff2": {
+  "source": "NotoSansMath-Regular.ttf",
+  "sha256": "8242bd1e55368b27e32455260754cf9aa58f3ad7ea80664b66c21f1b09910d6c",
+  "glyphs": 3,
+  "bytes": 1400,
+  "vmetrics": [
+   1.069,
+   0.423
+  ]
+ },
+ "grh-figure-sans-main-bold.woff2": {
+  "source": "LiberationSans-Bold.ttf",
+  "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582",
+  "glyphs": 259,
+  "bytes": 11948,
+  "vmetrics": [
+   0.9052734375,
+   0.2119140625
+  ]
+ },
+ "grh-figure-sans-symbols-bold.woff2": {
+  "source": "DejaVuSans-Bold.ttf",
+  "sha256": "5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895",
+  "glyphs": 78,
+  "bytes": 5840,
+  "vmetrics": [
+   0.92822265625,
+   0.23583984375
+  ]
+ },
+ "grh-figure-sans-math-bold.woff2": {
+  "source": "NotoSansMath-Regular.ttf",
+  "sha256": "8242bd1e55368b27e32455260754cf9aa58f3ad7ea80664b66c21f1b09910d6c",
+  "glyphs": 3,
+  "bytes": 1388,
+  "vmetrics": [
+   1.069,
+   0.423
+  ]
+ }
+}

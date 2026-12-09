@@ -47,11 +47,21 @@ cd verso-riemann-hypothesis
 ./scripts/ro.sh lake exe vbp build
 ./scripts/ro.sh lake exe vbp check
 python3 scripts/audit_spine.py
+python3 scripts/audit_glyphs.py
 
 # Check the catalog against the compiled declarations and exercise the rendered-site audit
 ./scripts/ro.sh lake env lean scripts/check_spine_terms.lean
 python3 scripts/audit_spine_negative.py
 ```
+
+Figure labels use an embedded face, "GRH Figure Sans", built from subsets of Liberation Sans,
+DejaVu Sans and Noto Sans Math (`GRHBlueprint/Diagrams/fonts/`, with licences). Its advances are
+baked into `GRHBlueprint/Diagrams/FigureFont.lean`, where `FigureFont.width` measures a
+single-style run in SVG user units. When measuring a label, collapse repeated spaces as the SVG renderer
+does for ordinary text. Formula runs preserve those spaces.
+`scripts/audit_glyphs.py` rejects figure text the face cannot draw. To add characters
+or change sources, run `python3 scripts/build_figure_font.py --scan _out/site/html-multi`
+(needs `fonttools[woff]` and the Debian font packages named in `fonts/README.txt`) and rebuild.
 
 `scripts/ro.sh` mounts `./riemann-hypothesis` read-only via `bwrap` so Lake never modifies
 the cached upstream build tree, and sets `LEAN_SRC_PATH` so external GitHub source links

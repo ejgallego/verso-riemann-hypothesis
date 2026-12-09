@@ -1,4 +1,5 @@
 import VersoManual
+import VersoUtil.BinFiles
 import GRHBlueprint.Diagrams.Proof
 import GRHBlueprint.Diagrams.Paths
 import GRHBlueprint.Diagrams.Foundations
@@ -40,8 +41,20 @@ private def figureHtml (scene : Scene) : Verso.Output.Html :=
     </figure>
   }
 
+/-- The embedded figure face (`FigureFont`) with its README and licence notices, served under
+`-verso-data/fonts/`. Lake does not track `include_bin_dir`; `FigureFont.buildId` hashes these
+files, and this module imports `FigureFont` through the scenes, so new bytes rebuild it. -/
+private def figureFontFiles : Array (String × ByteArray) :=
+  (include_bin_dir "Diagrams/fonts").filterMap fun (name, contents) =>
+    let name := name.dropPrefix "Diagrams/" |>.copy
+    if name.endsWith ".woff2" || name.startsWith "fonts/LICENSES/" || name == "fonts/README.txt" then
+      some (name, contents)
+    else none
+
 private def explorerFiles : Std.HashSet DataFile := Id.run do
   let mut files := Std.HashSet.emptyWithCapacity
+  for (name, contents) in figureFontFiles do
+    files := files.insert ⟨name, contents⟩
   files := files.insert ⟨"cutoff/explorer.mjs", (include_str "Diagrams/explorer.mjs").toUTF8⟩
   for (x, y) in #[(2, 4), (2, 5), (3, 6)] do
     files := files.insert ⟨s!"cutoff/preset-{x}-{y}.svg", (cutoffExplorerSvg (2*x) (2*y)).toUTF8⟩
@@ -62,7 +75,8 @@ block_extension Block.grhFigure (key : String) where
       | reportError "Invalid GRH figure data" *> pure .empty
     pure (.text (scene.title ++ ". " ++ scene.desc ++ " " ++ scene.caption))
   extraDataFiles := explorerFiles
-  extraCss := [r#"
+  -- The `@font-face` rules use `-verso-data/fonts/` URLs, which resolve against each page's `<base>`.
+  extraCss := [include_str "Diagrams/fonts/face.css", r#"
 .grh-cutoff-explorer {
   max-inline-size: min(100%, 30rem);
   margin: 1.25rem auto;
@@ -77,6 +91,11 @@ block_extension Block.grhFigure (key : String) where
   max-inline-size: min(100%, 30rem);
   margin-block: 1.75rem;
   margin-inline: auto;
+}
+/* Lay figure text out from unrounded font metrics, so label widths scale exactly with the figure
+   and match the advances Lean measures (Chromium otherwise rounds advances at small sizes). */
+.grh-figure text {
+  text-rendering: geometricPrecision;
 }
 .grh-figure > svg {
   display: block;

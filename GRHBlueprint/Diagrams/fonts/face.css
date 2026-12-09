@@ -1,0 +1,48 @@
+@font-face {
+  font-family: "GRH Figure Sans";
+  src: url("-verso-data/fonts/grh-figure-sans-main-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0020-007E, U+00A7, U+00AC, U+00B0-00B3, U+00B7, U+00B9, U+00BC-00BE, U+00C0-00C2, U+00C4-00C5, U+00C7-00CB, U+00CD-00CF, U+00D1, U+00D3-00D4, U+00D6-00D8, U+00DA, U+00DC, U+00DF-00E2, U+00E4-00E5, U+00E7-00EB, U+00ED-00EF, U+00F1, U+00F3-00F4, U+00F6-00F8, U+00FA, U+00FC, U+0133, U+0391-03A1, U+03A3-03A9, U+03B1-03C9, U+03D1, U+03D5-03D6, U+03F0-03F1, U+03F5, U+1D5B, U+1D62, U+1D65, U+1EF8, U+2013-2014, U+2016, U+2018-2019, U+201C-201D, U+2020, U+2026, U+2032-2033, U+2074-2079, U+207F-2089, U+2090-2093, U+2113, U+2153-2154, U+215B, U+2202, U+220F, U+2211-2212, U+2219-221A, U+221E, U+2229, U+222B, U+2248, U+2260-2261, U+2264-2265;
+}
+@font-face {
+  font-family: "GRH Figure Sans";
+  src: url("-verso-data/fonts/grh-figure-sans-symbols-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+2070-2071, U+207A-207E, U+208A-208E, U+2095-209C, U+2102, U+2115, U+2119-211A, U+211D, U+2124, U+2190-2194, U+21A6, U+21D0, U+21D2, U+21D4, U+2200, U+2203, U+2205, U+2207-2209, U+220B, U+2213, U+2216-2218, U+221D, U+2223-2225, U+2227-2228, U+222A, U+222E, U+223C, U+2243, U+2245, U+226A-226B, U+2282-2283, U+2286-2287, U+2295, U+2297, U+22A5, U+22C5, U+22EE-22EF, U+2308-230B, U+27E8-27E9, U+27F6, U+27F9, U+2C7C;
+}
+@font-face {
+  font-family: "GRH Figure Sans";
+  src: url("-verso-data/fonts/grh-figure-sans-math-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+1D4AA, U+1D52A, U+1D52D;
+}
+@font-face {
+  font-family: "GRH Figure Sans";
+  src: url("-verso-data/fonts/grh-figure-sans-main-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0020-007E, U+00A7, U+00AC, U+00B0-00B3, U+00B7, U+00B9, U+00BC-00BE, U+00C0-00C2, U+00C4-00C5, U+00C7-00CB, U+00CD-00CF, U+00D1, U+00D3-00D4, U+00D6-00D8, U+00DA, U+00DC, U+00DF-00E2, U+00E4-00E5, U+00E7-00EB, U+00ED-00EF, U+00F1, U+00F3-00F4, U+00F6-00F8, U+00FA, U+00FC, U+0133, U+0391-03A1, U+03A3-03A9, U+03B1-03C9, U+03D1, U+03D5-03D6, U+03F0-03F1, U+03F5, U+1D5B, U+1D62, U+1D65, U+1EF8, U+2013-2014, U+2016, U+2018-2019, U+201C-201D, U+2020, U+2026, U+2032-2033, U+2074-2079, U+207F-2089, U+2090-2093, U+2113, U+2153-2154, U+215B, U+2202, U+220F, U+2211-2212, U+2219-221A, U+221E, U+2229, U+222B, U+2248, U+2260-2261, U+2264-2265;
+}
+@font-face {
+  font-family: "GRH Figure Sans";
+  src: url("-verso-data/fonts/grh-figure-sans-symbols-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+2070-2071, U+207A-207E, U+208A-208E, U+2095-209C, U+2102, U+2115, U+2119-211A, U+211D, U+2124, U+2190-2194, U+21A6, U+21D0, U+21D2, U+21D4, U+2200, U+2203, U+2205, U+2207-2209, U+220B, U+2213, U+2216-2218, U+221D, U+2223-2225, U+2227-2228, U+222A, U+222E, U+223C, U+2243, U+2245, U+226A-226B, U+2282-2283, U+2286-2287, U+2295, U+2297, U+22A5, U+22C5, U+22EE-22EF, U+2308-230B, U+27E8-27E9, U+27F6, U+27F9, U+2C7C;
+}
+@font-face {
+  font-family: "GRH Figure Sans";
+  src: url("-verso-data/fonts/grh-figure-sans-math-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+1D4AA, U+1D52A, U+1D52D;
+}

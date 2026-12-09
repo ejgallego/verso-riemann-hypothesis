@@ -1,5 +1,6 @@
 import Illuminate.Backend.SVG
 import Illuminate.Diagram
+import GRHBlueprint.Diagrams.FigureFont
 
 namespace GRHBlueprint.Diagrams.Drawing
 
@@ -48,8 +49,9 @@ instance : Backend FigureSvg where
   strokeTrace _ inner := inner
   compile mark inner := (#[DrawCmd.pushForeign mark] ++ inner).push (.popForeign mark)
 
-/-- Use a sans face with a single, precomposed not-equal glyph in both SVG text renderers. -/
-private def figureFontFamily := "Liberation Sans, Arial, DejaVu Sans, sans-serif"
+/-- The embedded face (see `FigureFont`), so every reader gets the glyphs and advances Lean
+measures. The system faces remain only as a fallback while the web font loads or fails. -/
+private def figureFontFamily := FigureFont.family
 
 private def cssColor (color : Color) : String := s!"rgb({color.r},{color.g},{color.b})"
 

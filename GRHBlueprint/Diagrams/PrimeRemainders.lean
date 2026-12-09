@@ -152,7 +152,10 @@ def cutoffExplorerSvg (shortHalf longHalf : Nat) : String := Id.run do
       cutoffChart (shortHalf.toFloat / 2) (longHalf.toFloat / 2) short long true,
       text 580 564 "Input t" 24 muted 400 "end",
       text 580 864 "Input t" 24 muted 400 "end"] }
+  -- An SVG loaded through `<img>` cannot see the page's `@font-face` rules or fetch fonts, so the
+  -- preset carries the subset of the figure face that its labels use as data URIs.
   return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 891\">" ++
-    s!"<title>Illustrative cut-offs {short} and {long}</title>" ++ scene.svgBody ++ "</svg>"
+    s!"<title>Illustrative cut-offs {short} and {long}</title>" ++
+    s!"<style>{FigureFont.presetFaceCss}</style>" ++ scene.svgBody ++ "</svg>"
 
 end GRHBlueprint.Diagrams
