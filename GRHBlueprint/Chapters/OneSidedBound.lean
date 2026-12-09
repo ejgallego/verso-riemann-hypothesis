@@ -79,10 +79,10 @@ $`64\varphi(q_0)x^{-1/2+6\varepsilon}`, a power saving for $`0<\varepsilon<1/100
 :::
 
 :::proof "prime_remainder_cutoff"
-Suppose an eventual inverse-logarithmic bound of order $`B` holds for a function $`f`.
+Suppose $`B` is a natural number and $`|f(y)|\le (\log y)^{-B}` for all sufficiently large $`y`.
 For large $`x`, every $`y>0` with $`\log y\ge x^\delta-1` exceeds the threshold for that bound.
 Since $`\delta>0`, we also have $`x^{\delta/2}\ge 2`, so
-$`\log y\ge x^{\delta/2}`. Raising this inequality to the power $`-B` gives
+$`\log y\ge x^{\delta/2}`. Taking the $`-B` power and using the assumed bound gives
 $`|f(y)|\le x^{-\delta B/2}\le x^r` when $`-\delta B/2\le r`.
 :::
 
@@ -95,7 +95,8 @@ $`L`, and lift count $`m` from the hypothesis. Apply the
 {bpref "prime_remainder_cutoff"}[decay estimate] to both remainders with
 $`\delta=\varepsilon/6`. The inequality $`24\le\varepsilon B` gives an error at most $`x^{-2}`
 for each. Now $`L\le x^\varepsilon+1\le2x^\varepsilon` and $`m\ge\sqrt x`.
-The main term contributes at most $`64 C x^{-1/2+6\varepsilon}`, and the two errors
+In the assumed two-cut-off inequality, $`C` is the coefficient of $`L^6/m`. The main term
+therefore contributes at most $`64 C x^{-1/2+6\varepsilon}`, and the two errors
 together contribute at most $`3x^{-1/2+6\varepsilon}`.
 :::
 

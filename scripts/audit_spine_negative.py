@@ -1,85 +1,184 @@
 #!/usr/bin/env python3
 """Negative controls for scripts/audit_spine.py.
 
-Each case mutates query answers, site files, Reader text, or catalog rows on
-disposable copies. It passes when the audit exits nonzero and reports
-the expected failure. The original copy must pass. Run from the repository
-root after building the site.
+First audit the supplied site and share its VBP query answers. Each mutation
+must then fail its own expected check in isolation. The baseline and figure
+mutations run all figure checks. Other mutations reuse the validated figures.
+Run from the repository root after building the site. Use --jobs 1 for serial replay.
 """
 
 import argparse
 import contextlib
 import copy
-import importlib.util
 import io
 import json
+import multiprocessing
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
-from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
+from unittest.mock import patch
 
-AUDIT = Path(__file__).with_name("audit_spine.py")
+import audit_spine as audit
+
 UNPUBLISHED = "1a631494858d10e38468b0b238c9cc174f89f4ae"
 
 
-def load_audit():
-    spec = importlib.util.spec_from_file_location("audit_spine", AUDIT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def batch_answers(site, labels):
+    """Use VBP's CLI query plans, sharing the parse of this particular manifest."""
+    keys = [("labels",)]
+    for label in labels:
+        keys.extend([("uses", label), ("status", label)])
+        if label in audit.READER_STATEMENTS:
+            keys.extend([("realizations", label), ("why-not-complete", label)])
+    binary = os.environ.get("VBP_BIN")
+    if binary and Path(binary).expanduser().resolve() != audit.VBP_DEFAULT.resolve():
+        # An explicitly selected CLI can have different query semantics.
+        audit.SITE_ROOT = site
+        return {key: audit.query(*key) for key in keys}
+    script = Path(__file__).with_name("spine_queries.lean")
+    proc = subprocess.run(["./scripts/ro.sh", "lake", "env", "lean", "--run", str(script), str(site)],
+                          input=json.dumps(keys) + "\n", capture_output=True, text=True)
+    if proc.returncode:
+        sys.exit(f"VBP batch query failed:\n{proc.stdout[-1000:]}\n{proc.stderr[-2000:]}")
+    rows = (json.loads(line) for line in proc.stdout.splitlines())
+    return dict(zip(keys, rows, strict=True))
 
 
-_answers = {}
+@dataclass(frozen=True)
+class Case:
+    name: str
+    expect: str | None = None
+    mutate: Callable | None = None
+    files: Callable | None = None
+    catalog_change: Callable | None = None
+    reader_change: Callable | None = None
+    figures: bool = False
+
+
+class Fixture:
+    """Inputs shared across cases from one generated site in this invocation."""
+
+    def __init__(self, site, catalog, work):
+        self.site = site
+        self.catalog = catalog
+        self.work = work
+        self.html = site / "html-multi"
+        self.nodes = audit.load_json(catalog)["nodes"]
+        self.answers = batch_answers(site, self.nodes)
+        self.dirs = []
+        self.files = set()
+        self.pages = {}
+        for path in self.html.rglob("*"):
+            relative = path.relative_to(self.html)
+            if path.is_dir():
+                self.dirs.append(relative)
+            else:
+                self.files.add(relative)
+                if path.suffix == ".html":
+                    self.pages[path.resolve()] = path.read_text(encoding="utf-8")
+        self.json = {}
+        for name in ("blueprint-manifest.json", "blueprint-html-cache.json"):
+            path = self.html / "-verso-data" / name
+            self.json[path.resolve()] = audit.load_json(path)
+
+    def read_text(self, path, *, encoding):
+        original = path.resolve()
+        if original in self.pages:
+            return self.pages[original]
+        return path.read_text(encoding=encoding)
+
+    def read_json(self, path):
+        original = path.resolve()
+        if original in self.json:
+            return self.json[original]
+        return audit.load_json(path)
+
 
 def answer(*args):
-    """Real `vbp query` answers from the pristine copy, cached."""
-    if args not in _answers:
-        _answers[args] = _reference.query(*args)
-    return copy.deepcopy(_answers[args])
+    return FIXTURE.answers[args]
 
 
-def run(name, expect=None, mutate=None, files=None, catalog_change=None, reader_change=None):
-    """Run the audit on a fresh copy; `expect` is a regex one FAIL line must match."""
-    site = WORK / "case"
-    shutil.rmtree(site, ignore_errors=True)
-    shutil.copytree(PRISTINE, site)
-    if files:
-        files(site / "html-multi")
-    catalog = CATALOG
-    if catalog_change:
-        data = json.loads(CATALOG.read_text(encoding="utf-8"))
-        catalog_change(data)
-        catalog = WORK / "case_catalog.json"
-        catalog.write_text(json.dumps(data), encoding="utf-8")
-    audit = load_audit()
-    if reader_change:
-        audit.READER_ROOT = site / "Reader"
-        shutil.copytree(_reference.READER_ROOT, audit.READER_ROOT)
-        reader_change(audit.READER_ROOT)
-    audit.query = lambda *args: (mutate or (lambda a, r: r))(args, answer(*args))
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        try:
-            audit.main(["--site", str(site), "--catalog", str(catalog)])
-            code = 0
-        except SystemExit as exc:
-            code = exc.code or 0
-    fails = [line for line in out.getvalue().splitlines() if line.startswith("FAIL")]
-    if expect is None:
-        ok = code == 0 and not fails
-        print(f"{'ok    ' if ok else 'BROKEN'} baseline passes: {fails[:2]}")
-    else:
-        hit = [line for line in fails if re.search(expect, line)]
+class CaseFiles:
+    """Give mutations private files. Only after editing, link in untouched inputs."""
+
+    def __init__(self, directory):
+        self.directory = directory
+        self.touched = set()
+
+    def writable(self, name):
+        relative = Path(name)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError(f"expected a relative case path: {relative}")
+        target = self.directory / relative
+        if relative not in self.touched:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            original = FIXTURE.html / relative
+            if original.is_file():
+                shutil.copyfile(original, target)
+            self.touched.add(relative)
+        return target
+
+    def complete(self):
+        for directory in FIXTURE.dirs:
+            (self.directory / directory).mkdir(parents=True, exist_ok=True)
+        for relative in FIXTURE.files - self.touched:
+            (self.directory / relative).symlink_to(FIXTURE.html / relative)
+
+
+def run(index):
+    case = CASE_LIST[index]
+    with tempfile.TemporaryDirectory(dir=FIXTURE.work) as tmp:
+        root = Path(tmp)
+        site, catalog, reader = FIXTURE.site, FIXTURE.catalog, audit.READER_ROOT
+        if case.files:
+            site = root / "site"
+            overlay = CaseFiles(site / "html-multi")
+            case.files(overlay.writable)
+            overlay.complete()
+        if case.catalog_change:
+            data = audit.load_json(catalog)
+            case.catalog_change(data)
+            catalog = root / "catalog.json"
+            catalog.write_text(json.dumps(data), encoding="utf-8")
+        if case.reader_change:
+            reader = root / "Reader"
+            shutil.copytree(audit.READER_ROOT, reader)
+            case.reader_change(reader)
+
+        def query(*args):
+            row = answer(*args)
+            return case.mutate(args, row) if case.mutate else row
+
+        with (patch.object(audit, "query", query), patch.object(audit, "READER_ROOT", reader),
+              contextlib.redirect_stdout(io.StringIO())):
+            try:
+                audit.main(["--site", str(site), "--catalog", str(catalog)], read_text=FIXTURE.read_text,
+                           read_json=FIXTURE.read_json, skip_figures=not case.figures)
+                code = 0
+            except SystemExit as exc:
+                code = exc.code
+        failures = [f"FAIL {line}" for line in audit.failures]
+        if isinstance(code, str):
+            failures.append(code)
+        if case.expect is None:
+            ok = code == 0 and not failures
+            return ok, "ok     baseline passes: []" if ok else f"BROKEN baseline: {failures[:2]}"
+        hit = [line for line in failures if re.search(case.expect, line)]
         ok = code != 0 and bool(hit)
-        print(f"{'caught' if ok else 'MISSED'} {name}: {(hit or fails or ['(no failure)'])[0][:150]}")
-    return ok
+        return ok, f"{'caught' if ok else 'MISSED'} {case.name}: {(hit or failures or ['(no failure)'])[0][:150]}"
 
 
 def on(label, kind, change):
     def mutate(args, result):
         if args == (kind, label):
+            result = copy.deepcopy(result)
             change(result)
         return result
     return mutate
@@ -142,14 +241,14 @@ def restore_reader_explanation(result):
     result["explanations"].insert(0, explanation | {"name": "reader.statement"})
 
 
-def redirect_comparison_address(html_dir):
-    edit(html_dir / "Zeros-on-the-critical-line/index.html",
+def redirect_comparison_address(case_file):
+    edit(case_file("Zeros-on-the-critical-line/index.html"),
          'data-bp-popup-address="public_half_plane/halfPlaneProof"',
          'data-bp-popup-address="public_half_plane/public_half_plane.readerCorrespondence"')
 
 
-def swap_comparison_cards(html_dir):
-    page = html_dir / "Zeros-on-the-critical-line/index.html"
+def swap_comparison_cards(case_file):
+    page = case_file("Zeros-on-the-critical-line/index.html")
     text = page.read_text(encoding="utf-8")
     stanzas = []
     for label in ("public_dirichlet_zeros", "public_rh"):
@@ -174,48 +273,48 @@ def edit_template(page, marker, change):
     page.write_text(text[:start] + window + text[end:], encoding="utf-8")
 
 
-def edit_main_comparison(html_dir, change):
-    edit_template(html_dir / "The-main-inequality/index.html",
+def edit_main_comparison(case_file, change):
+    edit_template(case_file("The-main-inequality/index.html"),
                   'data-bp-popup-address="main_inequality/main_inequality.readerCorrespondence"', change)
 
 
-def edit_main_menu(html_dir, change):
-    edit_template(html_dir / "The-main-inequality/index.html", 'data-bp-view-switcher="main_inequality"', change)
+def edit_main_menu(case_file, change):
+    edit_template(case_file("The-main-inequality/index.html"), 'data-bp-view-switcher="main_inequality"', change)
 
 
-def erase_rendered_review_note(html_dir):
-    edit_main_comparison(html_dir, lambda text: re.subn(
+def erase_rendered_review_note(case_file):
+    edit_main_comparison(case_file, lambda text: re.subn(
         r'<q class="bp_evidence_note">.*?</q>', "", text, count=1, flags=re.S))
 
 
-def redirect_lean_comparison_slot(html_dir):
-    edit_main_comparison(html_dir, lambda text: re.subn(
+def redirect_lean_comparison_slot(case_file):
+    edit_main_comparison(case_file, lambda text: re.subn(
         r'data-bp-preview-slot="Informal\.LeanCodePreview\.New\.star_inequality"',
         'data-bp-preview-slot="Informal.LeanCodePreview.New.Data.integral_forms_long"', text))
 
 
-def restore_raw_markdown_comparison(html_dir):
-    edit_main_comparison(html_dir, lambda text: re.subn(
+def restore_raw_markdown_comparison(case_file):
+    edit_main_comparison(case_file, lambda text: re.subn(
         r'<div class="bp_comparison_preview" data-bp-preview-slot="main_inequality--statement"></div>',
         '<figure class="bp_comparison_document bp_comparison_document_prose"><figcaption>Lean docstring</figcaption>'
         '<pre data-bp-document-node="main_inequality" data-bp-document-slug="markdown.statement" '
         'data-bp-document-index="0"></pre></figure>', text))
 
 
-def redirect_colength_comparison_markdown(html_dir):
-    edit_template(html_dir / "Colength-and-heights/index.html",
+def redirect_colength_comparison_markdown(case_file):
+    edit_template(case_file("Colength-and-heights/index.html"),
                   'data-bp-popup-address="colength_of_det/colength_of_det.readerCorrespondence"',
                   lambda text: re.subn('data-bp-preview-slot="colength_of_det--statement"',
                                        'data-bp-preview-slot="colength_trans--statement"', text))
 
 
-def unwrap_reader_comparison(html_dir):
-    edit_main_comparison(html_dir, lambda text: re.subn(
+def unwrap_reader_comparison(case_file):
+    edit_main_comparison(case_file, lambda text: re.subn(
         r'class="bp_comparison_document bp_comparison_document_prose"', 'class="bp_comparison_document"', text))
 
 
-def alter_cached_lean_signature(html_dir):
-    path = html_dir / "-verso-data/blueprint-html-cache.json"
+def alter_cached_lean_signature(case_file):
+    path = case_file("-verso-data/blueprint-html-cache.json")
     cache = json.loads(path.read_text(encoding="utf-8"))
     entry = next(row for row in cache["entries"] if row["key"] == "Informal.LeanCodePreview.New.star_inequality")
     entry["html"], changed = re.subn(r'>5</span></pre>', '>6</span></pre>', entry["html"])
@@ -223,59 +322,59 @@ def alter_cached_lean_signature(html_dir):
     path.write_text(json.dumps(cache), encoding="utf-8")
 
 
-def edit_reader_projection(html_dir, change):
-    path = html_dir / "-verso-data/blueprint-manifest.json"
+def edit_reader_projection(case_file, change):
+    path = case_file("-verso-data/blueprint-manifest.json")
     manifest = json.loads(path.read_text(encoding="utf-8"))
     node = next(row for row in manifest["nodes"] if row["label"] == "public_half_plane")
     change(node["realizations"])
     path.write_text(json.dumps(manifest), encoding="utf-8")
 
 
-def change_checked_through(html_dir):
+def change_checked_through(case_file):
     def change(display):
         reader = next(row for row in display["realizations"] if row["slug"] == "reader.statement")
         reader["checkedThrough"] = ["halfPlaneProof"]
-    edit_reader_projection(html_dir, change)
+    edit_reader_projection(case_file, change)
 
 
-def turn_linked_view_into_direct_check(html_dir):
+def turn_linked_view_into_direct_check(case_file):
     def change(display):
         reader = next(row for row in display["views"] if row["language"] == "reader")
         reader.update(status="complete", through=[])
-    edit_reader_projection(html_dir, change)
+    edit_reader_projection(case_file, change)
 
 
-def erase_name_breaks(html_dir):
-    edit_main_menu(html_dir, lambda text: re.subn(
+def erase_name_breaks(case_file):
+    edit_main_menu(case_file, lambda text: re.subn(
         r'<code>New\.<wbr\s*/?>star_<wbr\s*/?>inequality</code>', '<code>New.star_inequality</code>', text))
 
 
-def erase_reader_menu_mark(html_dir):
-    edit_main_menu(html_dir, lambda text: re.subn(
+def erase_reader_menu_mark(case_file):
+    edit_main_menu(case_file, lambda text: re.subn(
         r'(data-bp-view-choice="reader"[^>]*data-bp-view-status-text=")reviewed against Lean',
         r'\1not assessed', text))
 
 
-def delay_comparison_label_hydrator(html_dir):
-    page = html_dir / "The-main-inequality/index.html"
+def delay_comparison_label_hydrator(case_file):
+    page = case_file("The-main-inequality/index.html")
     text = page.read_text(encoding="utf-8")
-    labels = f'<script type="module" src="{_reference.COMPARISON_LABELS_MODULE}"></script>'
-    runtime = f'<script type="module" src="{_reference.PAGE_RUNTIME_MODULE}"></script>'
+    labels = f'<script type="module" src="{audit.COMPARISON_LABELS_MODULE}"></script>'
+    runtime = f'<script type="module" src="{audit.PAGE_RUNTIME_MODULE}"></script>'
     assert text.count(labels) == text.count(runtime) == 1
     page.write_text(text.replace(labels, "").replace(runtime, runtime + labels), encoding="utf-8")
 
 
-def clip_linked_review_badge(html_dir):
-    page = html_dir / "The-main-inequality/index.html"
+def clip_linked_review_badge(case_file):
+    page = case_file("The-main-inequality/index.html")
     text = page.read_text(encoding="utf-8")
-    selector = re.escape(_reference.LINKED_SEGMENT_STATUS)
+    selector = re.escape(audit.LINKED_SEGMENT_STATUS)
     text, changed = re.subn(rf"({selector}\s*\{{[^}}]*?white-space:\s*)normal\b", r"\1nowrap", text)
     assert changed
     page.write_text(text, encoding="utf-8")
 
 
-def mislabel_cached_structure_group(html_dir):
-    path = html_dir / "-verso-data/blueprint-html-cache.json"
+def mislabel_cached_structure_group(case_file):
+    path = case_file("-verso-data/blueprint-html-cache.json")
     cache = json.loads(path.read_text(encoding="utf-8"))
     structure = next(row for row in cache["entries"] if row["key"] == "Informal.LeanCodePreview.New.Data.IsChainDatum")
     structure["html"], changed = re.subn(
@@ -284,16 +383,16 @@ def mislabel_cached_structure_group(html_dir):
     path.write_text(json.dumps(cache), encoding="utf-8")
 
 
-def stale_projected_reader_evidence(html_dir):
+def stale_projected_reader_evidence(case_file):
     def change(display):
         link = next(row for row in display["links"] if row["name"] == "public_half_plane.readerCorrespondence")
         evidence = link["claims"][0]["requirements"][0]["evidence"][0]
         evidence.update(current=False, mismatch="stale-content")
-    edit_reader_projection(html_dir, change)
+    edit_reader_projection(case_file, change)
 
 
-def alter_captured_markdown(html_dir):
-    path = html_dir / "-verso-data/blueprint-manifest.json"
+def alter_captured_markdown(case_file):
+    path = case_file("-verso-data/blueprint-manifest.json")
     manifest = json.loads(path.read_text(encoding="utf-8"))
     node = next(row for row in manifest["nodes"] if row["label"] == "public_half_plane")
     markdown = next(row for row in node["realizations"]["realizations"] if row["slug"] == "markdown.statement")
@@ -303,8 +402,8 @@ def alter_captured_markdown(html_dir):
     path.write_text(json.dumps(manifest), encoding="utf-8")
 
 
-def alter_chapter_body(html_dir):
-    page = html_dir / "Zeros-on-the-critical-line/index.html"
+def alter_chapter_body(case_file):
+    page = case_file("Zeros-on-the-critical-line/index.html")
     text = page.read_text(encoding="utf-8")
     anchor = text.index('id="--informal-preview-public_half_plane--statement"')
     body = text.index('<div class="bp_content', anchor)
@@ -312,12 +411,12 @@ def alter_chapter_body(html_dir):
     page.write_text(text[:at] + "s = 0" + text[at + 5:], encoding="utf-8")
 
 
-def alter_cached_body(html_dir):
-    edit_cached_statement(html_dir, "public_half_plane", lambda body: body.replace("s = 1", "s = 0", 1))
+def alter_cached_body(case_file):
+    edit_cached_statement(case_file, "public_half_plane", lambda body: body.replace("s = 1", "s = 0", 1))
 
 
-def erase_cached_panel(html_dir):
-    path = html_dir / "-verso-data/blueprint-html-cache.json"
+def erase_cached_panel(case_file):
+    path = case_file("-verso-data/blueprint-html-cache.json")
     data = json.loads(path.read_text(encoding="utf-8"))
     for entry in data["entries"]:
         if entry["key"] == "Informal.LeanCodePreview.LFunction_ne_zero_of_half_lt_re":
@@ -330,8 +429,8 @@ def swap_same_file_document(result):
     realization(result, "markdown")["value"]["documents"] = realization(other, "markdown")["value"]["documents"]
 
 
-def drop_cached_list_item(html_dir):
-    path = html_dir / "-verso-data/blueprint-html-cache.json"
+def drop_cached_list_item(case_file):
+    path = case_file("-verso-data/blueprint-html-cache.json")
     data = json.loads(path.read_text(encoding="utf-8"))
     for entry in data["entries"]:
         if entry["key"] == "covolume_add_index_nonneg--statement":
@@ -339,8 +438,8 @@ def drop_cached_list_item(html_dir):
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def edit_cached_statement(html_dir, label, change):
-    path = html_dir / "-verso-data/blueprint-html-cache.json"
+def edit_cached_statement(case_file, label, change):
+    path = case_file("-verso-data/blueprint-html-cache.json")
     data = json.loads(path.read_text(encoding="utf-8"))
     for entry in data["entries"]:
         if entry["key"] == f"{label}--statement":
@@ -362,27 +461,27 @@ def move_item_boundary(html):
                   r"; \1</p></li><li><p>", html, count=1)
 
 
-def flatten_chapter_list(html_dir):
-    page = html_dir / "Twisted-lattices/index.html"
+def flatten_chapter_list(case_file):
+    page = case_file("Twisted-lattices/index.html")
     text = page.read_text(encoding="utf-8")
-    body = _reference.statement_body(text, "covolume_add_index_nonneg")
+    body = audit.statement_body(text, "covolume_add_index_nonneg")
     assert body and "<li" in body
     page.write_text(text.replace(body, list_items_to_paragraphs(body), 1), encoding="utf-8")
 
 
-def unpublished_links(html_dir):
-    edit(html_dir / "Zeros-on-the-critical-line/index.html", _reference.PUBLISHED_REV, UNPUBLISHED)
+def unpublished_links(case_file):
+    edit(case_file("Zeros-on-the-critical-line/index.html"), audit.PUBLISHED_REV, UNPUBLISHED)
 
 
-def erase_graph_edge(html_dir):
-    path = html_dir / "-verso-data/blueprint-manifest.json"
+def erase_graph_edge(case_file):
+    path = case_file("-verso-data/blueprint-manifest.json")
     data = json.loads(path.read_text(encoding="utf-8"))
     data["graphs"][0]["edges"].pop()
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def move_group_member(html_dir):
-    path = html_dir / "-verso-data/blueprint-manifest.json"
+def move_group_member(case_file):
+    path = case_file("-verso-data/blueprint-manifest.json")
     data = json.loads(path.read_text(encoding="utf-8"))
     groups = {group["label"]: group for group in data["groups"]}
     public = groups["public_conclusions"]["entries"]
@@ -392,8 +491,8 @@ def move_group_member(html_dir):
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def erase_group_view(html_dir):
-    path = html_dir / "-verso-data/blueprint-manifest.json"
+def erase_group_view(case_file):
+    path = case_file("-verso-data/blueprint-manifest.json")
     data = json.loads(path.read_text(encoding="utf-8"))
     views = data["graphs"][0]["variants"]
     count = len(views)
@@ -402,34 +501,34 @@ def erase_group_view(html_dir):
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def erase_overview_edge(html_dir):
-    path = html_dir / "-verso-data/blueprint-manifest.json"
+def erase_overview_edge(case_file):
+    path = case_file("-verso-data/blueprint-manifest.json")
     data = json.loads(path.read_text(encoding="utf-8"))
     graph = data["graphs"][0]
     overview = next(view for view in graph["variants"] if view["key"] == "group")
     dot = overview["dot"]
-    edge = _reference.DOT_EDGE.search(dot)
+    edge = audit.DOT_EDGE.search(dot)
     assert edge is not None
     overview["dot"] = dot[:edge.start()] + dot[dot.index("\n", edge.end()) + 1:]
     path.write_text(json.dumps(data), encoding="utf-8")
 
-    page = html_dir / "Dependency-Graph/index.html"
+    page = case_file("Dependency-Graph/index.html")
     text = page.read_text(encoding="utf-8")
     payload = re.search(r'<script type="application/json" class="bp-graph-data">(.*?)</script>', text, re.S)
     assert payload is not None
     page.write_text(text[:payload.start(1)] + json.dumps(graph) + text[payload.end(1):], encoding="utf-8")
 
 
-def misdirect_landing_reference(html_dir):
-    page = html_dir / "index.html"
+def misdirect_landing_reference(case_file):
+    page = case_file("index.html")
     text = page.read_text(encoding="utf-8")
-    trigger = _reference.REFERENCE_TRIGGER.search(text)
+    trigger = audit.REFERENCE_TRIGGER.search(text)
     assert trigger is not None
-    rendered = _reference.REFERENCE_LINK.match(text, trigger.end())
+    rendered = audit.REFERENCE_LINK.match(text, trigger.end())
     assert rendered is not None
-    href = _reference.html_attribute(rendered["attrs"], "href")
+    href = audit.html_attribute(rendered["attrs"], "href")
     assert href
-    data = json.loads((html_dir / "-verso-data/blueprint-manifest.json").read_text(encoding="utf-8"))
+    data = FIXTURE.read_json(FIXTURE.html / "-verso-data/blueprint-manifest.json")
     other = next(p["href"] for p in data["previews"]
                  if p["key"] in {"main_inequality--statement", "enough_forms--statement"} and p["href"] != href)
     changed = rendered[0].replace(f'href="{href}"', f'href="{other}"', 1)
@@ -437,15 +536,15 @@ def misdirect_landing_reference(html_dir):
     page.write_text(text[:rendered.start()] + changed + text[rendered.end():], encoding="utf-8")
 
 
-def swap_landing_references(html_dir):
-    page = html_dir / "index.html"
+def swap_landing_references(case_file):
+    page = case_file("index.html")
     text = page.read_text(encoding="utf-8")
-    first, second = list(_reference.REFERENCE_TRIGGER.finditer(text))[:2]
-    assert (_reference.html_attribute(first[0], "data-bp-preview-header-label")
-            != _reference.html_attribute(second[0], "data-bp-preview-header-label"))
+    first, second = list(audit.REFERENCE_TRIGGER.finditer(text))[:2]
+    assert (audit.html_attribute(first[0], "data-bp-preview-header-label")
+            != audit.html_attribute(second[0], "data-bp-preview-header-label"))
     ends = []
     for trigger in (first, second):
-        link = _reference.REFERENCE_LINK.match(text, trigger.end())
+        link = audit.REFERENCE_LINK.match(text, trigger.end())
         assert link is not None and text.startswith("</span>", link.end())
         ends.append(link.end() + len("</span>"))
     first_end, second_end = ends
@@ -454,12 +553,12 @@ def swap_landing_references(html_dir):
     page.write_text(changed, encoding="utf-8")
 
 
-def swap_landing_chapters(html_dir):
-    page = html_dir / "index.html"
+def swap_landing_chapters(case_file):
+    page = case_file("index.html")
     text = page.read_text(encoding="utf-8")
     toc = re.search(r'<ol class="section-toc">(.*?)</ol>', text, re.S)
     assert toc is not None
-    chapters = json.loads(CATALOG.read_text(encoding="utf-8"))["chapters"]
+    chapters = audit.load_json(FIXTURE.catalog)["chapters"]
     slugs = {chapters[chapter] for chapter in ("CriticalLine", "OneSidedBound")}
     links = [m for m in re.finditer(r'<a href="([^"]+)"[^>]*>.*?</a>', toc[1], re.S)
              if m[1].partition("/#")[0] in slugs]
@@ -470,28 +569,28 @@ def swap_landing_chapters(html_dir):
     page.write_text(text[:toc.start(1)] + changed + text[toc.end(1):], encoding="utf-8")
 
 
-def wrong_tau_source(html_dir):
-    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+def wrong_tau_source(case_file):
+    catalog = audit.load_json(FIXTURE.catalog)
     height = catalog["nodes"]["height_le"]
-    path = html_dir / catalog["chapters"][height["chapter"]] / "index.html"
+    path = case_file(catalog["chapters"][height["chapter"]] + "/index.html")
     text = path.read_text(encoding="utf-8")
-    (start,) = _reference.panels(text, height["decl"])
-    panel = _reference.element_at(text, start)
-    old = f"https://github.com/{_reference.TAUCETI_REPO}/blob/{_reference.TAUCETI_REV}/"
-    new = f"https://github.com/{_reference.REPO}/blob/{_reference.PUBLISHED_REV}/"
+    (start,) = audit.panels(text, height["decl"])
+    panel = audit.element_at(text, start)
+    old = f"https://github.com/{audit.TAUCETI_REPO}/blob/{audit.TAUCETI_REV}/"
+    new = f"https://github.com/{audit.REPO}/blob/{audit.PUBLISHED_REV}/"
     assert panel.count(old) == 1
     edit(path, panel, panel.replace(old, new))
 
 
-def erase_proof_anchor(html_dir):
-    edit(html_dir / "Integral-forms-are-long/index.html",
+def erase_proof_anchor(case_file):
+    edit(case_file("Integral-forms-are-long/index.html"),
          'id="--informal-preview-long_forms--proof"',
          'id="--informal-preview-long_forms--proof-missing"')
 
 
 def find_figure(document, key):
-    matches = [match for match in _reference.FIGURE_MARKUP.finditer(document)
-               if _reference.html_attribute(match["attrs"], "id") == f"grh-figure-{key}"]
+    matches = [match for match in audit.FIGURE_MARKUP.finditer(document)
+               if audit.html_attribute(match["attrs"], "id") == f"grh-figure-{key}"]
     assert len(matches) == 1, (key, len(matches))
     return matches[0]
 
@@ -632,39 +731,21 @@ WAVE3_CASES = (
 )
 
 
-def run_wave3_controls(html_dir):
-    """Run isolated mutations through the same figure checker used in the full audit."""
-    pages = {page: (html_dir / page).read_text(encoding="utf-8") for page in set(WAVE3_PAGES.values())}
-    figures = {key: find_figure(pages[page], key)[0] for key, page in WAVE3_PAGES.items()}
-    outcomes = []
-    for key, name, expect, mutate in WAVE3_CASES:
-        page = WAVE3_PAGES[key]
-        original = figures[key]
-        changed = mutate(original)
-        assert changed != original, name
-        _reference.failures.clear()
-        with contextlib.redirect_stdout(io.StringIO()):
-            ids = Counter(_reference.HTML_ID.findall(pages[page].replace(original, changed, 1)))
-            _reference.check_figure(changed, ids, f"grh-figure-{key}", key, f"{page}: figure {key}",
-                                    pages, _reference.FIGURE_SITE_ROOT)
-        found = [message for message in _reference.failures if re.search(expect, message)]
-        outcomes.append(bool(found))
-        diagnostic = (found or _reference.failures or ["(no failure)"])[0]
-        print(f"{'caught' if found else 'MISSED'} {name}: {diagnostic}")
-    return outcomes
+def change_wave3(key, mutate, case_file):
+    edit_figure(case_file(WAVE3_PAGES[key]), key, mutate)
 
 
-def alter_index_coefficient(html_dir):
-    edit_figure(html_dir / "The-main-inequality/index.html", "cancellation",
+def alter_index_coefficient(case_file):
+    edit_figure(case_file("The-main-inequality/index.html"), "cancellation",
                 lambda figure: change_painted_label(figure, "20 log(1 + 2b²)", "21 log(1 + 2b²)"))
 
 
-def alter_spanning_fraction(html_dir):
-    edit_figure(html_dir / "Spanning-and-the-second-moment/index.html", "spanning",
+def alter_spanning_fraction(case_file):
+    edit_figure(case_file("Spanning-and-the-second-moment/index.html"), "spanning",
                 lambda figure: change_painted_label(figure, "4d", "5d"))
 
 
-def swap_place_weights(html_dir):
+def swap_place_weights(case_file):
     def swap(figure):
         # Swap the a-place weight and the selected b-place weight. Both values
         # still occur the right number of times, but they describe wrong rows.
@@ -672,31 +753,31 @@ def swap_place_weights(html_dir):
         figure = change_painted_label(figure, ">b = a/x<", ">Weight a/x₁<")
         return change_painted_label(figure, ">swap-weight-placeholder<", ">b = a/x<")
 
-    edit_figure(html_dir / "Admissible-data-and-the-target-lattice/index.html", "places", swap)
+    edit_figure(case_file("Admissible-data-and-the-target-lattice/index.html"), "places", swap)
 
 
-def repaint_place_weight(html_dir):
-    edit_figure(html_dir / "Admissible-data-and-the-target-lattice/index.html", "places",
+def repaint_place_weight(case_file):
+    edit_figure(case_file("Admissible-data-and-the-target-lattice/index.html"), "places",
                 lambda figure: edit_painted_label(figure, ">Weight a/x₁<",
                     lambda label: label.replace('fill="rgb(17,107,102)"', 'fill="rgb(143,74,22)"', 1)))
 
 
-def flatten_twists_exponent(html_dir):
+def flatten_twists_exponent(case_file):
     # The serialized math still has the expected textual notation. It has lost
     # its actual raised exponent, which is an independent figure requirement.
-    edit_figure(html_dir / "Twisted-lattices/index.html", "twists",
+    edit_figure(case_file("Twisted-lattices/index.html"), "twists",
                 lambda figure: re.sub(r'<tspan\b[^>]*baseline-shift="[^"]*"[^>]*>−e\(ℓ\)</tspan>',
                                       "<tspan>^{−e(ℓ)}</tspan>", figure, count=1))
 
 
-def misdirect_spine_box(html_dir):
-    edit_figure(html_dir / "index.html", "spine",
+def misdirect_spine_box(case_file):
+    edit_figure(case_file("index.html"), "spine",
                 lambda figure: figure.replace('href="The-main-inequality/"',
                                               'href="Spanning-and-the-second-moment/"', 1))
 
 
-def break_spine_mount(html_dir):
-    path = html_dir / "index.html"
+def break_spine_mount(case_file):
+    path = case_file("index.html")
     text = path.read_text(encoding="utf-8")
     match = re.search(r'<base\b[^>]*>', text)
     if match:
@@ -705,28 +786,28 @@ def break_spine_mount(html_dir):
         edit(path, "</head>", '<base href="/"></head>')
 
 
-def erase_spine_destination(html_dir):
-    edit(html_dir / "The-one-sided-bound-and-nonvanishing/index.html",
+def erase_spine_destination(case_file):
+    edit(case_file("The-one-sided-bound-and-nonvanishing/index.html"),
          'id="--informal-preview-one_sided_bound--statement"',
          'id="--informal-preview-one_sided_bound--statement-missing"')
 
 
-def remove_twists_description(html_dir):
-    edit_figure(html_dir / "Twisted-lattices/index.html", "twists",
+def remove_twists_description(case_file):
+    edit_figure(case_file("Twisted-lattices/index.html"), "twists",
                 lambda figure: re.sub(r"<desc\b[^>]*>.*?</desc>", "", figure, count=1, flags=re.S))
 
 
-def redirect_seesaw_title(html_dir):
-    edit_figure(html_dir / "The-seesaw-identity-and-bounds-for-the-composite-lift/index.html", "seesaw",
+def redirect_seesaw_title(case_file):
+    edit_figure(case_file("The-seesaw-identity-and-bounds-for-the-composite-lift/index.html"), "seesaw",
                 lambda figure: figure.replace('aria-labelledby="grh-figure-seesaw-title"',
                                               'aria-labelledby="grh-figure-seesaw-desc"', 1))
 
 
-def move_exchange_figure(html_dir):
-    source = html_dir / "The-determinant-lower-bound/index.html"
+def move_exchange_figure(case_file):
+    source = case_file("The-determinant-lower-bound/index.html")
     figure = find_figure(source.read_text(encoding="utf-8"), "exchange")[0]
     edit(source, figure, "")
-    edit(html_dir / "Blueprint-Summary/index.html", "</body>", figure + "</body>")
+    edit(case_file("Blueprint-Summary/index.html"), "</body>", figure + "</body>")
 
 
 def attach_detached_fixture(catalog):
@@ -817,7 +898,7 @@ CASES = [
      None, redirect_colength_comparison_markdown),
     ("Chapter 11 polar remainder loses its Reader menu",
      r"realization switcher cohort: .*missing.*polar_prime_remainder",
-     None, lambda d: edit(d / "Weighted-prime-remainders-and-their-poles/index.html",
+     None, lambda d: edit(d("Weighted-prime-remainders-and-their-poles/index.html"),
                           'data-bp-view-switcher="polar_prime_remainder"', 'data-bp-inert-switcher')),
     ("forward volume-ratio Reader evidence marked stale",
      r"height_volume_div: Reader correspondence lacks current passing Astra evidence",
@@ -827,25 +908,25 @@ CASES = [
      None, unwrap_reader_comparison),
     ("prose style retains the code font",
      r"The-main-inequality/index.html: comparison prose must wrap in the proportional text font",
-     None, lambda d: edit(d / "The-main-inequality/index.html",
+     None, lambda d: edit(d("The-main-inequality/index.html"),
                           "font-family: var(--verso-text-font-family, inherit);",
                           "font-family: monospace;", count=-1)),
     ("long Lean menu name loses its word break opportunities",
      r"main_inequality: Lean menu name must allow breaks", None, erase_name_breaks),
     ("ArrowRight no longer advances focus and selection",
      r"realization view runtime: bindRadioKeys lacks keyboard selection",
-     None, lambda d: edit(d / "-verso-data/Informal/Block/realization-views.mjs",
+     None, lambda d: edit(d("-verso-data/Informal/Block/realization-views.mjs"),
                           "ArrowRight: 1", "ArrowRight: 0")),
     ("narrow radio row loses the single roving tab stop",
      r"realization view runtime: applyCard lacks keyboard selection",
-     None, lambda d: edit(d / "-verso-data/Informal/Block/realization-views.mjs",
+     None, lambda d: edit(d("-verso-data/Informal/Block/realization-views.mjs"),
                           "syncRadioTabStops(card.segments);", "")),
     ("comparison label hydrator starts after direct comparison links open",
      r"The-main-inequality/index.html: comparison label hydrator must load once in the head before the page runtime",
      None, delay_comparison_label_hydrator),
     ("comparison label module calls a runner instead of registering its hook",
      r"comparison label hydrator: generated module must register the shared VBP hydration hook",
-     None, lambda d: edit(d / _reference.COMPARISON_LABELS_MODULE, "{ registerPreviewHydrator }",
+     None, lambda d: edit(d(audit.COMPARISON_LABELS_MODULE), "{ registerPreviewHydrator }",
                           "{ runPreviewHydrators as registerPreviewHydrator }")),
     ("narrow Reader rows clip the full reviewed-against-Lean badge",
      r"The-main-inequality/index.html: narrow radio rows must allow the full linked review badge to wrap",
@@ -910,9 +991,9 @@ CASES = [
     ("source links to the unpublished revision", r"expected leanprover-community/riemann-hypothesis@",
      None, unpublished_links),
     ("stale nested page", r"unexpected \(stale\?\) page The-main-inequality/Old/index\.html", None,
-     lambda d: ((d / "The-main-inequality/Old").mkdir(), (d / "The-main-inequality/Old/index.html")
+     lambda d: (d("The-main-inequality/Old").mkdir(), (d("The-main-inequality/Old/index.html"))
                 .write_text("x"))),
-    ("missing homepage", r"missing page index\.html", None, lambda d: (d / "index.html").unlink()),
+    ("missing homepage", r"missing page index\.html", None, lambda d: d("index.html").unlink()),
     ("published graph edge removed", r"dependency graph edges: .*missing", None, erase_graph_edge),
     ("rendered proof anchor removed", r"long_forms: proof preview is missing the expected anchor",
      None, erase_proof_anchor),
@@ -927,6 +1008,9 @@ CASES = [
     ("whole valid prose references swapped", r"index.html: rendered prose reference sequence differs at position 1",
      None, swap_landing_references),
     ("destination and reduction chapters swapped", r"landing page chapter order:", None, swap_landing_chapters),
+]
+
+FIGURE_CASES = [
     ("wrong painted index coefficient",
      r"The-main-inequality/index.html: figure cancellation: SVG label .*20 log",
      None, alter_index_coefficient),
@@ -955,40 +1039,63 @@ CASES = [
 ]
 
 
+def cases(nodes):
+    yield Case("baseline", figures=True)
+    for key, name, expect, change in WAVE3_CASES:
+        yield Case(name, expect, files=partial(change_wave3, key, change), figures=True)
+    for row in CASES:
+        yield Case(*row)
+    for row in FIGURE_CASES:
+        yield Case(*row, figures=True)
+    if nodes.get("height_le", {}).get("package") == "TauCeti":
+        yield Case("TauCeti source link changed to GRH", r"height_le: .*expected TauCetiProject/TauCeti@",
+                   files=wrong_tau_source)
+    for name, expect, change in CATALOG_CASES:
+        yield Case(name, expect, catalog_change=change)
+    yield Case("Reader source pole exception s = 1 -> s = 0 without rebinding",
+               r"public_half_plane: captured Reader text differs",
+               reader_change=lambda d: edit(d / "public_half_plane.txt", "s = 1", "s = 0"))
+    yield Case("Reader remainder window excludes its endpoint without rebinding",
+               r"prime_remainder_window: captured Reader text differs",
+               reader_change=lambda d: edit(d / "prime_remainder_window.txt", "0 < y ≤ A", "0 < y < A"))
+
+
+def run_mutations(jobs):
+    indices = range(1, len(CASE_LIST))
+    if jobs == 1:
+        yield from map(run, indices)
+    else:
+        # Fork after validating the baseline to share the site and VBP query answers read-only.
+        with multiprocessing.get_context("fork").Pool(jobs) as pool:
+            yield from pool.imap(run, indices)
+
+
 def main():
-    global WORK, PRISTINE, CATALOG, _reference
+    global FIXTURE, CASE_LIST
+    cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
+    can_fork = "fork" in multiprocessing.get_all_start_methods()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, default=Path("_out/site"))
-    parser.add_argument("--catalog", type=Path, default=AUDIT.with_name("wave1_spine.json"))
+    parser.add_argument("--catalog", type=Path, default=audit.CATALOG)
+    parser.add_argument("--jobs", type=int, default=min(8, cpus) if can_fork else 1,
+                        help="number of isolated audit workers (default: up to 8)")
     args = parser.parse_args()
-    CATALOG = args.catalog
-    html_dir = args.site / "html-multi"
-    if not (html_dir / "-verso-data/blueprint-manifest.json").is_file():
+    if args.jobs < 1 or (args.jobs > 1 and not can_fork):
+        parser.error("--jobs must be positive; multiple workers require fork support")
+    if not (args.site / "html-multi/-verso-data/blueprint-manifest.json").is_file():
         parser.error(f"{args.site} does not contain a generated html-multi site")
     with tempfile.TemporaryDirectory(prefix="audit-spine-negative-") as temp_dir:
-        WORK = Path(temp_dir)
-        PRISTINE = WORK / "pristine"
-        shutil.copytree(html_dir, PRISTINE / "html-multi")
-        _reference = load_audit()
-        _reference.SITE_ROOT = PRISTINE
-        cases = CASES.copy()
-        height = json.loads(CATALOG.read_text(encoding="utf-8"))["nodes"].get("height_le", {})
-        if height.get("package") == "TauCeti":
-            cases.append(("TauCeti source link changed to GRH",
-                          r"height_le: .*expected TauCetiProject/TauCeti@", None, wrong_tau_source))
-        results = [run("baseline")]
-        results += run_wave3_controls(PRISTINE / "html-multi")
-        results += [run(name, expect, mutate, files) for name, expect, mutate, files in cases]
-        results += [run(name, expect, catalog_change=change) for name, expect, change in CATALOG_CASES]
-        results.append(run("Reader source pole exception s = 1 -> s = 0 without rebinding",
-                           r"public_half_plane: captured Reader text differs",
-                           reader_change=lambda d: edit(d / "public_half_plane.txt", "s = 1", "s = 0")))
-        results.append(run("Reader remainder window excludes its endpoint without rebinding",
-                           r"prime_remainder_window: captured Reader text differs",
-                           reader_change=lambda d: edit(d / "prime_remainder_window.txt", "0 < y ≤ A", "0 < y < A")))
-    caught = sum(results[1:])
-    controls = len(results) - 1
-    print(f"baseline {'passes' if results[0] else 'FAILS'}; {caught}/{controls} mutations caught")
+        FIXTURE = Fixture(args.site.resolve(), args.catalog.resolve(), Path(temp_dir))
+        CASE_LIST = list(cases(FIXTURE.nodes))
+        ok, message = run(0)
+        print(message, flush=True)
+        if not ok:
+            sys.exit(1)
+        results = []
+        for ok, message in run_mutations(args.jobs):
+            print(message, flush=True)
+            results.append(ok)
+    print(f"baseline passes; {sum(results)}/{len(results)} mutations caught")
     sys.exit(0 if all(results) else 1)
 
 

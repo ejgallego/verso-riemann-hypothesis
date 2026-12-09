@@ -24,7 +24,7 @@ import subprocess
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from functools import cache as memoize
+from functools import cache as memoize, lru_cache
 from graphlib import CycleError, TopologicalSorter
 from itertools import zip_longest
 from pathlib import Path
@@ -668,9 +668,17 @@ def check_status(label, row, previews, status):
     return len(native), got_real, reader_note
 
 
+@lru_cache(maxsize=256)
+def declaration_panels(text):
+    """Index all declaration panel offsets in one pass over this page or preview."""
+    offsets = {}
+    for match in re.finditer(r'data-decl="([^"]+)"', text):
+        offsets.setdefault(match[1], []).append(text.rfind("<div", 0, match.start()))
+    return offsets
+
+
 def panels(text, decl):
-    """Start offsets of the declaration panel elements for `decl` in `text`."""
-    return [text.rfind("<div", 0, m.start()) for m in re.finditer(f'data-decl="{re.escape(decl)}"', text)]
+    return declaration_panels(text).get(decl, ())
 
 
 def check_panel(label, decl, source, package, where, text, at, docstring):
@@ -914,9 +922,14 @@ def chapter_page(href):
     return (Path(unquote(href.partition("#")[0])) / "index.html").as_posix()
 
 
+@lru_cache(maxsize=64)
+def page_ids(text):
+    return Counter(HTML_ID.findall(text))
+
+
 def resolves_to_page_anchor(href, pages):
     anchor = unquote(href.partition("#")[2])
-    return bool(anchor) and f'id="{anchor}"' in pages.get(chapter_page(href), "")
+    return bool(anchor) and anchor in page_ids(pages.get(chapter_page(href), ""))
 
 
 def check_chapter_order(pages):
@@ -1533,7 +1546,7 @@ def check_figures(pages):
     figure_count = 0
     for page, fragment in pages.items():
         rendered = []
-        page_ids = Counter(HTML_ID.findall(fragment))
+        ids = page_ids(fragment)
         base_element = re.search(r"<base\b[^>]*>", fragment)
         base_href = html_attribute(base_element[0], "href") if base_element else None
         document_base = urljoin(FIGURE_SITE_ROOT + page, base_href or "")
@@ -1550,9 +1563,9 @@ def check_figures(pages):
                     or key not in FIGURE_LABELS):
                 fail(f"{context}: unrecognized rendered figure")
                 continue
-            if page_ids[figure_id] != 1:
+            if ids[figure_id] != 1:
                 fail(f"{context}: expected unique ID {figure_id!r}")
-            check_figure(match[0], page_ids, figure_id, key, context, pages, document_base)
+            check_figure(match[0], ids, figure_id, key, context, pages, document_base)
         expected = authored.get(page, [])
         if rendered != expected:
             fail(f"{page}: rendered figures {rendered}, expected authored figures {expected}")
@@ -1658,7 +1671,7 @@ def check_previews(label, row, previews, pages):
         preview = previews.get(key, {})
         href = preview.get("href") or ""
         href_path, _, href_anchor = href.partition("#")
-        if unquote(href_path) != f"{chapter}/" or href_anchor != anchor or f'id="{anchor}"' not in page:
+        if unquote(href_path) != f"{chapter}/" or href_anchor != anchor or anchor not in page_ids(page):
             fail(f"{label}: {facet} preview is missing the expected anchor in {chapter}")
         if preview.get("facet") != facet or preview.get("label") != label:
             fail(f"{label}: {facet} preview has the wrong label or facet")
@@ -1675,7 +1688,11 @@ def fetch_node(label):
     return uses, status, display_queries
 
 
-def main(argv=None):
+def load_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def main(argv=None, *, read_text=Path.read_text, read_json=load_json, skip_figures=False):
     global SITE_ROOT, SITE, CHAPTERS, NODES
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, default=Path("_out/site"))
@@ -1690,8 +1707,8 @@ def main(argv=None):
 
     try:
         data_dir = SITE / "-verso-data"
-        manifest = json.loads((data_dir / "blueprint-manifest.json").read_text(encoding="utf-8"))
-        cached = json.loads((data_dir / "blueprint-html-cache.json").read_text(encoding="utf-8"))
+        manifest = read_json(data_dir / "blueprint-manifest.json")
+        cached = read_json(data_dir / "blueprint-html-cache.json")
     except (OSError, ValueError) as exc:
         sys.exit(f"FAIL cannot read site {SITE}: {exc}")
     expected_previews = {key for label, row in NODES.items()
@@ -1702,11 +1719,11 @@ def main(argv=None):
     previews = {p["key"]: p for p in manifest["previews"]}
     cache = {e["key"]: e["html"] for e in cached["entries"]}
     expected_pages = FIXED_PAGES | {f"{slug}/index.html" for slug in CHAPTERS.values()}
-    pages = {p: (SITE / p).read_text(encoding="utf-8") for p in expected_pages if (SITE / p).is_file()}
+    pages = {p: read_text(SITE / p, encoding="utf-8") for p in expected_pages if (SITE / p).is_file()}
     check_pages(expected_pages)
     check_chapter_order(pages)
     prose_refs = check_prose_references(pages, previews, cache)
-    figures = check_figures(pages)
+    figures = "skipped" if skip_figures else check_figures(pages)
     reader_statements, reader_chapters = check_reader_manifest(manifest)
     check_reader_views(pages)
     comparisons = check_comparison_routes(pages)
