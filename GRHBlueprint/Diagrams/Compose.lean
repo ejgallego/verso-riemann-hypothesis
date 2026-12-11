@@ -114,4 +114,18 @@ def panel (fill : Color) (rows : List (Align × Picture)) (border : Color := Col
   withEnvelope (Envelope.ofBounds ⟨-w / 2, -h / 2⟩ ⟨w / 2, h / 2⟩)
     (Diagram.atop centred (Diagram.roundedRect w h 12 fill (stroke border 2)))
 
+/-- Where the named anchor `n` of `d` lies, y up. -/
+def anchorAt (d : Picture) (n : Lean.Name) : Vec2 := (d.find n).origin.toVec2
+
+/-- `d` with the figures' arrow (`Drawing.arrow`) from anchor `src` to anchor `tgt`, stopping
+`inset` short of each end. -/
+def arrowBetween (d : Picture) (src tgt : Lean.Name) (color : Color) (width : Float := 3)
+    (inset : Float := 5) : Picture :=
+  let p := anchorAt d src
+  let q := anchorAt d tgt
+  let u := (q - p).normalize
+  let a : Vec2 := p + inset * u
+  let b : Vec2 := q - inset * u
+  Diagram.compose d (arrow a.x (-a.y) b.x (-b.y) color width)
+
 end GRHBlueprint.Diagrams.Compose

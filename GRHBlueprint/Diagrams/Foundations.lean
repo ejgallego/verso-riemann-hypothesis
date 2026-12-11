@@ -1,4 +1,4 @@
-import GRHBlueprint.Diagrams.Drawing
+import GRHBlueprint.Diagrams.Compose
 
 namespace GRHBlueprint.Diagrams
 
@@ -132,10 +132,61 @@ def places : Scene where
     text 165 587 "Weight b → cut-off x" 23 amber 600 "middle",
     text 470 587 "Weight a/x₁ → cut-off x₁" 22 teal 600 "middle"]
 
+namespace Spanning
+
+open Illuminate Illuminate.Diagram Compose MathBox Box
+
+private def margin : Float := 18
+private def st : Style := {}
+private def T (s : String) : Box := Box.text st s
+private def dT : Box := sub st (T "d") (T "T")
+
+/-- The missing dimension, `d_T − n ≤ 4d_T/b²`. -/
+private def missing : Box :=
+  hbox [dT, op st "−", T "n", op st "≤", frac st (sub st (T "4d") (T "T")) (sup st (T "b") (T "2"))]
+private def half : Box := hbox [T "In particular,", wordSpace st, T "n", op st "≥", frac st dT (T "2")]
+
+/-- Three overlapping schematic bands, placed as in the hand-drawn figure, under the panel heading. -/
+private def bands : Picture :=
+  withEnvelope (Envelope.ofBounds ⟨-266, -77⟩ ⟨266, 0⟩) (group #[
+    rect (72 - 320) 0 289 15 tealTint teal 7,
+    rect (203 - 320) 32 298 15 white blue 7,
+    rect (131 - 320) 62 327 15 tealTint teal 7])
+
+/-- The target split into the combined span and the (enlarged) gap. -/
+private def coverage : Picture :=
+  withEnvelope (Envelope.ofBounds ⟨-278, -62⟩ ⟨278, 0⟩) (group #[
+    rect (-278) 0 556 62 white outline 0,
+    rect (-277) 1 431 60 blueTint .transparent 0,
+    rect 154 1 123 60 amberTint .transparent 0,
+    line 154 1 154 61 amber 2,
+    text (254 - 320) 31 "Combined span" 28 blue 700 "middle",
+    text (535 - 320) 31 "Gap" 27 amber 700 "middle"])
+
+/-- The figure as one column centred on the origin, with the arrow between named anchors. -/
+def composed : Picture :=
+  let col := vsep 0 [
+    label "Selected translates span most of the target" 27 ink 700,
+    gap 18,
+    namedWithAnchors `images <| panel blueTint (border := blue) (w := some 572) (padY := 14)
+      [(.center, label "Poincaré images (schematic)" 26 blue 700), (.center, bands)],
+    gap 34,
+    namedWithAnchors `target (mathLabel 28 ["Target dimension d", subscript "T"] blue),
+    gap 16, coverage, gap 18,
+    math missing 28 amber,
+    gap 12,
+    math half 28]
+  arrowBetween col `images.south `target.north blue
+
+/-- Canvas height, from the composed extent. -/
+def canvasHeight : Nat := (Diagram.height composed + 2 * margin).ceil.toUInt64.toNat
+
+end Spanning
+
 /-- The selected translated images span all but a small part of the target. -/
 def spanning : Scene where
   id := "spanning"
-  height := 472
+  height := Spanning.canvasHeight
   title := "Selected translates span most of the target"
   desc :=
     "The overlapping bars schematically represent normalized Poincaré images. Their number " ++
@@ -150,23 +201,8 @@ def spanning : Scene where
     "missing dimension for the full source. Restricting to the ramified source can cost " ++
     "additional dimensions. The bounds apply to the span of all selected images. The number of " ++
     "overlapping bands is schematic, and the gap is enlarged for readability."
-  body := #[
-    text 320 35 "Selected translates span most of the target" 27 ink 700 "middle",
-    rect 34 70 572 140 blueTint blue,
-    text 320 94 "Poincaré images (schematic)" 26 blue 700 "middle",
-    rect 72 119 289 15 tealTint teal 7,
-    rect 203 151 298 15 white blue 7,
-    rect 131 181 327 15 tealTint teal 7,
-    arrow 320 214 320 253 blue 3,
-    formula 320 279 28 ["Target dimension d", subscript "T"] blue,
-    rect 42 307 556 62 white outline 0,
-    rect 43 308 431 60 blueTint .transparent 0,
-    rect 474 308 123 60 amberTint .transparent 0,
-    line 474 308 474 368 amber 2,
-    text 254 338 "Combined span" 28 blue 700 "middle",
-    text 535 338 "Gap" 27 amber 700 "middle",
-    formula 320 401 28 ["d", subscript "T", " − n ≤ 4d", subscript "T", "/b²"] amber,
-    formula 320 443 28 ["In particular, n ≥ d", subscript "T", "/2"] ink]
+  body := #[Spanning.composed.translate 320
+    (-(Spanning.margin + Compose.ext Spanning.composed Illuminate.Vec2.north))]
 
 /-- At each prime and isomorphism pair one matrix works for every allowed twist. -/
 def twists : Scene where

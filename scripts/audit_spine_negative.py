@@ -700,6 +700,7 @@ def push_arrow_into_product(figure):
 
 STOP = "stop at 2/b^{2} = 1/32"
 RATIO = "(V + 2δ)/d_T"
+MISSING = "d_T − n ≤ 4d_T/b^{2}"
 UPPER = "M − (n/d_T)mR + E_AB"
 PHI = "Φ_q(1) = (G_q(s)/s)′|_s=1"
 
@@ -831,7 +832,8 @@ STOP_CASES = (
 )
 
 
-MATH_PAGES = {"cancellation": "The-main-inequality/index.html"}
+MATH_PAGES = {"cancellation": "The-main-inequality/index.html",
+              "spanning": "Spanning-and-the-second-moment/index.html"}
 
 # Stacked MathBox labels outside Wave 4. Each mutation keeps its data-label.
 MATH_CASES = (
@@ -845,6 +847,11 @@ MATH_CASES = (
     ("cancellation", "cancellation main amount painted amber", UPPER,
      r"SVG label 'M − \(n/d_T\)mR \+ E_AB' must paint M teal",
      lambda m: m.replace('fill="rgb(17,107,102)"', 'fill="rgb(143,74,22)"', 1)),
+    ("spanning", "spanning missing-dimension fraction inverted", MISSING,
+     r"MathBox 'd_T − n ≤ 4d_T/b\^\{2\}' paints 'd_T−n≤b\^\{2\}/4d_T'", invert_fraction),
+    ("spanning", "spanning exponent flattened", MISSING,
+     r"MathBox 'd_T − n ≤ 4d_T/b\^\{2\}' paints 'd_T−n≤4d_T/b2'",
+     lambda m: edit_math_part(m, "grh-sup", demote_part)),
 )
 
 
@@ -1137,7 +1144,7 @@ FIGURE_CASES = [
      r"The-main-inequality/index.html: figure cancellation: SVG label .*20 log",
      None, alter_index_coefficient),
     ("wrong painted spanning fraction",
-     r"Spanning-and-the-second-moment/index.html: figure spanning: SVG label .*d_T − n ≤ 4d_T/b²",
+     r"Spanning-and-the-second-moment/index.html: figure spanning: SVG label .*d_T − n ≤ 4d_T/b\^\{2\}",
      None, alter_spanning_fraction),
     ("two place weights swapped", r"figure places: SVG label order differs",
      None, swap_place_weights),

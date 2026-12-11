@@ -219,7 +219,7 @@ FIGURE_LABELS = {
     "spanning": (
         "Selected translates span most of the target", "Poincaré images (schematic)",
         "Target dimension d_T",
-        "d_T − n ≤ 4d_T/b²", "In particular, n ≥ d_T/2",
+        "d_T − n ≤ 4d_T/b^{2}", "In particular, n ≥ d_T/2",
     ),
     # New/Reduction/Lattices/TwistedLattice.lean:100–108, :171–192.
     "twists": (
