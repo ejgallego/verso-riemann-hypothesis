@@ -24,9 +24,10 @@ private def greedyTrace (ratio : Float) (color : Illuminate.Color) (hollow : Boo
 
 open MathBox Box in
 /-- `stop at 2/b² = 1/32`, with both fractions stacked. The label sits between two grid lines,
-so its fractions use a tighter gap than the default. -/
+so its fractions use a tighter gap than the default. The label cannot grow between the two
+traces, so its exponent uses a larger script scale to stay at least 12 px on a 390 px screen. -/
 private def stopLabel : Box :=
-  let st : Style := { fracGap := 0.10 }
+  let st : Style := { fracGap := 0.10, scriptScale := 0.9 }
   let T := text st
   hbox [T "stop at", space (FigureFont.width 1 true " "), frac st (T "2") (sup st (T "b") (T "2")),
     space st.thick, T "=", space st.thick, frac st (T "1") (T "32")]
@@ -57,12 +58,12 @@ def greedyTranslates : Scene where
         #[(1,"1"), (1/2,"1/2"), (1/4,"1/4"), (1/8,"1/8"), (1/16,"1/16"), (1/32,"1/32")],
       line (p.x 0) rule (p.x 18) rule amber 2.5 .dashed,
       -- Between the two traces, with its ink centred between the 1/16 grid line and the rule.
-      stopLabel.drawInkCentred {} 367 ((p.y ((1 / 16 : Float).log2) + rule) / 2) 24 amber,
+      stopLabel.drawInkCentred {} 360 ((p.y ((1 / 16 : Float).log2) + rule) / 2) 24 amber,
       greedyTrace (3/5) blue true, greedyTrace (4/5) teal false,
       line (p.x 7) (p.y (7 * (3/5 : Float).log2) + 9) 246 453 blue,
-      formula 215 475 24 ["D", subscript "X", " = d", subscript "T", ": 7 steps"] blue,
+      formula 205 475 28 ["D", subscript "X", " = d", subscript "T", ": 7 steps"] blue,
       line (p.x 16) (p.y (16 * (4/5 : Float).log2) + 7) 521 453 teal,
-      formula 477 475 24 ["D", subscript "X", " = d", subscript "T", "/2: 16 steps"] teal,
+      formula 470 475 28 ["D", subscript "X", " = d", subscript "T", "/2: 16 steps"] teal,
       budget 9 blue, budget 18 teal,
       text 74 568 "Proof budget" 26 muted,
       text (p.x 9) 568 "9" 24 blue 700 "middle", text (p.x 18) 568 "18" 24 teal 700 "middle",
@@ -95,9 +96,9 @@ def remainderExponents : Scene where
       text 320 37 "Why −1/2 is the threshold" 35 ink 700 "middle",
       text 320 81 "Exponents of the remainder bounds" 26 muted 400 "middle",
       text 43 139 "Cut-off corrections" 26 teal 700,
-      formula 154 178 25 ["x", superscript "−2", " + 2x", superscript "−2 + ε"] teal,
+      formula 154 178 28 ["x", superscript "−2", " + 2x", superscript "−2 + ε"] teal,
       text 592 139 "Algebraic term" 26 blue 700 "end",
-      formula 493 178 25 ["64φ(q", subscript "0", ")x", superscript "−1/2 + 6ε"] blue,
+      formula 493 178 28 ["64φ(q", subscript "0", ")x", superscript "−1/2 + 6ε"] blue,
       line 150 197 cutEnd 234 teal, line cutEnd 234 cutEnd 249 teal,
       line 492 197 algebraicEnd 234 blue, line algebraicEnd 234 algebraicEnd 249 blue,
       p.numberLine 258 #[(-2,"−2"), (-1.5,"−3/2"), (-1,"−1"), (-0.5,"−1/2"), (0,"0")],
