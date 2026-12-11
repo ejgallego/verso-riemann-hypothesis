@@ -31,7 +31,8 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin
 from xml.etree import ElementTree
 
-from audit_wave3 import LABELS as WAVE3_LABELS, check_math, check_wave3, is_math, math_label, visible_marks
+from audit_wave3 import (LABELS as WAVE3_LABELS, check_math, check_wave3, classes, is_math, math_label,
+                         math_reading, visible_marks)
 from audit_wave4 import PAGES as WAVE4_PAGES, check_lean_sources, check_wave4
 
 SITE_ROOT = Path("_out/site")
@@ -1484,7 +1485,10 @@ def check_figure_label_style(key, texts, context):
     elif key == "twists":
         for element, label in texts:
             if label == TWIST_DETERMINANT_NORM:
-                spans = [(span_shift(span), "".join(span.itertext())) for span in element if span_shift(span)]
+                # A MathBox: check_math has verified that its scripts are smaller and lowered or raised.
+                scripts = {"grh-sub": "sub", "grh-sup": "super"}
+                spans = [(scripts[kind], math_reading(group)) for group in element.iter(f"{SVG_NS}g")
+                         for kind in classes(group) if kind in scripts] if is_math(element) else []
                 if spans != [("sub", "ℓ"), ("super", "−e(ℓ)")]:
                     fail(f"{context}: determinant norm needs a real SVG subscript and exponent")
 

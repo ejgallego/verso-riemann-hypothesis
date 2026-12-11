@@ -674,6 +674,11 @@ def demote_part(markup):
     return re.sub(r'^<g class="[^"]+"', "<g", markup)
 
 
+def drop_script(markup):
+    # Same runs, same reading; only the script returns to its base's baseline.
+    return re.sub(r"matrix\(1,0,0,1,([-0-9.]+),[-0-9.]+\)", r"matrix(1,0,0,1,\1,0)", markup, count=1)
+
+
 def lower_numerator(markup):
     # Same runs, same reading; only the numerator moves below its rule.
     return re.sub(r"matrix\(1,0,0,1,([-0-9.]+),[-0-9.]+\)", r"matrix(1,0,0,1,\1,-40)", markup, count=1)
@@ -701,6 +706,13 @@ def push_arrow_into_product(figure):
 STOP = "stop at 2/b^{2} = 1/32"
 RATIO = "(V + 2δ)/d_T"
 MISSING = "d_T − n ≤ 4d_T/b^{2}"
+NORM = "‖ι(det u)‖_ℓ ≥ ℓ^{−e(ℓ)}"
+# The norm as the earlier one-line formula drew it: same reading, unstretched bars.
+FLAT_NORM = ('<text text-anchor="middle" dominant-baseline="central" transform="scale(1,-1)" '
+             'xml:space="preserve" font-family="GRH Figure Sans, Liberation Sans, Arial, DejaVu Sans, sans-serif" '
+             'font-weight="bold" font-size="30" fill="rgb(24,38,59)"><tspan>‖ι(det u)‖</tspan>'
+             '<tspan baseline-shift="-0.24em" font-size="0.78em">ℓ</tspan><tspan> ≥ ℓ</tspan>'
+             '<tspan baseline-shift="0.44em" font-size="0.78em">−e(ℓ)</tspan></text>')
 UPPER = "M − (n/d_T)mR + E_AB"
 PHI = "Φ_q(1) = (G_q(s)/s)′|_s=1"
 
@@ -833,7 +845,8 @@ STOP_CASES = (
 
 
 MATH_PAGES = {"cancellation": "The-main-inequality/index.html",
-              "spanning": "Spanning-and-the-second-moment/index.html"}
+              "spanning": "Spanning-and-the-second-moment/index.html",
+              "twists": "Twisted-lattices/index.html"}
 
 # Stacked MathBox labels outside Wave 4. Each mutation keeps its data-label.
 MATH_CASES = (
@@ -852,6 +865,12 @@ MATH_CASES = (
     ("spanning", "spanning exponent flattened", MISSING,
      r"MathBox 'd_T − n ≤ 4d_T/b\^\{2\}' paints 'd_T−n≤4d_T/b2'",
      lambda m: edit_math_part(m, "grh-sup", demote_part)),
+    ("twists", "twist exponent set on the baseline", NORM,
+     r"MathBox '‖ι\(det u\)‖_ℓ ≥ ℓ\^\{−e\(ℓ\)\}': superscript '−e\(ℓ\)' must be smaller and raised",
+     lambda m: edit_math_part(m, "grh-sup", drop_script)),
+    ("twists", "twist determinant norm reverted to a one-line formula", NORM,
+     r"figure twists: determinant norm needs a real SVG subscript and exponent",
+     lambda m: FLAT_NORM),
 )
 
 
@@ -889,14 +908,6 @@ def repaint_place_weight(case_file):
     edit_figure(case_file("Admissible-data-and-the-target-lattice/index.html"), "places",
                 lambda figure: edit_painted_label(figure, ">Weight a/x₁<",
                     lambda label: label.replace('fill="rgb(17,107,102)"', 'fill="rgb(143,74,22)"', 1)))
-
-
-def flatten_twists_exponent(case_file):
-    # The serialized math still has the expected textual notation. It has lost
-    # its actual raised exponent, which is an independent figure requirement.
-    edit_figure(case_file("Twisted-lattices/index.html"), "twists",
-                lambda figure: re.sub(r'<tspan\b[^>]*baseline-shift="[^"]*"[^>]*>−e\(ℓ\)</tspan>',
-                                      "<tspan>^{−e(ℓ)}</tspan>", figure, count=1))
 
 
 def misdirect_spine_box(case_file):
@@ -1150,8 +1161,6 @@ FIGURE_CASES = [
      None, swap_place_weights),
     ("place weight rendered in the other weight’s color", r"figure places: SVG weight label .*expected rgb",
      None, repaint_place_weight),
-    ("twist exponent rendered on the baseline", r"figure twists: determinant norm needs a real SVG subscript and exponent",
-     None, flatten_twists_exponent),
     ("spine box links to a different built chapter", r"figure spine: box 'Main inequality': chapter href .*Spanning",
      None, misdirect_spine_box),
     ("spine base URL exits the site mount", r"figure spine:.*does not resolve under /rh-bp/",

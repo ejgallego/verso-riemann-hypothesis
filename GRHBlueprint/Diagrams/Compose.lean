@@ -128,4 +128,23 @@ def arrowBetween (d : Picture) (src tgt : Lean.Name) (color : Color) (width : Fl
   let b : Vec2 := q - inset * u
   Diagram.compose d (arrow a.x (-a.y) b.x (-b.y) color width)
 
+/-- `d` with a tree from anchor `src` down to each anchor of `tgts`: a stem to the middle of the
+gap, a bar across, and an arrow down to each target. -/
+def branch (d : Picture) (src : Lean.Name) (tgts : List Lean.Name) (color : Color)
+    (width : Float := 2) (head : Float := 3) (inset : Float := 5) : Picture :=
+  match tgts.map (anchorAt d) with
+  | [] => d
+  | qs@(first :: rest) =>
+    let p := anchorAt d src
+    let top := p.y - inset
+    let bottom := rest.foldl (fun m q => max m q.y) first.y + inset
+    let mid := (top + bottom) / 2 + (top - bottom) / 12
+    let xs := p.x :: qs.map (·.x)
+    let left := xs.foldl min p.x
+    let right := xs.foldl max p.x
+    let tree := group (#[line p.x (-top) p.x (-mid) color width,
+        line left (-mid) right (-mid) color width] ++
+      (qs.map fun q => arrow q.x (-mid) q.x (-(q.y + inset)) color head).toArray)
+    Diagram.compose d tree
+
 end GRHBlueprint.Diagrams.Compose

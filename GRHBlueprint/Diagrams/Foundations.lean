@@ -204,10 +204,65 @@ def spanning : Scene where
   body := #[Spanning.composed.translate 320
     (-(Spanning.margin + Compose.ext Spanning.composed Illuminate.Vec2.north))]
 
+namespace Twists
+
+open Illuminate Illuminate.Diagram Compose MathBox Box
+
+private def margin : Float := 18
+/-- Width of the full-width panels, and of each twist panel. -/
+private def column : Float := 534
+private def half : Float := 246
+private def st : Style := {}
+private def T (s : String) : Box := Box.text st s
+
+/-- `‖ι(det u)‖_ℓ ≥ ℓ^{−e(ℓ)}`, with the norm bars stretched past the parentheses. -/
+private def norm : Box :=
+  let bars : Style := { st with delimGap := 0.12 }
+  hbox [sub st (delim bars "‖" "‖" (T "ι(det u)")) (T "ℓ"), op st "≥", sup st (T "ℓ") (T "−e(ℓ)")]
+
+private def twist (prime : String) : Picture :=
+  panel tealTint (border := teal) (w := some half) (padY := 14) (spacing := 12)
+    [(.center, mathLabel 29 ["Θ", subscript prime, " z", subscript "i"] teal),
+     (.center, label "Integral at ι" 24 teal 600)]
+
+/-- The figure as one column centred on the origin. Arrows and the branch join named anchors. -/
+def composed : Picture :=
+  let col := vsep 0 [
+    label "One matrix for every allowed twist" 31 ink 700,
+    gap 18,
+    namedWithAnchors `pair <| panel blueTint (border := blue) (w := some column) (padY := 12)
+      (spacing := 10)
+      [(.center, label "Fix a pair ι ∣ ℓ" 27 blue 700), (.center, label "and a finite family y" 22 ink)],
+    gap 30,
+    namedWithAnchors `matrix <| panel tealTint (border := teal) (w := some column) (padY := 14)
+      [(.center, mathLabel 28 ["One matrix u over 𝒪", subscript "ι"] teal),
+       (.center, label "u may depend on ι" 23 muted),
+       (.center, mathLabel 30 ["z", subscript "i", " = ∑", subscript "k", " u", subscript "ik",
+         " y", subscript "k"]),
+       (.center, math norm 30)],
+    gap 30,
+    namedWithAnchors `allowed <| panel blueTint (border := blue) (w := some column) (padY := 12)
+      [(.center, label "Every twist allowed at ℓ" 27 blue 700)],
+    gap 52,
+    hsep (column - 2 * half) [namedWithAnchors `left (twist "ξ"), namedWithAnchors `right (twist "ξ′")],
+    gap 24,
+    panel amberTint (border := amber) (w := some column) (padY := 12) (spacing := 12)
+      [(.center, label "For every finite prime set U" 23 amber 700),
+       (.center, mathLabel 29 ["∑", subscript "ℓ∈U", " e(ℓ) log ℓ ≤ δ"]),
+       (.center, label "e depends only on ℓ" 23 muted)]]
+  let col := arrowBetween col `pair.south `matrix.north blue
+  let col := arrowBetween col `matrix.south `allowed.north teal
+  branch col `allowed.south [`left.north, `right.north] blue
+
+/-- Canvas height, from the composed extent. -/
+def canvasHeight : Nat := (Diagram.height composed + 2 * margin).ceil.toUInt64.toNat
+
+end Twists
+
 /-- At each prime and isomorphism pair one matrix works for every allowed twist. -/
 def twists : Scene where
   id := "twists"
-  height := 806
+  height := Twists.canvasHeight
   title := "One matrix for every allowed twist"
   desc :=
     "An index bound for a finite family y requires a nonnegative loss e of ell for each prime " ++
@@ -224,34 +279,7 @@ def twists : Scene where
     "is at least ℓ to the power −e(ℓ), where the nonnegative loss e(ℓ) is shared by all pairs " ++
     "over ℓ. For the target lattice, an allowed twist has modulus norm prime to ℓ. The global " ++
     "logarithmic index bound is δ."
-  body := #[
-    text 320 34 "One matrix for every allowed twist" 31 ink 700 "middle",
-    rect 53 69 534 81 blueTint blue,
-    text 320 94 "Fix a pair ι ∣ ℓ" 27 blue 700 "middle",
-    text 320 129 "and a finite family y" 22 ink 400 "middle",
-    arrow 320 155 320 176 blue 3,
-    rect 53 182 534 185 tealTint teal,
-    formula 320 205 28 ["One matrix u over 𝒪", subscript "ι"] teal,
-    text 320 249 "u may depend on ι" 23 muted 400 "middle",
-    formula 320 287 30 ["z", subscript "i", " = ∑", subscript "k", " u", subscript "ik",
-      " y", subscript "k"] ink,
-    formula 320 336 30 ["‖ι(det u)‖", subscript "ℓ", " ≥ ℓ", superscript "−e(ℓ)"] ink,
-    arrow 320 373 320 401 teal 3,
-    rect 53 408 534 53 blueTint blue,
-    text 320 434 "Every twist allowed at ℓ" 27 blue 700 "middle",
-    line 320 462 320 485 blue 2,
-    line 176 485 464 485 blue 2,
-    arrow 176 485 176 509 blue 3,
-    arrow 464 485 464 509 blue 3,
-    rect 53 516 246 100 tealTint teal,
-    formula 176 544 29 ["Θ", subscript "ξ", " z", subscript "i"] teal,
-    text 176 586 "Integral at ι" 24 teal 600 "middle",
-    rect 341 516 246 100 tealTint teal,
-    formula 464 544 29 ["Θ", subscript "ξ′", " z", subscript "i"] teal,
-    text 464 586 "Integral at ι" 24 teal 600 "middle",
-    rect 53 640 534 140 amberTint amber,
-    text 320 665 "For every finite prime set U" 23 amber 700 "middle",
-    formula 320 709 29 ["∑", subscript "ℓ∈U", " e(ℓ) log ℓ ≤ δ"] ink,
-    text 320 751 "e depends only on ℓ" 23 muted 400 "middle"]
+  body := #[Twists.composed.translate 320
+    (-(Twists.margin + Compose.ext Twists.composed Illuminate.Vec2.north))]
 
 end GRHBlueprint.Diagrams
