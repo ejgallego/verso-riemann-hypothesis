@@ -163,6 +163,12 @@ SPINE_BOXES = (
 )
 FIGURE_SITE_ROOT = "https://audit.invalid/rh-bp/"
 TWIST_DETERMINANT_NORM = "‖ι(det u)‖_ℓ ≥ ℓ^{−e(ℓ)}"
+# The main amount M is teal in both bounds, and the term left after canceling it is amber.
+CANCELLATION_ACCENTS = {
+    "M − E_C": (("rgb(17,107,102)", "M"), ("rgb(24,38,59)", "−EC")),
+    "M − (n/d_T)mR + E_AB": (("rgb(17,107,102)", "M"), ("rgb(143,74,22)", "−(ndT)mR"),
+                              ("rgb(24,38,59)", "+EAB")),
+}
 PLACE_WEIGHT_COLORS = {
     "b = a/x": "rgb(143,74,22)",
     "Weight b → cut-off x": "rgb(143,74,22)",
@@ -186,8 +192,8 @@ FIGURE_LABELS = {
     ),
     # New/Reduction/MainInequality.lean:135–194.
     "cancellation": (
-        "M − E_C", "E_C = 3S", "(V + 2δ) / d_T", "M − (n / d_T)mR + E_AB",
-        "E_AB = S + 2I", "(n / d_T)mR ≤ E_C + E_AB", "n ≥ 7d_T / 8 ⇒",
+        "M − E_C", "E_C = 3S", "(V + 2δ)/d_T", "M − (n/d_T)mR + E_AB",
+        "E_AB = S + 2I", "(n/d_T)mR ≤ E_C + E_AB", "n ≥ 7d_T/8 ⇒",
         "mR ≤ 56S ≤ f a (log b)⁵", "S = f a (log b)⁴",
         "2I = 20 log(1 + 2b²) f a (log b)³", "3S = 3 f a (log b)⁴",
     ),
@@ -1452,8 +1458,25 @@ def check_spine_links(svg, pages, document_base, context):
             fail(f"{heading}: chapter href {href!r} has no built destination")
 
 
+def painted_runs(element):
+    """Consecutive runs of a MathBox label grouped by fill: ((fill, text without spaces), …)."""
+    runs = []
+    for text in element.iter(f"{SVG_NS}text"):
+        fill, value = text.get("fill"), "".join("".join(text.itertext()).split())
+        if runs and runs[-1][0] == fill:
+            runs[-1] = (fill, runs[-1][1] + value)
+        else:
+            runs.append((fill, value))
+    return tuple(runs)
+
+
 def check_figure_label_style(key, texts, context):
-    if key == "places":
+    if key == "cancellation":
+        for element, label in texts:
+            wanted = CANCELLATION_ACCENTS.get(label)
+            if wanted and (not is_math(element) or painted_runs(element) != wanted):
+                fail(f"{context}: SVG label {label!r} must paint M teal and the surviving term amber")
+    elif key == "places":
         for element, label in texts:
             wanted = PLACE_WEIGHT_COLORS.get(label)
             if wanted and element.get("fill") != wanted:

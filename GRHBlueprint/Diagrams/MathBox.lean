@@ -28,6 +28,8 @@ inductive Item where
   | rule (x y w h : Float)
   /-- A structural part, drawn as a group with this class. -/
   | part (cls : String) (items : Array Item)
+  /-- Marks painted in their own colour, for an accent inside a label. -/
+  | paint (color : Color) (items : Array Item)
 
 instance : Inhabited Item := ⟨.rule 0 0 0 0⟩
 
@@ -35,11 +37,13 @@ partial def Item.shift (dx dy : Float) : Item → Item
   | .run x y k t s => .run (x + dx) (y + dy) k t s
   | .rule x y w h => .rule (x + dx) (y + dy) w h
   | .part c items => .part c (items.map (·.shift dx dy))
+  | .paint c items => .paint c (items.map (·.shift dx dy))
 
 partial def Item.scale (k : Float) : Item → Item
   | .run x y k' t s => .run (x * k) (y * k) (k * k') t s
   | .rule x y w h => .rule (x * k) (y * k) (w * k) (h * k)
   | .part c items => .part c (items.map (·.scale k))
+  | .paint c items => .paint c (items.map (·.scale k))
 
 structure Box where
   width : Float
@@ -103,6 +107,9 @@ def kern (w : Float) : Box := { empty with width := w }
 /-- Horizontal space that reads as a space. -/
 def space (w : Float) : Box := { empty with width := w, linear := " " }
 
+/-- The face's word space, as `Drawing.formula` sets the spaces inside its runs. -/
+def wordSpace (st : Style) : Box := space (FigureFont.width 1 st.bold " ")
+
 def moved (b : Box) (dx dy : Float) : Array Item := b.items.map (·.shift dx dy)
 
 def scale (k : Float) (b : Box) : Box :=
@@ -114,11 +121,17 @@ def raise (dy : Float) (b : Box) : Box :=
 
 def wrap (cls : String) (b : Box) : Box := { b with items := #[.part cls b.items] }
 
+/-- Paint `b` in `color` instead of the label's colour. -/
+def paint (color : Color) (b : Box) : Box := { b with items := #[.paint color b.items] }
+
 def hbox (bs : List Box) : Box :=
   bs.foldl (init := empty) fun acc b =>
     { width := acc.width + b.width, ascent := max acc.ascent b.ascent,
       descent := max acc.descent b.descent, items := acc.items ++ b.moved acc.width 0,
       linear := acc.linear ++ b.linear }
+
+/-- A binary operator or relation between word spaces. -/
+def op (st : Style) (s : String) : Box := hbox [wordSpace st, text st s, wordSpace st]
 
 def sup (st : Style) (base e : Box) : Box :=
   { hbox [base, kern 0.03, wrap "grh-sup" (raise st.supShift (e.scale st.scriptScale))] with
@@ -127,6 +140,14 @@ def sup (st : Style) (base e : Box) : Box :=
 def sub (st : Style) (base s : Box) : Box :=
   { hbox [base, kern 0.01, wrap "grh-sub" (raise (-st.subShift) (s.scale st.scriptScale))] with
     linear := base.linear ++ "_" ++ s.linear }
+
+/-- Characters that make a fraction's numerator or denominator compound. The audits use the same
+set to bracket compound parts when they rebuild a reading. -/
+def compound : List Char := ['+', '−', '-', '=', '<', '>', '≤', '≥', '/', '·', '×', '⇒']
+
+/-- The reading of a fraction part, bracketed when compound, so `(V + 2δ)/d_T` stays unambiguous. -/
+def grouped (b : Box) : String :=
+  if b.linear.any compound.contains then "(" ++ b.linear ++ ")" else b.linear
 
 /-- A stacked fraction centred on the maths axis. -/
 def frac (st : Style) (num den : Box) : Box :=
@@ -140,7 +161,7 @@ def frac (st : Style) (num den : Box) : Box :=
       .part "grh-num" (num.moved ((w - num.width) / 2) up),
       .part "grh-rule" #[.rule st.fracOuter (st.axis - t / 2) ruleW t],
       .part "grh-den" (den.moved ((w - den.width) / 2) down)]],
-    linear := num.linear ++ "/" ++ den.linear }
+    linear := num.grouped ++ "/" ++ den.grouped }
 
 /-- `body` between delimiters stretched vertically to clear its ink, centred on the axis. -/
 def delim (st : Style) (l r : String) (body : Box) : Box :=
@@ -186,6 +207,7 @@ partial def Item.picture (size : Float) (color : Color) (bold : Bool) : Item →
     (Diagram.rect (w * size) (h * size) color { width := 0 }).translate
       ((x + w / 2) * size) ((y + h / 2) * size)
   | .part cls items => .foreign (.mathPart cls [] none) (group (items.map (·.picture size color bold)))
+  | .paint c items => group (items.map (·.picture size c bold))
 
 /-- Draw a label centred horizontally on `cx` with its baseline's central line at `y`, where
 `Drawing.formula` would put a single-line label. -/

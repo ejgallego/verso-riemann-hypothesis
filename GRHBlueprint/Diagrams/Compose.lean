@@ -1,5 +1,5 @@
 import GRHBlueprint.Diagrams.Drawing
-import GRHBlueprint.Diagrams.GlyphBounds
+import GRHBlueprint.Diagrams.MathBox
 
 /-! # Figure layout on measured envelopes
 
@@ -61,6 +61,14 @@ def mathLabel (size : Nat) (spans : List FormulaSpan) (color : Color := ink) : P
   let fs := size.toFloat
   let (w, lo, hi) := formulaExtent spans
   withEnvelope (runEnv (w * fs) lo hi fs) (formula 0 0 size spans color)
+
+/-- A `MathBox` label centred like `label`: horizontally on the origin, with its central baseline
+at 0. Its extent is the box's measured ink, widened to the strut. -/
+def math (b : MathBox.Box) (size : Nat) (color : Color := ink) (st : MathBox.Style := {}) : Picture :=
+  let fs := size.toFloat
+  let (sl, sh) := strut st.bold
+  withEnvelope (runEnv (b.width * fs) (min (-b.descent) sl) (max b.ascent sh) fs)
+    (b.draw st 0 0 size color)
 
 /-- Extent of `d` along a direction (0 if empty). -/
 def ext (d : Picture) (v : Vec2) : Float :=

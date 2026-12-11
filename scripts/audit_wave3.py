@@ -197,6 +197,8 @@ class Mark:
 
 
 MATH = "grh-math"
+# Characters that make a fraction part compound, as in MathBox.compound: its reading is bracketed.
+COMPOUND = set("+−-=<>≤≥/·×⇒")
 
 
 def classes(element):
@@ -223,6 +225,8 @@ def math_part(element):
         return "_" + inner
     if "grh-sup" in kind:
         return "^{" + inner + "}"
+    if ("grh-num" in kind or "grh-den" in kind) and COMPOUND & set(inner):
+        return "(" + inner + ")"
     return inner
 
 

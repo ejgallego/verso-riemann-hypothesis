@@ -63,10 +63,11 @@ The same run writes the glyphs' vertical ink bounds, measured on the shipped sub
 `GRHBlueprint/Diagrams/GlyphBounds.lean`. `GRHBlueprint/Diagrams/MathBox.lean` uses both tables
 to lay out labels that need stacked fractions, evaluation bars or stretched delimiters. Each run
 is still SVG text in the face. The label's linear reading is in `data-label`, and the audits
-rebuild that reading from the painted parts and check their geometry.
+rebuild that reading from the painted parts and check their geometry. A compound numerator or
+denominator reads in brackets, as in `(V + 2δ)/d_T`.
 `GRHBlueprint/Diagrams/Compose.lean` gives labels and formulas their measured envelopes, so a
 figure can be stacked with Illuminate's composition instead of hand-placed coordinates.
-`long-forms` is built this way, including the connectors that meet at its product label.
+`long-forms` and `cancellation` are built this way; `long-forms` also has connectors that meet at its product label.
 `scripts/audit_glyphs.py` rejects figure text the face cannot draw. To add characters
 or change sources, run `python3 scripts/build_figure_font.py --scan _out/site/html-multi`
 (needs `fonttools[woff]` and the Debian font packages named in `fonts/README.txt`) and rebuild.

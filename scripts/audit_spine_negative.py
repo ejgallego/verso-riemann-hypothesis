@@ -699,6 +699,8 @@ def push_arrow_into_product(figure):
 
 
 STOP = "stop at 2/b^{2} = 1/32"
+RATIO = "(V + 2δ)/d_T"
+UPPER = "M − (n/d_T)mR + E_AB"
 PHI = "Φ_q(1) = (G_q(s)/s)′|_s=1"
 
 
@@ -827,6 +829,27 @@ STOP_CASES = (
     ("stop numerator moved below its rule", r"MathBox 'stop at 2/b\^\{2\} = 1/32': numerator must sit above its rule",
      lambda m: edit_math_part(m, "grh-num", lower_numerator)),
 )
+
+
+MATH_PAGES = {"cancellation": "The-main-inequality/index.html"}
+
+# Stacked MathBox labels outside Wave 4. Each mutation keeps its data-label.
+MATH_CASES = (
+    ("cancellation", "cancellation ratio inverted with its label intact", RATIO,
+     r"MathBox '\(V \+ 2δ\)/d_T' paints 'd_T/\(V\+2δ\)'", invert_fraction),
+    ("cancellation", "cancellation compound numerator demoted to a plain group", RATIO,
+     r"MathBox '\(V \+ 2δ\)/d_T': fraction parts", lambda m: edit_math_part(m, "grh-num", demote_part)),
+    ("cancellation", "cancellation parentheses no longer stretched over n/d_T", UPPER,
+     r"MathBox 'M − \(n/d_T\)mR \+ E_AB': delimiter .* must stretch over its body",
+     lambda m: re.sub(r"matrix\(1,0,0,[0-9.]+,0,0\)", "matrix(1,0,0,1,0,0)", m)),
+    ("cancellation", "cancellation main amount painted amber", UPPER,
+     r"SVG label 'M − \(n/d_T\)mR \+ E_AB' must paint M teal",
+     lambda m: m.replace('fill="rgb(17,107,102)"', 'fill="rgb(143,74,22)"', 1)),
+)
+
+
+def change_math_label(key, label, mutate, case_file):
+    edit_figure(case_file(MATH_PAGES[key]), key, lambda figure: edit_math_label(figure, label, mutate))
 
 
 def change_stop_label(mutate, case_file):
@@ -1144,6 +1167,8 @@ def cases(nodes):
         yield Case(name, expect, files=partial(change_wave3, key, change), figures=True)
     for name, expect, change in STOP_CASES:
         yield Case(name, expect, files=partial(change_stop_label, change), figures=True)
+    for key, name, label, expect, change in MATH_CASES:
+        yield Case(name, expect, files=partial(change_math_label, key, label, change), figures=True)
     for row in CASES:
         yield Case(*row)
     for row in FIGURE_CASES:
