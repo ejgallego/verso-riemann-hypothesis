@@ -4,10 +4,98 @@ namespace GRHBlueprint.Diagrams
 
 open Drawing
 
+namespace Spine
+
+open Illuminate Illuminate.Diagram Compose
+
+private def margin : Float := 18
+/-- Width of the full-width boxes, and of the three theorem boxes with their gaps. -/
+private def column : Float := 576
+private def padX : Float := 28
+/-- The side connectors run this far outside the column. -/
+private def side : Float := 19
+/-- Connectors stop this far short of a box. -/
+private def inset : Float := 3
+
+/-- A full-width chapter box: the title centred in the space left of its chapter tag. The link's
+first child is the box outline, which the focus style thickens. -/
+private def wide (name : Lean.Name) (href aria title : String) (color fill : Color) (tag : String) :
+    Picture :=
+  let t := label tag 22 color 600
+  let content := hsep 12 [row (column - 2 * padX - Diagram.width t - 12) .center (label title 27 color 700), t]
+  let h := Diagram.height content + 28
+  namedWithAnchors name <| link href aria #[rect (-column / 2) (-h / 2) column h fill color, content]
+
+/-- A theorem box's name and description, without its chapter tag. -/
+private def top (name : String) (lines : List String) : Picture :=
+  vsep 12 (label name 23 blue 700 :: lines.map (label · 23 ink 600))
+
+/-- The three theorem boxes side by side, equally tall, with their chapter tags on one line. -/
+private def theorems : Picture :=
+  let boxes : List (Lean.Name × String × String × Float × Picture × String) := [
+    (`sizeBox, "The-seesaw-identity-and-bounds-for-the-composite-lift/",
+      "Theorem A(a), upper size, Chapter 5", 172, top "Theorem A(a)" ["Upper size"], "Ch. 4–5"),
+    (`spanBox, "Short-forms-and-enough-forms/", "Theorems B and A(b), span and index, Chapter 4", 216,
+      top "Theorems B + A(b)" ["Span and index"], "Ch. 4–6, 12"),
+    (`determinantBox, "Integral-forms-are-long/", "Theorem C, determinant lower bound, Chapter 7", 172,
+      top "Theorem C" ["Determinant", "lower bound"], "Ch. 7–8")]
+  let tall := boxes.foldl (fun m (_, _, _, _, t, _) => max m (Diagram.height t)) 0
+  -- Envelopes include the 2-unit outline, so a 6-unit spacing leaves 8 between outlines and the
+  -- row as wide as the full-width boxes.
+  hsep 6 (boxes.map fun (name, href, aria, w, t, chapter) =>
+    let content := vsep 0 [t, gap (tall - Diagram.height t + 18), label chapter 22 muted]
+    let h := Diagram.height content + 28
+    namedWithAnchors name <| link href aria #[rect (-w / 2) (-h / 2) w h blueTint blue, content])
+
+/-- The roadmap as one column centred on the origin. Every connector joins named anchors. -/
+def composed : Picture :=
+  let col := vsep 0 [
+    label "The proof at a glance" 32 ink 700, gap 22,
+    wide `results "Zeros-on-the-critical-line/" "5 public results, Chapter 1" "5 public results"
+      teal tealTint "Ch. 1", gap 28,
+    wide `halfPlane "The-one-sided-bound-and-nonvanishing/#--informal-preview-grh_half_plane--statement"
+      "Zero-free half-plane and criterion, Chapter 2" "Zero-free half-plane and criterion"
+      blue blueTint "Ch. 2", gap 28,
+    wide `oneSided "The-one-sided-bound-and-nonvanishing/#--informal-preview-one_sided_bound--statement"
+      "One-sided bound, Chapter 2" "One-sided bound" blue blueTint "Ch. 2", gap 28,
+    wide `main "The-main-inequality/" "Main inequality, Chapter 3" "Main inequality"
+      teal tealTint "Ch. 3", gap 46,
+    theorems, gap 58,
+    wide `data "Admissible-data-and-the-target-lattice/" "Data, prime sums, and remainders, Chapter 9"
+      "Data, prime sums, remainders" teal tealTint "Ch. 9–11", gap 24,
+    wide `lattices "Twisted-lattices/" "Lattices and heights, Chapter 12" "Lattices and heights"
+      teal tealTint "Ch. 12–13"]
+  let col := arrowBetween col `halfPlane.north `results.south teal (inset := inset)
+  let col := arrowBetween col `oneSided.north `halfPlane.south blue (inset := inset)
+  let col := arrowBetween col `main.north `oneSided.south blue (inset := inset)
+  let col := merge col [`sizeBox.north, `spanBox.north, `determinantBox.north] `main.south teal
+    (head := 3) (inset := inset)
+  let inputs := [`sizeBox.south, `spanBox.south, `determinantBox.south]
+  let bar := branchLevel (anchorAt col `data.north) (inputs.map (anchorAt col)) inset
+  let col := branch col `data.north inputs teal (head := 2) (inset := inset)
+  -- Lattices and heights join the bar to the three theorems along the left side.
+  let west := anchorAt col `lattices.west
+  let leftX := -column / 2 - side
+  let col := polyline col [⟨west.x - inset, west.y⟩, ⟨leftX, west.y⟩, ⟨leftX, bar⟩,
+    ⟨(anchorAt col `sizeBox.south).x, bar⟩] teal
+  -- The data also feed the main inequality and the one-sided bound, along the right side.
+  let east := anchorAt col `data.east
+  let rightX := column / 2 + side
+  let col := polyline col [⟨east.x + inset, east.y⟩, ⟨rightX, east.y⟩,
+    ⟨rightX, (anchorAt col `oneSided.east).y⟩] teal
+  [`main.east, `oneSided.east].foldl (init := col) fun col n =>
+    let q := anchorAt col n
+    arrowFrom col ⟨rightX, q.y⟩ ⟨q.x + inset, q.y⟩ teal
+
+/-- Canvas height, from the composed extent. -/
+def canvasHeight : Nat := (Diagram.height composed + 2 * margin).ceil.toUInt64.toNat
+
+end Spine
+
 /-- A top-down reading map. Arrows run from a supporting step toward its conclusion. -/
 def spine : Scene where
   id := "spine"
-  height := 783
+  height := Spine.canvasHeight
   title := "The proof at a glance"
   desc :=
     "Reading down, five public results in chapter 1 follow from nonvanishing for real part " ++
@@ -24,71 +112,8 @@ def spine : Scene where
     "Read from the public conclusions down through the steps they use. Arrows point from each " ++
     "input to the step it supports. Select a box to open its chapter."
   interactive := true
-  body := #[
-    text 320 34 "The proof at a glance" 32 ink 700 "middle",
-    link "Zeros-on-the-critical-line/" "5 public results, Chapter 1" #[
-      rect 32 64 576 55 tealTint teal,
-      text 286 91 "5 public results" 28 teal 700 "middle",
-      text 580 91 "Ch. 1" 22 teal 600 "end"],
-    arrow 320 144 320 122 teal 3,
-    link "The-one-sided-bound-and-nonvanishing/#--informal-preview-grh_half_plane--statement"
-        "Zero-free half-plane and criterion, Chapter 2" #[
-      rect 32 147 576 55 blueTint blue,
-      text 282 174 "Zero-free half-plane and criterion" 26 blue 700 "middle",
-      text 580 174 "Ch. 2" 22 blue 600 "end"],
-    arrow 320 227 320 205 blue 3,
-    link "The-one-sided-bound-and-nonvanishing/#--informal-preview-one_sided_bound--statement"
-        "One-sided bound, Chapter 2" #[
-      rect 32 230 576 55 blueTint blue,
-      text 286 257 "One-sided bound" 27 blue 700 "middle",
-      text 580 257 "Ch. 2" 22 blue 600 "end"],
-    arrow 320 310 320 288 blue 3,
-    link "The-main-inequality/" "Main inequality, Chapter 3" #[
-      rect 32 313 576 55 tealTint teal,
-      text 286 340 "Main inequality" 28 teal 700 "middle",
-      text 580 340 "Ch. 3" 22 teal 600 "end"],
-    arrow 320 394 320 371 teal 3,
-    line 114 394 526 394 teal 2,
-    line 114 394 114 413 teal 2,
-    line 320 394 320 413 teal 2,
-    line 526 394 526 413 teal 2,
-    link "The-seesaw-identity-and-bounds-for-the-composite-lift/"
-        "Theorem A(a), upper size, Chapter 5" #[
-      rect 24 416 180 150 blueTint blue,
-      text 114 440 "Theorem A(a)" 23 blue 700 "middle",
-      text 114 476 "Upper size" 24 ink 600 "middle",
-      text 114 544 "Ch. 4–5" 22 muted 400 "middle"],
-    link "Short-forms-and-enough-forms/" "Theorems B and A(b), span and index, Chapter 4" #[
-      rect 212 416 216 150 blueTint blue,
-      text 320 440 "Theorems B + A(b)" 22 blue 700 "middle",
-      text 320 476 "Span and index" 23 ink 600 "middle",
-      text 320 544 "Ch. 4–6, 12" 22 muted 400 "middle"],
-    link "Integral-forms-are-long/" "Theorem C, determinant lower bound, Chapter 7" #[
-      rect 436 416 180 150 blueTint blue,
-      text 526 440 "Theorem C" 24 blue 700 "middle",
-      text 526 476 "Determinant" 22 ink 600 "middle",
-      text 526 510 "lower bound" 22 ink 600 "middle",
-      text 526 544 "Ch. 7–8" 22 muted 400 "middle"],
-    arrow 114 593 114 569 teal 2,
-    arrow 320 593 320 569 teal 2,
-    arrow 526 593 526 569 teal 2,
-    line 114 593 526 593 teal 2,
-    line 320 593 320 625 teal 2,
-    line 13 611 320 611 teal 2,
-    line 13 611 13 737 teal 2,
-    line 13 737 29 737 teal 2,
-    line 611 656 628 656 teal 2,
-    line 628 257 628 656 teal 2,
-    arrow 628 340 611 340 teal 2,
-    arrow 628 257 611 257 teal 2,
-    link "Admissible-data-and-the-target-lattice/" "Data, prime sums, and remainders, Chapter 9" #[
-      rect 32 628 576 57 tealTint teal,
-      text 55 656 "Data, prime sums, remainders" 25 teal 700,
-      text 580 656 "Ch. 9–11" 22 teal 600 "end"],
-    link "Twisted-lattices/" "Lattices and heights, Chapter 12" #[
-      rect 32 709 576 57 tealTint teal,
-      text 55 737 "Lattices and heights" 25 teal 700,
-      text 580 737 "Ch. 12–13" 22 teal 600 "end"]]
+  body := #[Spine.composed.translate 320
+    (-(Spine.margin + Compose.ext Spine.composed Illuminate.Vec2.north))]
 
 /-- Place classes determine the two weights used in the order-a sum. -/
 def places : Scene where

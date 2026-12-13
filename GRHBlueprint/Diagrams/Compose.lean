@@ -142,23 +142,62 @@ def arrowBetween (d : Picture) (src tgt : Lean.Name) (color : Color) (width : Fl
   let b : Vec2 := q - inset * u
   Diagram.compose d (arrow a.x (-a.y) b.x (-b.y) color width)
 
-/-- `d` with a tree from anchor `src` down to each anchor of `tgts`: a stem to the middle of the
-gap, a bar across, and an arrow down to each target. -/
+/-- The bar height of `branch d src tgts`: between the source and the nearest target, a little
+nearer the source so the arrows are the longer part. Targets may lie below or above the source. -/
+def branchLevel (p : Vec2) (qs : List Vec2) (inset : Float := 5) : Float :=
+  match qs with
+  | [] => p.y
+  | first :: rest =>
+    let s : Float := if first.y ≤ p.y then 1 else -1
+    let start := p.y - s * inset
+    let stop := rest.foldl (fun m q => if s > 0 then max m q.y else min m q.y) first.y + s * inset
+    (start + stop) / 2 + (start - stop) / 12
+
+/-- `d` with a tree from anchor `src` to each anchor of `tgts`: a stem to the bar (`branchLevel`),
+the bar across, and an arrow on to each target. The targets lie all below or all above `src`. -/
 def branch (d : Picture) (src : Lean.Name) (tgts : List Lean.Name) (color : Color)
     (width : Float := 2) (head : Float := 3) (inset : Float := 5) : Picture :=
   match tgts.map (anchorAt d) with
   | [] => d
-  | qs@(first :: rest) =>
+  | qs@(first :: _) =>
     let p := anchorAt d src
-    let top := p.y - inset
-    let bottom := rest.foldl (fun m q => max m q.y) first.y + inset
-    let mid := (top + bottom) / 2 + (top - bottom) / 12
+    let s : Float := if first.y ≤ p.y then 1 else -1
+    let mid := branchLevel p qs inset
     let xs := p.x :: qs.map (·.x)
     let left := xs.foldl min p.x
     let right := xs.foldl max p.x
-    let tree := group (#[line p.x (-top) p.x (-mid) color width,
+    let tree := group (#[line p.x (-(p.y - s * inset)) p.x (-mid) color width,
         line left (-mid) right (-mid) color width] ++
-      (qs.map fun q => arrow q.x (-mid) q.x (-(q.y + inset)) color head).toArray)
+      (qs.map fun q => arrow q.x (-mid) q.x (-(q.y + s * inset)) color head).toArray)
     Diagram.compose d tree
+
+/-- `d` with the anchors `srcs` joined into one arrow to the anchor `tgt` above them: a stem up from
+each source to a bar, and an arrow from the bar to the target. The mirror image of `branch`. -/
+def merge (d : Picture) (srcs : List Lean.Name) (tgt : Lean.Name) (color : Color)
+    (width : Float := 2) (head : Float := 3) (inset : Float := 5) : Picture :=
+  match srcs.map (anchorAt d) with
+  | [] => d
+  | ps@(first :: rest) =>
+    let q := anchorAt d tgt
+    let start := q.y - inset
+    let stop := rest.foldl (fun m p => max m p.y) first.y + inset
+    -- Nearer the sources, so the arrow is the longer part.
+    let mid := (start + stop) / 2 - (start - stop) / 12
+    let xs := q.x :: ps.map (·.x)
+    let left := xs.foldl min q.x
+    let right := xs.foldl max q.x
+    let tree := group (#[arrow q.x (-mid) q.x (-(q.y - inset)) color head,
+        line left (-mid) right (-mid) color width] ++
+      (ps.map fun p => line p.x (-(p.y + inset)) p.x (-mid) color width).toArray)
+    Diagram.compose d tree
+
+/-- `d` with a polyline through `pts` (y up, like anchors). -/
+def polyline (d : Picture) (pts : List Vec2) (color : Color) (width : Float := 2) : Picture :=
+  Diagram.compose d (group ((pts.zip pts.tail).toArray.map fun (a, b) =>
+    line a.x (-a.y) b.x (-b.y) color width))
+
+/-- `d` with an arrow from `a` to `b` (y up, like anchors). -/
+def arrowFrom (d : Picture) (a b : Vec2) (color : Color) (width : Float := 2) : Picture :=
+  Diagram.compose d (arrow a.x (-a.y) b.x (-b.y) color width)
 
 end GRHBlueprint.Diagrams.Compose

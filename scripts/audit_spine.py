@@ -18,6 +18,7 @@ expectation file. VBP_BIN can name a prebuilt vbp executable for read-only queri
 import argparse
 import html
 import json
+import math
 import os
 import re
 import subprocess
@@ -31,8 +32,8 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin
 from xml.etree import ElementTree
 
-from audit_wave3 import (LABELS as WAVE3_LABELS, check_math, check_wave3, classes, is_math, math_label,
-                         math_reading, visible_marks)
+from audit_wave3 import (IDENTITY, LABELS as WAVE3_LABELS, Mark, check_math, check_wave3, classes, compose,
+                         is_math, math_label, math_reading, outline_box, svg_matrix, visible_marks)
 from audit_wave4 import PAGES as WAVE4_PAGES, check_lean_sources, check_wave4
 
 SITE_ROOT = Path("_out/site")
@@ -162,6 +163,15 @@ SPINE_BOXES = (
     (("Data, prime sums, remainders", "Ch. 9–11"), "AdmissibleData", ""),
     (("Lattices and heights", "Ch. 12–13"), "TwistedLattice", ""),
 )
+# Arrowheads of the roadmap by the box they lead into (its first label). Arrows run from an input
+# to the step it supports: up the chain, from the theorems into the main inequality, from the data
+# into each theorem, and along the right side into the main inequality and the one-sided bound.
+SPINE_ARROWS = Counter({
+    "5 public results": 1, "Zero-free half-plane and criterion": 1, "One-sided bound": 2,
+    "Main inequality": 2, "Theorem A(a)": 1, "Theorems B + A(b)": 1, "Theorem C": 1,
+})
+# SVG units between a box outline and an arrow tip or wire end that reaches it.
+SPINE_CLEARANCE = (1, 6)
 FIGURE_SITE_ROOT = "https://audit.invalid/rh-bp/"
 TWIST_DETERMINANT_NORM = "‖ι(det u)‖_ℓ ≥ ℓ^{−e(ℓ)}"
 # The main amount M is teal in both bounds, and the term left after canceling it is amber.
@@ -1447,6 +1457,11 @@ def check_spine_links(svg, pages, document_base, context):
         if not any(shape.tag in {f"{SVG_NS}path", f"{SVG_NS}rect"}
                    and shape.get("fill") not in {None, "none", "transparent"} for shape in anchor.iter()):
             fail(f"{heading}: chapter link has no filled box")
+        # The focus style thickens `a:focus-visible > g:first-child > path[stroke]`: the outline.
+        first = next(iter(anchor), None)
+        if first is None or first.tag != f"{SVG_NS}g" or not any(
+                shape.tag == f"{SVG_NS}path" and shape.get("stroke") for shape in first):
+            fail(f"{heading}: the box outline must be the link's first child, for the focus style")
 
         href = anchor.get("href") or ""
         expected_href = f"{CHAPTERS[chapter]}/" + (f"#{fragment}" if fragment else "")
@@ -1457,6 +1472,84 @@ def check_spine_links(svg, pages, document_base, context):
             fail(f"{heading}: chapter href {href!r} does not resolve under /rh-bp/")
         if chapter_page(href) not in pages or (fragment and not resolves_to_page_anchor(href, pages)):
             fail(f"{heading}: chapter href {href!r} has no built destination")
+
+
+def spine_marks(element, matrix=IDENTITY, link=None):
+    """Painted paths with their transforms, and the SVG link (if any) that encloses each."""
+    matrix = compose(matrix, svg_matrix(element.get("transform", "")))
+    if element.tag == f"{SVG_NS}a":
+        link = element
+    if element.tag == f"{SVG_NS}path":
+        yield Mark(element, matrix, ""), link
+    for child in element:
+        yield from spine_marks(child, matrix, link)
+
+
+def box_gap(point, box):
+    """Distance from a point to a box (left, top, right, bottom); 0 inside it."""
+    left, top, right, bottom = box
+    return math.hypot(max(left - point[0], 0, point[0] - right), max(top - point[1], 0, point[1] - bottom))
+
+
+def segment_gap(point, a, b):
+    (px, py), (ax, ay), (bx, by) = point, a, b
+    length = (bx - ax) ** 2 + (by - ay) ** 2
+    t = 0 if length == 0 else max(0, min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / length))
+    return math.hypot(px - ax - t * (bx - ax), py - ay - t * (by - ay))
+
+
+def check_spine_connectors(svg, context):
+    """Every arrow stops just short of the box it supports, and no wire ends loose."""
+    boxes, wires, heads = {}, [], []
+    for mark, link in spine_marks(svg):
+        stroked = mark.element.get("stroke") not in (None, "none", "transparent")
+        filled = mark.element.get("fill") not in (None, "none", "transparent")
+        if link is not None:
+            if stroked and " A" in mark.element.get("d", ""):
+                first = next(link.iter(f"{SVG_NS}text"), None)
+                boxes[svg_label(first) if first is not None else ""] = outline_box(mark)
+            continue
+        vertices = mark.vertices()
+        if stroked and len(vertices) == 2:
+            wires.append(vertices)
+        elif filled and len(vertices) == 3:
+            heads.append(vertices)
+    if len(boxes) != len(SPINE_BOXES):
+        fail(f"{context}: found {len(boxes)} outlined chapter boxes, expected {len(SPINE_BOXES)}")
+        return
+    low, high = SPINE_CLEARANCE
+    targets = Counter()
+    bases = []
+    for tip, left, right in heads:
+        base = ((left[0] + right[0]) / 2, (left[1] + right[1]) / 2)
+        bases.append(base)
+        label, box = min(boxes.items(), key=lambda item: box_gap(tip, item[1]))
+        targets[label] += 1
+        if not (low <= box_gap(tip, box) <= high and box_gap(base, box) > box_gap(tip, box)):
+            fail(f"{context}: arrow into {label!r} must point at it and stop {low}–{high} units short")
+    if targets != SPINE_ARROWS:
+        fail(f"{context}: arrows lead into {dict(sorted(targets.items()))}, "
+             f"expected {dict(sorted(SPINE_ARROWS.items()))}")
+    # Checking only the surviving wire ends would miss a deleted shaft or a whole side route.
+    for base in bases:
+        if not any(math.dist(base, end) <= 0.5 for wire in wires for end in wire):
+            fail(f"{context}: arrowhead at ({base[0]:.1f}, {base[1]:.1f}) has no shaft")
+    sources = Counter()
+    for i, wire in enumerate(wires):
+        for end in wire:
+            label, box = min(boxes.items(), key=lambda item: box_gap(end, item[1]))
+            near_box = box_gap(end, box)
+            if low <= near_box <= high:
+                sources[label] += 1
+            joined = (any(segment_gap(end, *other) <= 0.5 for j, other in enumerate(wires) if j != i)
+                      or any(math.dist(end, b) <= 0.5 for b in bases))
+            if near_box < low or not (joined or near_box <= high):
+                fail(f"{context}: connector end at ({end[0]:.1f}, {end[1]:.1f}) is loose or inside a box")
+    # Each input has one outgoing wire except the data, which also feed the right-hand route.
+    expected = Counter(labels[0] for labels, _, _ in SPINE_BOXES if labels[0] != "5 public results")
+    expected["Data, prime sums, remainders"] += 1
+    if sources != expected:
+        fail(f"{context}: outgoing wires missing {dict(expected - sources)}, extra {dict(sources - expected)}")
 
 
 def painted_runs(element):
@@ -1559,6 +1652,7 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
     check_figure_label_style(key, texts, context)
     if key == "spine":
         check_spine_links(svg, pages, document_base, context)
+        check_spine_connectors(svg, context)
 
 
 def check_figures(pages):

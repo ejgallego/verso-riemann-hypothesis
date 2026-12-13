@@ -924,6 +924,61 @@ def misdirect_spine_box(case_file):
                                               'href="Spanning-and-the-second-moment/"', 1))
 
 
+SPINE_HEAD = (r'<path d="M(-?[0-9.]+) (-?[0-9.]+)( L-?[0-9.]+ -?[0-9.]+ L-?[0-9.]+ -?[0-9.]+ Z)" '
+              r'fill="rgb\([0-9,]+\)" fill-opacity="1"/>')
+
+
+def edit_spine(case_file, change):
+    edit_figure(case_file("index.html"), "spine", change)
+
+
+def drop_spine_arrow(case_file):
+    # The last arrowhead leads from the data into the one-sided bound.
+    def drop(figure):
+        head = list(re.finditer(SPINE_HEAD, figure))[-1]
+        return figure[:head.start()] + figure[head.end():]
+    edit_spine(case_file, drop)
+
+
+def push_spine_arrow(case_file):
+    # Move the first arrow's tip 6 units up, into the box of the five public results.
+    def push(figure):
+        head = re.search(SPINE_HEAD, figure)
+        moved = f'<path d="M{head[1]} {float(head[2]) + 6:.4f}{head[3]}'
+        return figure[:head.start()] + moved + figure[head.start() + head[0].index('" fill'):]
+    edit_spine(case_file, push)
+
+
+def drop_spine_shaft(case_file):
+    # Keep the first arrowhead in place while removing its vertical shaft.
+    edit_spine(case_file, lambda figure: re.sub(r'<path d="M0 [0-9.]+ L0 [0-9.]+"[^>]*/>', "",
+                                                figure, count=1))
+
+
+def drop_lattices_route(case_file):
+    # Remove all three segments together so no dangling segment remains.
+    def drop(figure):
+        route = r'<path d="M-(?:307|292) [-0-9.]+ L-[-0-9.]+ [-0-9.]+"[^>]*/>'
+        changed, count = re.subn(route, "", figure)
+        assert count == 3
+        return changed
+    edit_spine(case_file, drop)
+
+
+def cut_spine_side_route(case_file):
+    # Remove the right side wire that carries the data up to the main inequality and the bound.
+    edit_spine(case_file, lambda figure: re.sub(r'<path d="M307 [-0-9.]+ L307 [-0-9.]+"[^>]*/>', "",
+                                                figure, count=1))
+
+
+def bury_spine_outline(case_file):
+    # Draw the first box outline after its labels: same paint, but the focus style misses it.
+    def bury(figure):
+        link = re.search(r'(<a class="grh-spine-link"[^>]*>)\s*(<g\b[^>]*>.*?</g>)(.*?)(</a>)', figure, re.S)
+        return (figure[:link.start()] + link[1] + link[3] + link[2] + link[4] + figure[link.end():])
+    edit_spine(case_file, bury)
+
+
 def break_spine_mount(case_file):
     path = case_file("index.html")
     text = path.read_text(encoding="utf-8")
@@ -1175,6 +1230,19 @@ FIGURE_CASES = [
      None, break_spine_mount),
     ("spine link’s statement anchor removed", r"figure spine: box 'One-sided bound': .*has no built destination",
      None, erase_spine_destination),
+    ("spine arrow into the one-sided bound removed", r"figure spine: arrows lead into .*'One-sided bound': 1",
+     None, drop_spine_arrow),
+    ("spine arrow pushed into its box", r"figure spine: arrow into '5 public results' must point at it",
+     None, push_spine_arrow),
+    ("spine arrow shaft removed", r"figure spine: arrowhead at .* has no shaft",
+     None, drop_spine_shaft),
+    ("spine lattices route removed", r"figure spine: outgoing wires missing .*'Lattices and heights': 1",
+     None, drop_lattices_route),
+    ("spine side route cut", r"figure spine: connector end at .* is loose",
+     None, cut_spine_side_route),
+    ("spine box outline drawn after its labels",
+     r"figure spine: box '5 public results': the box outline must be the link's first child",
+     None, bury_spine_outline),
     ("twists SVG description removed", r"Twisted-lattices/index.html: figure twists: expected one nonempty SVG <desc>",
      None, remove_twists_description),
     ("seesaw SVG label points to the description", r"figure seesaw: aria-labelledby does not name its own <title>",
