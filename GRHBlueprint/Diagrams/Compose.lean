@@ -80,6 +80,11 @@ inductive Align where
   | left (inset : Float)
   | center
 
+/-- `d` unmoved, with its horizontal envelope exactly `[-w/2, w/2]`: for content already laid out
+about the centre of a row of width `w`. -/
+def span (w : Float) (d : Picture) : Picture :=
+  withEnvelope (Envelope.ofBounds ⟨-w / 2, -ext d Vec2.south⟩ ⟨w / 2, ext d Vec2.north⟩) d
+
 /-- Give `d` a row of width `w`: its horizontal envelope becomes exactly `[-w/2, w/2]`, with `d`
 centred or set from the left edge. -/
 def row (w : Float) (align : Align) (d : Picture) : Picture :=
@@ -87,6 +92,15 @@ def row (w : Float) (align : Align) (d : Picture) : Picture :=
     | .center => d.translate (-(ext d Vec2.east - ext d Vec2.west) / 2) 0
     | .left inset => d.translate (-w / 2 + inset + ext d Vec2.west) 0
   withEnvelope (Envelope.ofBounds ⟨-w / 2, -ext d Vec2.south⟩ ⟨w / 2, ext d Vec2.north⟩) placed
+
+/-- `d` with its origin moved to `(x, y)`, y down as in `Drawing`. -/
+def placeAt (x y : Float) (d : Picture) : Picture := d.translate x (-y)
+
+/-- `d` left of the point `(x, y)` (y down): its right edge `gap` short of `x`, its origin at `y`. -/
+def leftOf (x y gap : Float) (d : Picture) : Picture := d.translate (x - gap - ext d Vec2.east) (-y)
+
+/-- `d` right of the point `(x, y)` (y down): its left edge `gap` past `x`, its origin at `y`. -/
+def rightOf (x y gap : Float) (d : Picture) : Picture := d.translate (x + gap + ext d Vec2.west) (-y)
 
 /-- A vertical space. -/
 def gap (h : Float) : Picture := Diagram.strut (Envelope.ofBounds ⟨0, -h / 2⟩ ⟨0, h / 2⟩)

@@ -714,6 +714,7 @@ FLAT_NORM = ('<text text-anchor="middle" dominant-baseline="central" transform="
              '<tspan baseline-shift="-0.24em" font-size="0.78em">ℓ</tspan><tspan> ≥ ℓ</tspan>'
              '<tspan baseline-shift="0.44em" font-size="0.78em">−e(ℓ)</tspan></text>')
 UPPER = "M − (n/d_T)mR + E_AB"
+TURNS = "m^{2} turns · one per square"
 PHI = "Φ_q(1) = (G_q(s)/s)′|_s=1"
 
 
@@ -846,7 +847,8 @@ STOP_CASES = (
 
 MATH_PAGES = {"cancellation": "The-main-inequality/index.html",
               "spanning": "Spanning-and-the-second-moment/index.html",
-              "twists": "Twisted-lattices/index.html"}
+              "twists": "Twisted-lattices/index.html",
+              "exchange": "The-determinant-lower-bound/index.html"}
 
 # Stacked MathBox labels outside Wave 4. Each mutation keeps its data-label.
 MATH_CASES = (
@@ -871,6 +873,12 @@ MATH_CASES = (
     ("twists", "twist determinant norm reverted to a one-line formula", NORM,
      r"figure twists: determinant norm needs a real SVG subscript and exponent",
      lambda m: FLAT_NORM),
+    ("exchange", "exchange turn count exponent flattened", TURNS,
+     r"MathBox 'm\^\{2\} turns · one per square' paints 'm2turns·onepersquare'",
+     lambda m: edit_math_part(m, "grh-sup", demote_part)),
+    ("exchange", "exchange turn count exponent set on the baseline", TURNS,
+     r"MathBox 'm\^\{2\} turns · one per square': superscript '2' must be smaller and raised",
+     lambda m: edit_math_part(m, "grh-sup", drop_script)),
 )
 
 

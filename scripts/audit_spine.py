@@ -201,7 +201,7 @@ FIGURE_LABELS = {
     # New/UpperBound/Seesaw/SeesawIdentity.lean:675.
     "seesaw": ("Lower result = c · upper result, c ≠ 0",),
     # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:660–676.
-    "exchange": ("m² turns · one per square",),
+    "exchange": ("m^{2} turns · one per square",),
     # Main.lean:10–25, and the chapter assignments in the reading roadmap.
     "spine": tuple(label for labels, _, _ in SPINE_BOXES for label in labels),
     # New/Reduction/Data/AdmissibleData.lean:141–149, :237, :260–285.
