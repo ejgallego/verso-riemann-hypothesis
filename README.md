@@ -9,7 +9,7 @@ Inline references open the corresponding statements.
 
 - **Official mirror**: <https://x80.org/rh-bp/>
 - **GitHub Pages mirror**: <https://ejgallego.github.io/rh-bp/> ([`ejgallego/rh-bp`](https://github.com/ejgallego/rh-bp))
-- **Upstream formalization**: [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis/tree/a89db00a6b74a2ef61fa873e0c665abfb5668626) at `a89db00a6b7` (carried as the [`riemann-hypothesis`](riemann-hypothesis/) submodule)
+- **Upstream formalization**: [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis/tree/d2b019fd1a88c07003e3c33d0c2e890bf5d7190e) at `d2b019fd1a8` (carried as the [`riemann-hypothesis`](riemann-hypothesis/) submodule)
 
 114 statements adopt their declaration’s own Lean docstring. The two declarations without a
 docstring, `DirichletLNonvanishingRightOfHalf` and `New.Data.targetDim_pos`, have explicit Verso

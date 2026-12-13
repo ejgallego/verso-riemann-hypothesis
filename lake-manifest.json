@@ -5,6 +5,15 @@
   {
    "type": "path",
    "scope": "",
+   "name": "«literature-links»",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "./riemann-hypothesis/.lake/packages/literature-links",
+   "configFile": "lakefile.toml"
+  },
+  {
+   "type": "path",
+   "scope": "",
    "name": "TauCeti",
    "manifestFile": "lake-manifest.json",
    "inherited": false,

@@ -10,6 +10,7 @@ is required *by path* from `./riemann-hypothesis/.lake/packages`. Root requireme
 shadow GRH's own git requirements, so Lake reuses the prebuilt Mathlib + TauCeti +
 GRH stack without cloning or rebuilding it. Never run `lake update` here.
 -/
+require «literature-links» from "./riemann-hypothesis/.lake/packages/literature-links"
 require TauCeti from "./riemann-hypothesis/.lake/packages/TauCeti"
 require mathlib from "./riemann-hypothesis/.lake/packages/mathlib"
 require plausible from "./riemann-hypothesis/.lake/packages/plausible"
@@ -32,7 +33,7 @@ package GRHBlueprint where
     ⟨`weak.verso.blueprint.relationPanels.openOnHover, true⟩,
     -- Link GRH declarations to the pinned `leanprover-community/riemann-hypothesis` commit.
     ⟨`weak.verso.blueprint.externalCode.sourceLinkTemplate,
-      "https://github.com/leanprover-community/riemann-hypothesis/blob/a89db00a6b74a2ef61fa873e0c665abfb5668626/{repoRelpath}#L{line}-L{endLine}"⟩]
+      "https://github.com/leanprover-community/riemann-hypothesis/blob/d2b019fd1a88c07003e3c33d0c2e890bf5d7190e/{repoRelpath}#L{line}-L{endLine}"⟩]
 
 @[default_target]
 lean_lib GRHBlueprint

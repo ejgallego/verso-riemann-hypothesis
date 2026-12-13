@@ -43,7 +43,7 @@ READER_ROOT = Path("GRHBlueprint/Reader")
 CATALOG = Path(__file__).with_name("wave1_spine.json")
 PROJECT = "GRHBlueprint"
 # Published revision of GRH sources linked from the site (lakefile.lean sourceLinkTemplate).
-PUBLISHED_REV = "a89db00a6b74a2ef61fa873e0c665abfb5668626"
+PUBLISHED_REV = "d2b019fd1a88c07003e3c33d0c2e890bf5d7190e"
 REPO = "leanprover-community/riemann-hypothesis"
 TAUCETI_ROOT = GRH / ".lake/packages/TauCeti"
 TAUCETI_REPO = "TauCetiProject/TauCeti"
