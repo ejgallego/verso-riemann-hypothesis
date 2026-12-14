@@ -149,6 +149,7 @@ FIGURE_PLACEMENTS = {
     "OneSidedBound": ("remainder-exponents",),
     "TwistedLattice": ("twists",),
     "PrimeSums": ("remainder-terms",),
+    "LatticeFoundations": ("colength-family",),
 }
 # Each link surrounds the visible labels and background of one roadmap box.
 # The half-plane and the one-sided estimate link to different statements in
@@ -285,6 +286,15 @@ FIGURE_LABELS = {
         "Class 1, −B at x_1", "−B R_q(x_1)", "−B(log x_1/φ + c_q)", "±B c_q cancel",
         "Sum of the main-term column", "A · mainPrimeSum/a", "= A(log x_1 + c_1) + B(log x − log x_1)/φ",
         "Subtract it and restore the factor a", "totalRemainder", "= a[A R_1(x_1) + B(R_q(x) − R_q(x_1))]",
+    ),
+    # TauCeti/Algebra/Module/Submodule/ColengthDvd.lean:82, :175–185; audit_wave5 multiplies.
+    "colength-family": (
+        "Same determinant, wrong family", "Rows of one ordered family over the 2-adic integers",
+        "M = 𝒪^{2}, N = 2𝒪 × 𝒪, P = 2𝒪 × 4𝒪", "Change the family twice",
+        "[[1, 0], [0, 1]]", "rows in M", "[[2, 1], [0, 1]]", "rows in N", "[[2, 0], [0, 4]]", "rows in P",
+        "U", "det U = 2", "V", "det V = 4", "VU = diag(2, 4), det(VU) = 8",
+        "U = [[2, 1], [0, 1]]", "V = [[1, −1], [0, 4]]", "The other order: same determinant",
+        "UV = [[2, 2], [0, 4]], det(UV) = 8", "Row (2, 2) ∉ P, since 4 ∤ 2 in 𝒪",
     ),
 }
 FIGURE_PREFIX = "grh-figure-"

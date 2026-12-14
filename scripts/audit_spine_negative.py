@@ -849,6 +849,7 @@ STOP_CASES = (
 # Wave 5. Semantic mutations change the painted runs and the data-label alike, so the figure stays
 # self-consistent and only the independent reconstruction in audit_wave5 can reject it.
 PRIME_SUMS_PAGE = "Prime-sums-and-the-main-amount/index.html"
+COLENGTH_PAGE = "Colength-and-heights/index.html"
 INK_FILL, AMBER_FILL = 'fill="rgb(24,38,59)"', 'fill="rgb(143,74,22)"'
 
 
@@ -899,8 +900,43 @@ def shift_cancel_connector(dx, dy_top, dy_bottom):
         f"M{float(m[1]) + dx:.4f} {float(m[2]) + dy_top:.4f} L{float(m[3]) + dx:.4f} {float(m[4]) + dy_bottom:.4f}"))
 
 
+def drop_path(page, key, pattern, index=0):
+    def edit(figure):
+        path = list(re.finditer(pattern, figure))[index]
+        return figure[:path.start()] + figure[path.end():]
+    return lambda case_file: edit_figure(case_file(page), key, edit)
+
+
 def edit_prose(page, key, tag, old, new):
     return lambda case_file: edit_figure(case_file(page), key, lambda figure: change_figure_prose(figure, tag, old, new))
+
+
+def swap_module_labels(case_file):
+    def swap(figure):
+        figure = change_painted_label(figure, "rows in N", "rows in X")
+        figure = change_painted_label(figure, "rows in P", "rows in N")
+        return change_painted_label(figure, "rows in X", "rows in P")
+    edit_figure(case_file(COLENGTH_PAGE), "colength-family", swap)
+
+
+def move_failing_row_paint(markup):
+    markup = edit_math_part(markup, "grh-mrow", lambda row: row.replace(AMBER_FILL, INK_FILL), 0)
+    return edit_math_part(markup, "grh-mrow", lambda row: row.replace(INK_FILL, AMBER_FILL), 1)
+
+
+def swap_matrix_rows(markup):
+    (a, b), (c, d) = group_span(markup, '<g class="grh-mrow"', 0), group_span(markup, '<g class="grh-mrow"', 1)
+    inner = lambda s, e: markup[markup.index(">", s) + 1:e - len("</g>")]
+    first, second = inner(a, b), inner(c, d)
+    return markup[:a] + '<g class="grh-mrow">' + second + "</g>" + markup[b:c] + '<g class="grh-mrow">' + first + "</g>" + markup[d:]
+
+
+def nudge_cell(markup):
+    # Slide one entry sideways inside its cell: the reading is unchanged, the column is not aligned.
+    start, end = group_span(markup, '<g class="grh-cell"', 3)
+    cell = markup[start:end]
+    moved = re.sub(r"matrix\(1,0,0,1,([-0-9.]+),", lambda m: f"matrix(1,0,0,1,{float(m[1]) + 9:.4f},", cell, count=1)
+    return markup[:start] + moved + markup[end:]
 
 
 SEESAW_PAGE = "The-seesaw-identity-and-bounds-for-the-composite-lift/index.html"
@@ -913,7 +949,8 @@ MATH_PAGES = {"cancellation": "The-main-inequality/index.html",
               "seesaw": SEESAW_PAGE,
               "critical-strip": STRIP_PAGE,
               "places": PLACES_PAGE,
-              "remainder-terms": "Prime-sums-and-the-main-amount/index.html"}
+              "remainder-terms": "Prime-sums-and-the-main-amount/index.html",
+              "colength-family": "Colength-and-heights/index.html"}
 
 # Stacked MathBox labels outside Wave 4. Each mutation keeps its data-label.
 MATH_CASES = (
@@ -963,7 +1000,13 @@ MATH_CASES = (
     ("remainder-terms", "class-1 constant's subscript set on its base's baseline", "−B(log x_1/φ + c_q)",
      r"MathBox '−B\(log x_1/φ \+ c_q\)': subscript 'q' must be smaller and lowered",
      lambda m: edit_math_part(m, "grh-sub", drop_script, 1)),
-
+    ("colength-family", "matrix rows painted in the wrong order", "U = [[2, 1], [0, 1]]",
+     r"MathBox 'U = \[\[2, 1\], \[0, 1\]\]' paints 'U=\[\[0,1\],\[2,1\]\]'", swap_matrix_rows),
+    ("colength-family", "matrix entry slid out of its column", "V = [[1, −1], [0, 4]]",
+     r"MathBox 'V = \[\[1, −1\], \[0, 4\]\]': matrix column 2 must be centred on one line", nudge_cell),
+    ("colength-family", "matrix brackets no longer stretched over the rows", "[[2, 0], [0, 4]]",
+     r"MathBox '\[\[2, 0\], \[0, 4\]\]': delimiter .* must stretch over its body",
+     lambda m: re.sub(r"matrix\(1,0,0,[0-9.]+,0,0\)", "matrix(1,0,0,1,0,0)", m)),
 )
 
 
@@ -1540,6 +1583,60 @@ FIGURE_CASES = [
     ("remainder-terms description reverts to a raw subscript",
      r"figure remainder-terms: description must read as plain text in the TeX summary",
      None, edit_prose(PRIME_SUMS_PAGE, "remainder-terms", "desc", "times R sub q of x and", "times R_q(x) and")),
+    # Wave 5: Astra's rejections for colength-family (astra-039).
+    ("colength-family composite written in the reversed order",
+     r"figure colength-family: the shortcut must multiply the changes in the order of ColengthDvd.trans",
+     None, restate(COLENGTH_PAGE, "colength-family", "VU = diag(2, 4), det(VU) = 8", "UV = diag(2, 4), det(UV) = 8",
+                   lambda m: run_text(run_text(m, "VU = diag(2, 4),", "UV = diag(2, 4),"), "det(VU) = 8", "det(UV) = 8"))),
+    ("colength-family sign of V altered",
+     r"figure colength-family: U, V painted as \[\[2, 1\], \[0, 1\]\], \[\[1, 1\], \[0, 4\]\]",
+     None, restate(COLENGTH_PAGE, "colength-family", "V = [[1, −1], [0, 4]]", "V = [[1, +1], [0, 4]]",
+                   lambda m: run_text(m, "−1", "+1"))),
+    ("colength-family last stage's entry altered",
+     r"figure colength-family: the stages must be U and then V applied to the rows",
+     None, restate(COLENGTH_PAGE, "colength-family", "[[2, 0], [0, 4]]", "[[2, 0], [0, 2]]",
+                   lambda m: run_text(m, "4", "2"))),
+    ("colength-family wrong determinant on V",
+     r"figure colength-family: det V painted 'detV=2'",
+     None, lambda case_file: edit_figure(case_file(COLENGTH_PAGE), "colength-family",
+                                         lambda figure: change_painted_label(figure, "det V = 4", "det V = 2"))),
+    ("colength-family comparison claims a row of P",
+     r"figure colength-family: the claim 'Row\(0,4\)∉P,since4∤2in𝒪' must name a row of UV outside P",
+     None, restate(COLENGTH_PAGE, "colength-family", "Row (2, 2) ∉ P, since 4 ∤ 2 in 𝒪", "Row (0, 4) ∉ P, since 4 ∤ 2 in 𝒪",
+                   lambda m: run_text(m, "Row (2, 2) ∉ P, since 4 ∤ 2 in 𝒪", "Row (0, 4) ∉ P, since 4 ∤ 2 in 𝒪"))),
+    ("colength-family failed divisibility misstated",
+     r"figure colength-family: the claim 'Row\(2,2\)∉P,since2∤2in𝒪'",
+     None, restate(COLENGTH_PAGE, "colength-family", "Row (2, 2) ∉ P, since 4 ∤ 2 in 𝒪", "Row (2, 2) ∉ P, since 2 ∤ 2 in 𝒪",
+                   lambda m: run_text(m, "Row (2, 2) ∉ P, since 4 ∤ 2 in 𝒪", "Row (2, 2) ∉ P, since 2 ∤ 2 in 𝒪"))),
+    ("colength-family other order's determinant altered",
+     r"figure colength-family: the comparison must state its equal determinant",
+     None, restate(COLENGTH_PAGE, "colength-family", "UV = [[2, 2], [0, 4]], det(UV) = 8", "UV = [[2, 2], [0, 4]], det(UV) = 4",
+                   lambda m: run_text(m, "det(UV) = 8", "det(UV) = 4"))),
+    ("colength-family one passing cell also painted amber",
+     r"figure colength-family: exactly the failing row must be painted amber",
+     None, restate(COLENGTH_PAGE, "colength-family", "UV = [[2, 2], [0, 4]], det(UV) = 8",
+                   "UV = [[2, 2], [0, 4]], det(UV) = 8",
+                   lambda m: edit_math_part(m, "grh-cell", lambda cell: cell.replace(INK_FILL, AMBER_FILL), 2))),
+    ("colength-family amber paint moved to a row of P",
+     r"figure colength-family: exactly the failing row must be painted amber",
+     None, restate(COLENGTH_PAGE, "colength-family", "UV = [[2, 2], [0, 4]], det(UV) = 8",
+                   "UV = [[2, 2], [0, 4]], det(UV) = 8", move_failing_row_paint)),
+    ("colength-family modules N and P swapped under the stages",
+     r"figure colength-family: stage modules \['M', 'P', 'N'\], expected M, N, P", None, swap_module_labels),
+    ("colength-family arrowhead of U removed",
+     r"figure colength-family: arrowhead at|figure colength-family: expected two blue changes of family, found 1",
+     None, drop_path(COLENGTH_PAGE, "colength-family", r'<path d="M[-0-9. ]+L[-0-9. ]+L[-0-9. ]+Z" fill="rgb\(23,72,139\)"[^>]*/>')),
+    ("colength-family shortcut arrowhead removed",
+     r"figure colength-family: expected one teal shortcut arrowhead, found 0",
+     None, drop_path(COLENGTH_PAGE, "colength-family", r'<path d="M[-0-9. ]+L[-0-9. ]+L[-0-9. ]+Z" fill="rgb\(17,107,102\)"[^>]*/>')),
+    ("colength-family caption infers the universal condition from one family",
+     r"figure colength-family: caption must not claim",
+     None, edit_prose(COLENGTH_PAGE, "colength-family", "figcaption", "treat one family only.",
+                      "treat one family only. Hence every finite family in M is carried into P with bound 8.")),
+    ("colength-family description draws a Euclidean area",
+     r"figure colength-family: description must not claim",
+     None, edit_prose(COLENGTH_PAGE, "colength-family", "desc", "concern this one family only.",
+                      "concern this one family only. The parallelogram area grows by 8.")),
     ("exchange figure moved to a different page",
      r"Blueprint-Summary/index.html: rendered figures .*exchange.* expected authored figures",
      None, move_exchange_figure),

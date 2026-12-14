@@ -179,6 +179,34 @@ def delim (st : Style) (l r : String) (body : Box) : Box :=
       #[.run (wl + body.width) dy 1 k r])],
     linear := l ++ body.linear ++ r }
 
+/-- The entries of a matrix without its brackets, centred on the axis. Each column is centred on
+its widest entry and the columns are `colSep` apart. Rows are `rowSep` apart baseline to baseline,
+and every row is as tall as the tallest entry, so the rows keep one rhythm whatever their
+content. The parts are a `grh-matrix` group of `grh-mrow` groups of `grh-cell` groups in reading
+order, and the linear reading lists the rows, as in `[2, 1], [0, 1]`. -/
+def grid (st : Style) (rows : List (List Box)) (colSep : Float := 0.75) (rowSep : Float := 1.3) :
+    Box :=
+  let cols := rows.foldl (fun m r => max m r.length) 0
+  let widths := (List.range cols).map fun j => rows.foldl (fun m r => max m (r.getD j empty).width) 0
+  let lefts := (widths.foldl (fun (acc, x) w => (acc ++ [x], x + w + colSep)) (([] : List Float), 0)).1
+  let width := widths.foldl (· + ·) 0 + colSep * (cols - 1).toFloat
+  let asc := rows.foldl (fun m r => r.foldl (fun m b => max m b.ascent) m) 0
+  let desc := rows.foldl (fun m r => r.foldl (fun m b => max m b.descent) m) 0
+  let span := rowSep * (rows.length - 1).toFloat
+  -- The first baseline, so the rows' ink is centred on the axis.
+  let top := st.axis + (span + desc - asc) / 2
+  let cell := fun (i j : Nat) (b : Box) =>
+    Item.part "grh-cell" (b.moved (lefts.getD j 0 + ((widths.getD j 0) - b.width) / 2)
+      (top - rowSep * i.toFloat))
+  { width, ascent := top + asc, descent := desc + span - top,
+    items := #[.part "grh-matrix" (rows.toArray.mapIdx fun i r =>
+      Item.part "grh-mrow" (r.toArray.mapIdx fun j b => cell i j b))],
+    linear := ", ".intercalate (rows.map fun r => "[" ++ ", ".intercalate (r.map (·.linear)) ++ "]") }
+
+/-- A matrix between square brackets stretched over its rows, read as `[[2, 1], [0, 1]]`. -/
+def matrix (st : Style) (rows : List (List Box)) (pad : Float := 0.14) : Box :=
+  delim st "[" "]" (hbox [kern pad, grid st rows, kern pad])
+
 /-- `body|_{s}`: a bar symmetric about the axis that clears the body's ink, with the script at
 its foot, as TeX sets `\left.\right|_{…}`. -/
 def evalBar (st : Style) (body s : Box) : Box :=

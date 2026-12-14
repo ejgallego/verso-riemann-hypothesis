@@ -220,6 +220,11 @@ def math_part(element):
     if "grh-rule" in kind or "grh-bar" in kind:
         painted = element.find(f".//{SVG}path") is not None
         return ("/" if "grh-rule" in kind else "|") if painted else ""
+    if "grh-mrow" in kind:
+        # A matrix row lists its cells; the matrix lists its rows (MathBox.grid).
+        return "[" + ",".join(math_part(child) for child in element) + "]"
+    if "grh-matrix" in kind:
+        return ",".join(math_part(child) for child in element)
     inner = math_reading(element)
     if "grh-sub" in kind:
         return "_" + inner
@@ -355,6 +360,8 @@ def check_math(mark):
             left, top, right, bottom = bar
             if (bottom - top) <= 3 * (right - left) or any(not top <= m.xy()[1] <= bottom for m in body):
                 problems.append(f"MathBox {label!r}: evaluation bar must be vertical and span its body")
+        elif "grh-matrix" in kind:
+            problems += check_grid(label, group, within)
         elif "grh-delim" in kind:
             inside = [m for m, _ in within(group) if m.element.tag == SVG + "text"]
             if len(inside) < 3 or any(run_size(m)[1] < 1 for m in (inside[0], inside[-1])):
@@ -367,6 +374,43 @@ def check_math(mark):
                 if not (m.xy()[1] - 0.45 * size * stretch <= lo and hi <= m.xy()[1] + 0.45 * size * stretch):
                     problems.append(f"MathBox {label!r}: delimiter {''.join(m.element.itertext())!r} "
                                     "must stretch over its body")
+    return problems
+
+
+def check_grid(label, group, within):
+    """A matrix is a rectangle of cells: its rows run down on their own baselines, the cells of a
+    row share that baseline and run left to right, and each column is centred on one line."""
+    rows = list(group)
+    cells = [list(row) for row in rows]
+    if (not rows or any("grh-mrow" not in classes(row) for row in rows)
+            or any(not row or any("grh-cell" not in classes(cell) for cell in row) for row in cells)
+            or len({len(row) for row in cells}) != 1):
+        return [f"MathBox {label!r}: matrix must be a rectangle of rows of cells"]
+    problems = []
+    geometry = []
+    for row in cells:
+        placed = []
+        for cell in row:
+            runs = [m for m, _ in within(cell) if m.element.tag == SVG + "text"]
+            if not runs:
+                return [f"MathBox {label!r}: matrix cell without a painted entry"]
+            widths = [text_width(m.element, "".join(m.element.itertext())) * abs(m.transform[0]) for m in runs]
+            left = min(m.xy()[0] for m in runs)
+            right = max(m.xy()[0] + w for m, w in zip(runs, widths))
+            placed.append((left, right, alphabetic(runs[0]), run_size(runs[0])[0]))
+        geometry.append(placed)
+    for i, placed in enumerate(geometry):
+        if any(abs(b - placed[0][2]) > TOLERANCE for _, _, b, _ in placed):
+            problems.append(f"MathBox {label!r}: matrix row {i + 1} must share one baseline")
+        if any(a[1] >= b[0] for a, b in zip(placed, placed[1:])):
+            problems.append(f"MathBox {label!r}: matrix row {i + 1} must run left to right")
+    for upper, lower in zip(geometry, geometry[1:]):
+        if lower[0][2] - upper[0][2] < 0.8 * upper[0][3]:
+            problems.append(f"MathBox {label!r}: matrix rows must run down, a line apart")
+    for j in range(len(geometry[0])):
+        centres = [(left + right) / 2 for left, right, _, _ in (row[j] for row in geometry)]
+        if max(centres) - min(centres) > 0.5:
+            problems.append(f"MathBox {label!r}: matrix column {j + 1} must be centred on one line")
     return problems
 
 

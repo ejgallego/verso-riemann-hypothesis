@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Check the Wave 5 figure in rendered HTML. Pass --tex FILE to check the emitted book too.
+"""Check the two Wave 5 figures in rendered HTML. Pass --tex FILE to check the emitted book too.
 
 `remainder-terms` (Chapter 10) rebuilds the coefficient table of `totalRemainder_eq` by formal
 addition. The three signed windows (modulus, cut-off, multiplicity) are read from the Lean statement
 of the per-integer expansion. The audit compares them with the painted rows, the single
-cancellation and the two summary identities."""
+cancellation and the two summary identities.
+
+`colength-family` (Chapter 13) parses the painted matrices in row order and multiplies them both
+ways over the integers. It recomputes the determinants and tests row membership in M, N and P by
+residues mod 2 and 4, which is exact for these integer entries in the 2-adic integers. The product
+order comes from the Lean proof of `ColengthDvd.trans`."""
 
 import argparse
 import re
@@ -12,17 +17,20 @@ from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree
 
-from audit_wave3 import (AMBER, SVG, alphabetic, check_math, is_math, math_leaves, math_reading, outline_box,
-                         run_size, text_width, visible_marks)
+from audit_wave3 import (AMBER, BLUE, SVG, TEAL, alphabetic, check_math, classes, is_math, math_leaves,
+                         math_reading, outline_box, run_size, text_width, visible_marks)
 
 PAGES = {
     "remainder-terms": "Prime-sums-and-the-main-amount",
+    "colength-family": "Colength-and-heights",
 }
 TITLES = {
     "remainder-terms": "Why three remainder terms survive",
+    "colength-family": "Same determinant, wrong family",
 }
 RH = Path(__file__).resolve().parents[1] / "riemann-hypothesis"
 PRIME_SUMS = RH / "src/New/Reduction/PrimeSums.lean"
+COLENGTH = RH / ".lake/packages/TauCeti/TauCeti/Algebra/Module/Submodule/ColengthDvd.lean"
 
 # The figure's names for the Lean terms: A = #Φ_a, B = #Φ_b and q = q₀.
 COUNTS = {"aPlaces": "A", "bPlaces": "B"}
@@ -49,6 +57,12 @@ CAPTIONS = {
         "a times the remaining column is the total remainder.",
         "nothing is claimed about the sign of R.",
     ),
+    "colength-family": (
+        "One family over the 2-adic integers 𝒪, with M = 𝒪², N = 2𝒪 × 𝒪 and P = 2𝒪 × 4𝒪.",
+        "the composite change of family is VU = diag(2, 4), whose determinant 8 divides 2 · 4.",
+        "its row (2, 2) is not in P since 4 ∤ 2 in 𝒪.",
+        "The colength conditions quantify over every finite family; these matrices treat one family only.",
+    ),
 }
 DESCRIPTIONS = {
     "remainder-terms": (
@@ -60,9 +74,19 @@ DESCRIPTIONS = {
         "totalRemainder equal to a times the quantity A R sub 1 of x₁ plus B times the difference "
         "R sub q of x minus R sub q of x₁", "The signs are those of the coefficients, not of the remainders.",
     ),
+    "colength-family": (
+        "M = 𝒪², N = 2𝒪 × 𝒪 and P = 2𝒪 × 4𝒪", "U has rows (2, 1) and (0, 1) and determinant 2",
+        "V has rows (1, −1) and (0, 4) and determinant 4", "the composite VU = diag(2, 4), with determinant 8",
+        "UV has rows (2, 2) and (0, 4) and also determinant 8",
+        "its first row (2, 2) is not in P because 4 does not divide 2 in 𝒪",
+        "The matrices concern this one family only.",
+    ),
 }
 # The TeX book prints title, description and caption as text, escaping these characters.
 TEX_SPECIAL = set("_^#$%&{}\\~")
+# Astra's guardrails: no Euclidean geometry, no optimality, and no universal claim from one family.
+FORBIDDEN = (r"\bareas?\b", r"\blengths?\b", r"\boptimal", r"\bminimal", r"\bbest\b", r"\bprove", r"\bcertif",
+             r"\b(?:so|hence|thus|therefore)\b[^.]*\b(?:every|all) (?:finite )?famil")
 
 
 def require(condition, message):
@@ -85,7 +109,7 @@ def declaration(source, name):
 
 
 def check_lean_sources():
-    """Read the windows from Lean, and flag changes to the identities."""
+    """Read the windows and the product order from Lean, and flag changes to the identities."""
     expansion = declaration(PRIME_SUMS, "sum_aPlaces_lambdaKResidueClass_mul_posPart")
     statement = expansion.split(":= by")[0].split("=", 1)[1]
     windows = []
@@ -110,7 +134,17 @@ def check_lean_sources():
         body = declaration(PRIME_SUMS, name)
         for expression in expressions:
             require(expression in body, f"PrimeSums.lean, {name}: recheck the figure against {expression!r}")
-    return windows
+    definition = declaration(COLENGTH, "ColengthDvd")
+    require("∃ m : Matrix (Fin n) (Fin n) O, m.det ∣ z ∧ ∀ i, ∑ k, m i k • Φ k ∈ N" in definition,
+            "ColengthDvd.lean: a family must change by rows, ∑ k, m i k • Φ k, with det m ∣ z")
+    trans = declaration(COLENGTH, "ColengthDvd.trans")
+    order = re.search(r"obtain ⟨(\S+), hdet₁, hm₁⟩ := h₁ n Φ hΦ.*?obtain ⟨(\S+), hdet₂, hm₂⟩ := "
+                      r"h₂ n \(fun i => ∑ k, \1 i k • Φ k\) hm₁ refine ⟨(\S+) \* (\S+),", trans)
+    require(order and "rw [det_mul, mul_comm]; exact mul_dvd_mul hdet₁ hdet₂" in trans,
+            "ColengthDvd.lean, ColengthDvd.trans: recheck the product of the two changes")
+    first, second, left, right = order.groups()
+    require((left, right) in ((second, first), (first, second)), "ColengthDvd.trans: unrecognized product")
+    return windows, (left, right) == (second, first)
 
 
 # Formal sums: {atom: {monomial: coefficient}}, a monomial being a sorted tuple of the letters
@@ -365,9 +399,125 @@ def check_remainder_terms(marks, texts, paths, windows):
             "the cancellation note must sit in amber left of its connector, between the class-1 windows")
 
 
-def check_wave5(key, svg, caption, svg_label, windows=None):
-    if windows is None:
-        windows = check_lean_sources()
+def matrix_of(mark):
+    """The rows of the one painted matrix in a MathBox label, as integers."""
+    grid = one((g for g in mark.element.iter(SVG + "g") if "grh-matrix" in classes(g)), "painted matrix")
+    rows = [[int(math_reading(cell).replace("−", "-")) for cell in row] for row in grid]
+    return rows, grid
+
+
+def product(a, b):
+    return [[sum(r[k] * b[k][j] for k in range(len(b))) for j in range(len(b[0]))] for r in a]
+
+
+def det(m):
+    return m[0][0] * m[1][1] - m[0][1] * m[1][0]
+
+
+def member(row, module):
+    return all(x % d == 0 for x, d in zip(row, module))
+
+
+def check_colength_family(marks, texts, paths, later_first):
+    by_prefix = lambda prefix: [m for m, _ in texts if reading(m).startswith(prefix)]
+    context = one(by_prefix("M=𝒪"), "context line M = 𝒪², N, P")
+    parsed = re.fullmatch(r"M=𝒪\^\{2\},N=(\d*)𝒪×(\d*)𝒪,P=(\d*)𝒪×(\d*)𝒪", reading(context))
+    require(parsed, f"context line painted {reading(context)!r}")
+    modules = {"M": (1, 1), "N": tuple(int(g or 1) for g in parsed.groups()[:2]),
+               "P": tuple(int(g or 1) for g in parsed.groups()[2:])}
+    require(modules == {"M": (1, 1), "N": (2, 1), "P": (2, 4)}, f"modules painted as {modules}")
+    named = {}
+    for name in ("U", "V"):
+        mark = one(by_prefix(f"{name}=["), f"definition of {name}")
+        named[name] = matrix_of(mark)[0]
+    U, V = named["U"], named["V"]
+    require(U == [[2, 1], [0, 1]] and V == [[1, -1], [0, 4]], f"U, V painted as {U}, {V}")
+
+    # The stages, left to right, each with the module its rows lie in underneath.
+    stages = sorted((m for m, _ in texts if re.fullmatch(r"\[\[.*\]\]", reading(m))), key=lambda m: math_box(m)[0])
+    require(len(stages) == 3, f"expected three stages of the family, found {len(stages)}")
+    rows = [matrix_of(m)[0] for m in stages]
+    boxes = [math_box(m) for m in stages]
+    require(all(abs(baseline(a) - baseline(b)) <= 0.01 for a, b in zip(stages, stages[1:])), "the stages must share a baseline")
+    require(rows[0] == [[1, 0], [0, 1]], f"the family must start as the identity, found {rows[0]}")
+    require(rows[1] == product(U, rows[0]) and rows[2] == product(V, rows[1]),
+            f"the stages must be U and then V applied to the rows, found {rows}")
+    modules_under = []
+    for mark, box in zip(stages, boxes):
+        under = [m for m, label in texts if reading(m).startswith("rowsin")
+                 and box[0] <= (label_box(m)[0] + label_box(m)[2]) / 2 <= box[2] and label_box(m)[1] > box[3]]
+        modules_under.append(reading(one(under, "module label under a stage"))[len("rowsin"):])
+    require(modules_under == ["M", "N", "P"], f"stage modules {modules_under}, expected M, N, P")
+    for stage, module in zip(rows, modules_under):
+        require(all(member(r, modules[module]) for r in stage), f"rows {stage} are not in {module}")
+
+    # One blue arrow per change, named above and with its determinant below.
+    found, loose = arrows(paths)
+    blue = sorted(((tip, tail) for tip, tail, color in found if color == BLUE), key=lambda a: a[1][0])
+    require(len(blue) == 2, f"expected two blue changes of family, found {len(blue)}")
+    for i, ((tip, tail), name) in enumerate(zip(blue, ("U", "V"))):
+        require(abs(tip[1] - tail[1]) <= 0.01 and tail[0] < tip[0], f"change {name} must point right")
+        require(0 < tail[0] - boxes[i][2] <= 20 and 0 < boxes[i + 1][0] - tip[0] <= 20,
+                f"change {name} must run from stage {i + 1} to stage {i + 2}")
+        above = one((m for m, _ in texts if reading(m) == name), f"name of change {name}")
+        box = label_box(above)
+        require(tail[0] <= (box[0] + box[2]) / 2 <= tip[0] and box[3] < tip[1], f"{name} must sit above its arrow")
+        below = one(by_prefix(f"det{name}="), f"determinant of {name}")
+        box = label_box(below)
+        require(tail[0] <= (box[0] + box[2]) / 2 <= tip[0] and box[1] > tip[1], f"det {name} must sit below its arrow")
+        require(int(reading(below)[len(f"det{name}="):]) == det(named[name]), f"det {name} painted {reading(below)!r}")
+
+    # The shortcut: a teal elbow from under the first stage to the last, labelled by the product.
+    teal = [(tip, tail) for tip, tail, color in found if color == TEAL]
+    tip, tail = one(teal, "teal shortcut arrowhead")
+    floor = max(label_box(m)[3] for m in marks if m.element.tag == SVG + "text" and reading(m).startswith("rowsin"))
+    centre = lambda box: (box[0] + box[2]) / 2
+    require(abs(tip[0] - centre(boxes[2])) <= 0.5 and tip[1] < tail[1] and tip[1] > floor,
+            "the shortcut must point up into the last stage")
+    legs = [v for v in (m.vertices() for m in loose if m.element.get("stroke") == TEAL)]
+    level = tail[1]
+    require(any(abs(a[0] - centre(boxes[0])) <= 0.5 and abs(b[0] - a[0]) <= 0.01 and min(a[1], b[1]) > floor
+                and abs(max(a[1], b[1]) - level) <= 0.01 for a, b in legs)
+            and any(abs(a[1] - level) <= 0.01 and abs(b[1] - level) <= 0.01
+                    and {round(min(a[0], b[0]), 1), round(max(a[0], b[0]), 1)} == {round(centre(boxes[0]), 1), round(tip[0], 1)}
+                    for a, b in legs),
+            "the shortcut must leave the first stage and run across to the last")
+    shortcut = one(by_prefix("VU=") + by_prefix("UV=diag"), "shortcut label")
+    label = re.fullmatch(r"(UV|VU)=diag\((-?\d+),(-?\d+)\),det\((UV|VU)\)=(-?\d+)", reading(shortcut).replace("−", "-"))
+    require(label and label[1] == label[4], f"shortcut painted {reading(shortcut)!r}")
+    composite = product(V, U) if later_first else product(U, V)
+    require(label[1] == ("VU" if later_first else "UV"), "the shortcut must multiply the changes in the order of ColengthDvd.trans")
+    require(composite == rows[2] == [[int(label[2]), 0], [0, int(label[3])]], f"the shortcut {label[1]} must equal the last stage")
+    require(int(label[5]) == det(composite) == det(U) * det(V), "the shortcut determinant must be det U · det V")
+    require(fills(shortcut) == {TEAL} and label_box(shortcut)[1] > level, "the shortcut label must sit in teal below its arrow")
+
+    # The other order: the same determinant, but a row outside P.
+    other = one(by_prefix("UV=[") + by_prefix("VU=["), "comparison product")
+    name = reading(other)[:2]
+    wrong, grid = matrix_of(other)
+    require(name != label[1] and wrong == (product(U, V) if name == "UV" else product(V, U)),
+            f"comparison {name} painted {wrong}")
+    match = re.search(r",det\((UV|VU)\)=(\d+)$", reading(other))
+    require(match and match[1] == name and int(match[2]) == det(wrong) == det(composite),
+            "the comparison must state its equal determinant")
+    claim = one(by_prefix("Row("), "failed membership claim")
+    parsed = re.fullmatch(r"Row\((-?\d+),(-?\d+)\)∉P,since(\d+)∤(-?\d+)in𝒪", reading(claim).replace("−", "-"))
+    require(parsed, f"membership claim painted {reading(claim)!r}")
+    row = [int(parsed[1]), int(parsed[2])]
+    failing = [i for i, (x, d) in enumerate(zip(row, modules["P"])) if x % d]
+    require(row in wrong and not member(row, modules["P"]) and failing
+            and (int(parsed[3]), int(parsed[4])) == (modules["P"][failing[0]], row[failing[0]]),
+            f"the claim {reading(claim)!r} must name a row of {name} outside P and its failed divisibility")
+    require(all((e.get("fill") == AMBER) == (entries == row)
+                for entries, cells in zip(wrong, grid) for e in cells.iter(SVG + "text")),
+            "exactly the failing row must be painted amber")
+    require(all(member(r, modules["P"]) for r in composite) and wrong != composite,
+            "the shortcut rows lie in P and the other order differs")
+
+
+def check_wave5(key, svg, caption, svg_label, windows=None, later_first=None):
+    if windows is None or later_first is None:
+        windows, later_first = check_lean_sources()
     marks = list(visible_marks(svg))
     texts = [(m, svg_label(m.element)) for m in marks if m.element.tag == SVG + "text" or is_math(m.element)]
     paths = [m for m in marks if m.element.tag == SVG + "path"]
@@ -377,7 +527,10 @@ def check_wave5(key, svg, caption, svg_label, windows=None):
             require(not problems, "; ".join(problems))
     title = one(svg.findall(SVG + "title"), "SVG title")
     require(title.text == TITLES[key], f"title {title.text!r}")
-    check_remainder_terms(marks, texts, paths, windows)
+    if key == "remainder-terms":
+        check_remainder_terms(marks, texts, paths, windows)
+    else:
+        check_colength_family(marks, texts, paths, later_first)
     desc = one(svg.findall(SVG + "desc"), "SVG description")
     description = " ".join("".join(desc.itertext()).split())
     prose = " ".join("".join(caption.itertext()).split()) if caption is not None else ""
@@ -387,6 +540,10 @@ def check_wave5(key, svg, caption, svg_label, windows=None):
         require(phrase in description, f"description missing {phrase!r}")
     for phrase in CAPTIONS[key]:
         require(phrase in prose, f"caption missing {phrase!r}")
+    if key == "colength-family":
+        for text, role in ((prose, "caption"), (description, "description")):
+            for pattern in FORBIDDEN:
+                require(not re.search(pattern, text.lower()), f"{role} must not claim {pattern!r}")
 
 
 def main():
@@ -396,7 +553,7 @@ def main():
     parser.add_argument("--site", type=Path, default=Path("_out/site"), help="VBP site output directory")
     parser.add_argument("--tex", type=Path, help="also check the figure summaries in Verso's emitted TeX")
     args = parser.parse_args()
-    windows = check_lean_sources()
+    windows, later_first = check_lean_sources()
     tex = args.tex.read_text(encoding="utf-8") if args.tex else None
     for key, route in PAGES.items():
         page = (args.site / "html-multi" / route / "index.html").read_text(encoding="utf-8")
@@ -404,7 +561,7 @@ def main():
         figure = one((f for f in figures if f.get("id") == "grh-figure-" + key), key)
         svg = one(figure.findall(SVG + "svg"), "inline SVG")
         caption = one(figure.findall("figcaption"), "figure caption")
-        check_wave5(key, svg, caption, svg_label, windows)
+        check_wave5(key, svg, caption, svg_label, windows, later_first)
         if tex is not None:
             title = one(svg.findall(SVG + "title"), "figure title")
             desc = one(svg.findall(SVG + "desc"), "figure description")

@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 import New.Reduction.Lattices.Colength
 import New.Reduction.Lattices.Heights
@@ -46,6 +47,8 @@ Choose a matrix taking the given family into the intermediate module and a secon
 the resulting family into the final module. The product matrix acts by the two successive
 changes of family, and its determinant divides the product of the bounds.
 :::
+
+{grh_figure "colength-family"}
 
 :::lemma_ "colength_comp" (lean := "Submodule.ColengthDvd.map_sup_smul") (leanDocstring := "Submodule.ColengthDvd.map_sup_smul") (parent := "lattices_and_heights")
 :::

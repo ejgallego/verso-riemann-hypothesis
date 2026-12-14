@@ -7,6 +7,7 @@ import GRHBlueprint.Diagrams.LongForms
 import GRHBlueprint.Diagrams.PrimeRemainders
 import GRHBlueprint.Diagrams.WaveFour
 import GRHBlueprint.Diagrams.RemainderTerms
+import GRHBlueprint.Diagrams.ColengthFamily
 
 namespace GRHBlueprint.Diagrams
 
@@ -15,8 +16,8 @@ open Drawing
 
 private def sceneFor (key : String) : Option Scene :=
   [criticalStrip, cancellation, seesaw, exchange, spine, places, spanning, twists,
-    longForms, primeRemainders, cutoffKernel, greedyTranslates, remainderExponents,
-    remainderTerms].find? (·.id == key)
+    longForms, primeRemainders, cutoffKernel, greedyTranslates, remainderExponents, remainderTerms,
+    colengthFamily].find? (·.id == key)
 
 private def sceneFromJson (data : Json) : Option Scene := do
   let .str key := data | none
