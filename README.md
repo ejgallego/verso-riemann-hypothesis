@@ -51,6 +51,8 @@ python3 scripts/audit_glyphs.py
 
 # Check the catalog against the compiled declarations and exercise the rendered-site audit
 ./scripts/ro.sh lake env lean scripts/check_spine_terms.lean
+# Check the prime-sum and colength declarations and witnesses for Wave 5
+./scripts/ro.sh lake env lean scripts/check_wave5_witnesses.lean
 python3 scripts/audit_spine_negative.py
 ```
 
