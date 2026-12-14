@@ -32,8 +32,9 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin
 from xml.etree import ElementTree
 
-from audit_wave3 import (IDENTITY, LABELS as WAVE3_LABELS, Mark, check_math, check_wave3, classes, compose,
-                         is_math, math_label, math_reading, outline_box, svg_matrix, visible_marks)
+from audit_wave3 import (BLUE, IDENTITY, LABELS as WAVE3_LABELS, TEAL, Mark, box as vertex_box, check_math,
+                         check_wave3, classes, compose, is_math, math_label, math_leaves, math_reading,
+                         outline_box, run_size, svg_matrix, text_width, visible_marks)
 from audit_wave4 import PAGES as WAVE4_PAGES, check_lean_sources, check_wave4
 
 SITE_ROOT = Path("_out/site")
@@ -186,6 +187,18 @@ PLACE_WEIGHT_COLORS = {
     "Weight a/x₁": "rgb(17,107,102)",
     "Weight a/x₁ → cut-off x₁": "rgb(17,107,102)",
 }
+# The seesaw's chain nodes, each a MathBox with a real subscript, and its arrows as
+# (source, target, colour). `X ⋯` and `Y ⋯` are the elided middles of the two chains.
+SEESAW_NODES = ("X_0", "X_1", "X_m", "Y_0", "Y_1", "Y_m")
+SEESAW_EDGES = Counter([
+    ("X_0", "X_1", BLUE), ("X_1", "X ⋯", BLUE), ("X ⋯", "X_m", BLUE),
+    ("Y_0", "Y_1", TEAL), ("Y_1", "Y ⋯", TEAL), ("Y ⋯", "Y_m", TEAL),
+    ("X_0", "Y_0", TEAL), ("X_m", "Y_m", BLUE)])
+# SVG units from an arrow's tip or tail to the outline of its node, or to the advance box of `⋯`.
+SEESAW_CLEARANCE = (3, 14)
+# Each vertical map's name sits beside its arrow: +1 to the right of the shaft, -1 to the left.
+SEESAW_MAP_NAMES = {"Poincaré map": ("X_0", "Y_0", 1), "Restriction": ("X_m", "Y_m", -1)}
+SEESAW_NAME_GAP = (8, 30)
 FIGURE_LABELS = {
     **WAVE3_LABELS,
     "greedy-translates": (
@@ -209,7 +222,9 @@ FIGURE_LABELS = {
         "2I = 20 log(1 + 2b²) f a (log b)³", "3S = 3 f a (log b)⁴",
     ),
     # New/UpperBound/Seesaw/SeesawIdentity.lean:675.
-    "seesaw": ("Lower result = c · upper result, c ≠ 0",),
+    "seesaw": ("Upper chain (composite lift)", *SEESAW_NODES[:2], "⋯", SEESAW_NODES[2],
+               *SEESAW_NODES[3:5], "⋯", SEESAW_NODES[5], "Lower chain",
+               "Lower result = c · upper result, c ≠ 0", "Poincaré map", "Restriction"),
     # New/Determinant/AuxiliaryForms/DiagonalTurns.lean:660–676.
     "exchange": ("m^{2} turns · one per square",),
     # Main.lean:10–25, and the chapter assignments in the reading roadmap.
@@ -1552,6 +1567,127 @@ def check_spine_connectors(svg, context):
         fail(f"{context}: outgoing wires missing {dict(expected - sources)}, extra {dict(sources - expected)}")
 
 
+def run_box(mark):
+    """Advance box (left, top, right, bottom) of a painted run, y down: its advance width, and half
+    its rendered size above and below the central baseline it is set on."""
+    label = "".join(mark.element.itertext())
+    size, _ = run_size(mark)
+    width = text_width(mark.element, label) * size / max(float(mark.element.get("font-size", "0")), 1e-9)
+    x, y = mark.xy()
+    left = {"middle": x - width / 2, "end": x - width}.get(mark.element.get("text-anchor"), x)
+    return left, y - size / 2, left + width, y + size / 2
+
+
+def label_box(mark):
+    """Box of a text run, or the union of a MathBox label's runs and rules."""
+    if not is_math(mark.element):
+        return run_box(mark)
+    boxes = [run_box(leaf) if leaf.element.tag == f"{SVG_NS}text" else vertex_box([leaf])
+             for leaf, _ in math_leaves(mark)]
+    boxes = [b for b in boxes if b]
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes),
+            max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def centre(box):
+    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+
+
+def inside(point, box, margin=0):
+    return box[0] - margin <= point[0] <= box[2] + margin and box[1] - margin <= point[1] <= box[3] + margin
+
+
+def painted(element):
+    return element.get("fill") not in (None, "none", "transparent")
+
+
+def stroked(element):
+    return element.get("stroke") not in (None, "none", "transparent")
+
+
+def arrows(paths, context):
+    """(tip, base, tail, colour, shaft) for each filled arrowhead and the shaft that ends at its base."""
+    shafts = [m for m in paths if stroked(m.element) and len(m.vertices()) == 2]
+    found, used = [], set()
+    for head in paths:
+        vertices = head.vertices()
+        if not painted(head.element) or stroked(head.element) or len(vertices) != 3:
+            continue
+        tip, left, right = vertices
+        base = ((left[0] + right[0]) / 2, (left[1] + right[1]) / 2)
+        ends = [(i, m) for i, m in enumerate(shafts) for end in m.vertices() if math.dist(end, base) <= 0.5]
+        if len(ends) != 1:
+            fail(f"{context}: arrowhead at ({tip[0]:.1f}, {tip[1]:.1f}) has no shaft")
+            continue
+        i, shaft = ends[0]
+        used.add(i)
+        a, b = shaft.vertices()
+        tail = b if math.dist(a, base) <= 0.5 else a
+        if shaft.element.get("stroke") != head.element.get("fill"):
+            fail(f"{context}: arrow at ({tip[0]:.1f}, {tip[1]:.1f}) has a shaft of another colour")
+        found.append((tip, base, tail, head.element.get("fill"), shaft))
+    return found, [m for i, m in enumerate(shafts) if i not in used]
+
+
+def check_seesaw(svg, context):
+    """Every arrow joins the right pair of stops in its chain's colour, and each vertical map's name
+    sits beside its own arrow."""
+    marks = list(visible_marks(svg))
+    paths = [m for m in marks if m.element.tag == f"{SVG_NS}path"]
+    labels = [(m, svg_label(m.element)) for m in marks if m.element.tag == f"{SVG_NS}text" or is_math(m.element)]
+    for mark, label in labels:
+        if label in SEESAW_NODES and not (is_math(mark.element) and any(
+                "grh-sub" in classes(group) for group in mark.element.iter(f"{SVG_NS}g"))):
+            fail(f"{context}: node {label!r} needs a real SVG subscript")
+    stops = {}
+    outlines = [outline_box(m) for m in paths if stroked(m.element) and not painted(m.element)
+                and " A" in m.element.get("d", "")]
+    for outline in outlines:
+        names = [label for mark, label in labels if label in SEESAW_NODES and inside(centre(label_box(mark)), outline)]
+        if len(names) != 1:
+            fail(f"{context}: node outline at ({outline[0]:.1f}, {outline[1]:.1f}) holds {names}, expected one node")
+            return
+        stops[names[0]] = outline
+    if sorted(stops) != sorted(SEESAW_NODES):
+        fail(f"{context}: outlined nodes {sorted(stops)}, expected {sorted(SEESAW_NODES)}")
+        return
+    for mark, label in labels:
+        if label == "⋯":
+            dots = label_box(mark)
+            row = min(("X", "Y"), key=lambda r: abs(centre(stops[r + "_0"])[1] - centre(dots)[1]))
+            stops[f"{row} ⋯"] = dots
+    low, high = SEESAW_CLEARANCE
+    edges, shafts = Counter(), {}
+    found, loose = arrows(paths, context)
+    for shaft in loose:
+        a, b = shaft.vertices()
+        fail(f"{context}: connector from ({a[0]:.1f}, {a[1]:.1f}) to ({b[0]:.1f}, {b[1]:.1f}) has no arrowhead")
+    for tip, base, tail, color, shaft in found:
+        target = min(stops, key=lambda name: box_gap(tip, stops[name]))
+        source = min(stops, key=lambda name: box_gap(tail, stops[name]))
+        if not (low <= box_gap(tip, stops[target]) <= high and box_gap(base, stops[target]) > box_gap(tip, stops[target])):
+            fail(f"{context}: arrow into {target!r} must point at it and stop {low}–{high} units short")
+        if not low <= box_gap(tail, stops[source]) <= high:
+            fail(f"{context}: arrow from {source!r} must start {low}–{high} units clear of it")
+        edges[(source, target, color)] += 1
+        shafts[(source, target)] = shaft.vertices()
+    if edges != SEESAW_EDGES:
+        fail(f"{context}: arrows missing {sorted(SEESAW_EDGES - edges)}, extra {sorted(edges - SEESAW_EDGES)}")
+    low, high = SEESAW_NAME_GAP
+    for name, (source, target, side) in SEESAW_MAP_NAMES.items():
+        marks_named = [label_box(mark) for mark, label in labels if label == name]
+        shaft = shafts.get((source, target))
+        if len(marks_named) != 1 or shaft is None:
+            continue
+        left, top, right, bottom = marks_named[0]
+        x = (shaft[0][0] + shaft[1][0]) / 2
+        gap = left - x if side > 0 else x - right
+        ys = sorted(y for _, y in shaft)
+        if not (low <= gap <= high and ys[0] <= (top + bottom) / 2 <= ys[1]):
+            fail(f"{context}: {name!r} must sit {'right' if side > 0 else 'left'} of the arrow from "
+                 f"{source} to {target}, {low}–{high} units from it")
+
+
 def painted_runs(element):
     """Consecutive runs of a MathBox label grouped by fill: ((fill, text without spaces), …)."""
     runs = []
@@ -1653,6 +1789,8 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
     if key == "spine":
         check_spine_links(svg, pages, document_base, context)
         check_spine_connectors(svg, context)
+    elif key == "seesaw":
+        check_seesaw(svg, context)
 
 
 def check_figures(pages):

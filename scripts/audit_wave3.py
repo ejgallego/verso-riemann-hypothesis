@@ -260,6 +260,21 @@ def run_size(mark):
     return float(mark.element.get("font-size", "0")) * abs(a), abs(d / a) if a else 0
 
 
+@cache
+def central():
+    """Height of the central baseline above the alphabetic one, in em, as `Compose.central`."""
+    source = FIGURE_FONT.read_text(encoding="utf-8")
+    ascent, descent = (float(re.search(rf"def {name} : Float := ([0-9.]+)", source)[1])
+                       for name in ("ascent", "descent"))
+    return (ascent - descent) / 2
+
+
+def alphabetic(mark):
+    """The y (down) of a run's alphabetic baseline: its central baseline, set `central` em higher."""
+    size, stretch = run_size(mark)
+    return mark.xy()[1] + central() * size * stretch
+
+
 def box(marks):
     """Bounding box of path vertices: (left, top, right, bottom), y down."""
     points = [p for m in marks for p in m.vertices()]
@@ -309,17 +324,22 @@ def check_math(mark):
             if any(not (m.xy()[1] > bottom and left <= m.xy()[0] <= right) for m in den_runs):
                 problems.append(f"MathBox {label!r}: denominator must sit below its rule, within its length")
         elif "grh-sub" in kind or "grh-sup" in kind:
-            # The base is the last run painted before the script.
+            # Compare with the last ordinary run. Stretched delimiters have their own
+            # baseline, so a script after a norm uses the enclosed expression.
             script = [m for m, _ in within(group) if m.element.tag == SVG + "text"]
             order = list(mark.element.iter(SVG + "text"))
             first = order.index(script[0].element) if script else 0
-            base = [m for m, _ in runs if order.index(m.element) < first]
+            base = [m for m, _ in runs if order.index(m.element) < first and run_size(m)[1] == 1]
             if not script or not base:
                 problems.append(f"MathBox {label!r}: script without a painted base")
                 continue
             base = base[-1]
-            raised = all(m.xy()[1] < base.xy()[1] for m in script)
-            lowered = all(m.xy()[1] > base.xy()[1] for m in script)
+            # Compare alphabetic baselines: runs sit on their central baselines, which a smaller run has
+            # lower down, so a script dropped onto its base's baseline would still look lowered. MathBox
+            # shifts scripts by about 0.19 em or more; require 0.05 em of the base size.
+            shift = 0.05 * run_size(base)[0]
+            raised = all(alphabetic(m) <= alphabetic(base) - shift for m in script)
+            lowered = all(alphabetic(m) >= alphabetic(base) + shift for m in script)
             smaller = all(run_size(m)[0] < run_size(base)[0] for m in script)
             if not smaller or not (raised if "grh-sup" in kind else lowered):
                 problems.append(f"MathBox {label!r}: {'superscript' if 'grh-sup' in kind else 'subscript'} "

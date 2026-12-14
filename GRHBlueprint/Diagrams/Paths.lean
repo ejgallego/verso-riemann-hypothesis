@@ -4,14 +4,67 @@ namespace GRHBlueprint.Diagrams
 
 open Drawing
 
-private def chainNode (x y : Float) (label : String)
-    (fill accent : Illuminate.Color) : Array Picture :=
-  #[rect (x - 43) (y - 31) 86 62 fill accent, text x y label 31 accent 700 "middle"]
+namespace Seesaw
+
+open Illuminate Illuminate.Diagram Compose MathBox Box
+
+private def margin : Float := 16
+/-- Width of the two chains and of the result panel. -/
+private def column : Float := 560
+/-- Arrows stop this far short of a node. -/
+private def inset : Float := 6
+private def st : Style := {}
+
+/-- A chain node: `base` with a real subscript `index`, on a tinted box. -/
+private def node (name : Lean.Name) (base index : String) (fill accent : Color) : Picture :=
+  namedWithAnchors name <| group #[rect (-43) (-31) 86 62 fill accent,
+    math (sub st (Box.text st base) (Box.text st index)) 31 accent]
+
+/-- The elided middle of a chain, with room on each side for the arrows' clearance. Its envelope is
+symmetric about the chain's centre line, so the arrows to and from it stay level. -/
+private def dots (name : Lean.Name) : Picture :=
+  let d := label "⋯" 33 muted 700
+  let (w, h) := (Diagram.width d / 2 + 6, Diagram.height d / 2)
+  namedWithAnchors name <| withEnvelope (Envelope.ofBounds ⟨-w, -h⟩ ⟨w, h⟩) d
+
+/-- A chain of four stops spread evenly across the column. -/
+private def chain (stops : List Picture) : Picture :=
+  let widths := stops.foldl (fun w d => w + Diagram.width d) 0
+  hsep ((column - widths) / (stops.length - 1).toFloat) stops
+
+/-- The two chains with their titles and the result. Every arrow joins named anchors. -/
+def composed : Picture :=
+  let col := vsep 0 [
+    label "Upper chain (composite lift)" 27 blue 700, gap 18,
+    chain [node `x0 "X" "0" blueTint blue, node `x1 "X" "1" blueTint blue, dots `xDots,
+      node `xm "X" "m" blueTint blue], gap 88,
+    chain [node `y0 "Y" "0" tealTint teal, node `y1 "Y" "1" tealTint teal, dots `yDots,
+      node `ym "Y" "m" tealTint teal], gap 16,
+    label "Lower chain" 27 teal 700, gap 16,
+    panel blueTint [(.center, label "Lower result = c · upper result, c ≠ 0" 25 ink 600)]
+      (w := some column) (padY := 11)]
+  let col := [(`x0, `x1), (`x1, `xDots), (`xDots, `xm)].foldl (init := col) fun col (a, b) =>
+    arrowBetween col (a ++ `east) (b ++ `west) blue (inset := inset)
+  let col := [(`y0, `y1), (`y1, `yDots), (`yDots, `ym)].foldl (init := col) fun col (a, b) =>
+    arrowBetween col (a ++ `east) (b ++ `west) teal (inset := inset)
+  let col := arrowBetween col `x0.south `y0.north teal (inset := inset)
+  let col := arrowBetween col `xm.south `ym.north blue (inset := inset)
+  -- Each vertical arrow's name sits beside its midpoint, on the inner side.
+  let mid (a b : Lean.Name) : Vec2 := 0.5 * (anchorAt col a + anchorAt col b)
+  let p := mid `x0.south `y0.north
+  let q := mid `xm.south `ym.north
+  Diagram.compose col (group #[rightOf p.x (-p.y) 15 (label "Poincaré map" 23 teal 600),
+    leftOf q.x (-q.y) 15 (label "Restriction" 23 blue 600)])
+
+/-- Canvas height, from the composed extent. -/
+def canvasHeight : Nat := (Diagram.height composed + 2 * margin).ceil.toUInt64.toNat
+
+end Seesaw
 
 /-- The two paths on forms in the seesaw identity. -/
 def seesaw : Scene where
   id := "seesaw"
-  height := 397
+  height := Seesaw.canvasHeight
   title := "Two routes from X₀ to Yₘ"
   desc :=
     "The upper chain, or composite lift, runs right from X₀ via X₁ to Xₘ " ++
@@ -24,27 +77,8 @@ def seesaw : Scene where
     "twist-dependent finite combination of translated kernel data and ends by restriction. " ++
     "For fixed Poincaré data, the lower result equals a single nonzero scalar c times " ++
     "the upper result for every twist and ramified source form."
-  body :=
-    #[text 320 43 "Upper chain (composite lift)" 27 blue 700 "middle",
-      text 320 312 "Lower chain" 27 teal 700 "middle",
-      arrow 132 102 185 102 blue 3,
-      arrow 282 102 341 102 blue 3,
-      arrow 430 102 507 102 blue 3,
-      arrow 132 251 185 251 teal 3,
-      arrow 282 251 341 251 teal 3,
-      arrow 430 251 507 251 teal 3,
-      arrow 84 139 84 214 teal 3,
-      arrow 556 139 556 214 blue 3,
-      text 101 176 "Poincaré map" 23 teal 600,
-      text 539 176 "Restriction" 23 blue 600 "end",
-      text 389 102 "⋯" 33 muted 700 "middle",
-      text 389 251 "⋯" 33 muted 700 "middle",
-      rect 40 337 560 46 blueTint,
-      text 320 360 "Lower result = c · upper result, c ≠ 0" 25 ink 600 "middle"] ++
-    chainNode 84 102 "X₀" blueTint blue ++ chainNode 235 102 "X₁" blueTint blue ++
-    chainNode 556 102 "Xₘ" blueTint blue ++
-    chainNode 84 251 "Y₀" tealTint teal ++ chainNode 235 251 "Y₁" tealTint teal ++
-    chainNode 556 251 "Yₘ" tealTint teal
+  body := #[Seesaw.composed.translate 320
+    (-(Seesaw.margin + Compose.ext Seesaw.composed Illuminate.Vec2.north))]
 
 private def turnTint : Illuminate.Color := .rgb 237 225 248
 

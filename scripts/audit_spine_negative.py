@@ -845,10 +845,12 @@ STOP_CASES = (
 )
 
 
+SEESAW_PAGE = "The-seesaw-identity-and-bounds-for-the-composite-lift/index.html"
 MATH_PAGES = {"cancellation": "The-main-inequality/index.html",
               "spanning": "Spanning-and-the-second-moment/index.html",
               "twists": "Twisted-lattices/index.html",
-              "exchange": "The-determinant-lower-bound/index.html"}
+              "exchange": "The-determinant-lower-bound/index.html",
+              "seesaw": SEESAW_PAGE}
 
 # Stacked MathBox labels outside Wave 4. Each mutation keeps its data-label.
 MATH_CASES = (
@@ -879,6 +881,11 @@ MATH_CASES = (
     ("exchange", "exchange turn count exponent set on the baseline", TURNS,
      r"MathBox 'm\^\{2\} turns · one per square': superscript '2' must be smaller and raised",
      lambda m: edit_math_part(m, "grh-sup", drop_script)),
+    ("seesaw", "seesaw node subscript set on its base's baseline", "X_m",
+     r"MathBox 'X_m': subscript 'm' must be smaller and lowered",
+     lambda m: edit_math_part(m, "grh-sub", drop_script)),
+    ("seesaw", "seesaw node subscript flattened into its base", "Y_0",
+     r"figure seesaw: SVG label 'Y_0' occurs 0 times", lambda m: edit_math_part(m, "grh-sub", demote_part)),
 )
 
 
@@ -963,6 +970,68 @@ def drop_lattices_route(case_file):
         assert count == 3
         return changed
     edit_spine(case_file, drop)
+
+
+# An arrow: its shaft, then its filled head.
+ARROW = (r'<path d="M(?P<x1>-?[0-9.]+) (?P<y1>-?[0-9.]+) L(?P<x2>-?[0-9.]+) (?P<y2>-?[0-9.]+)" '
+         r'fill="none" stroke="(?P<color>rgb\([0-9,]+\))"[^>]*/>\s*'
+         r'<path d="M[-0-9. LZ]+" fill="rgb\([0-9,]+\)" fill-opacity="1"/>')
+
+
+def edit_seesaw(case_file, change):
+    edit_figure(case_file(SEESAW_PAGE), "seesaw", change)
+
+
+def seesaw_arrow(figure, index):
+    arrows = list(re.finditer(ARROW, figure))
+    assert len(arrows) == 8, len(arrows)
+    return arrows[index]
+
+
+def shift_x(markup, dx):
+    return re.sub(r"([ML])(-?[0-9.]+) ", lambda m: f"{m[1]}{float(m[2]) + dx:.4f} ", markup)
+
+
+def drop_poincare_arrow(case_file):
+    # The seventh arrow runs down from X_0 to Y_0.
+    def drop(figure):
+        arrow = seesaw_arrow(figure, 6)
+        return figure[:arrow.start()] + figure[arrow.end():]
+    edit_seesaw(case_file, drop)
+
+
+def recolor_restriction(case_file):
+    # Paint the restriction arrow, shaft and head, in the lower chain's teal.
+    def recolor(figure):
+        arrow = seesaw_arrow(figure, 7)
+        return (figure[:arrow.start()] + arrow[0].replace("rgb(23,72,139)", "rgb(17,107,102)")
+                + figure[arrow.end():])
+    edit_seesaw(case_file, recolor)
+
+
+def push_seesaw_arrow(case_file):
+    # Move the arrow from X_0 to X_1, shaft and head, 12 units right: its tip enters X_1.
+    def push(figure):
+        arrow = seesaw_arrow(figure, 0)
+        return figure[:arrow.start()] + shift_x(arrow[0], 12) + figure[arrow.end():]
+    edit_seesaw(case_file, push)
+
+
+def drop_seesaw_shaft(case_file):
+    def drop(figure):
+        arrow = seesaw_arrow(figure, 3)
+        shaft = re.match(r"<path\b[^>]*/>\s*", arrow[0])
+        return figure[:arrow.start()] + arrow[0][shaft.end():] + figure[arrow.end():]
+    edit_seesaw(case_file, drop)
+
+
+def swap_seesaw_map_names(case_file):
+    # Each name keeps its place and colour, so it now names the other vertical arrow.
+    def swap(figure):
+        figure = change_painted_label(figure, ">Poincaré map<", ">swap-name-placeholder<")
+        figure = change_painted_label(figure, ">Restriction<", ">Poincaré map<")
+        return change_painted_label(figure, ">swap-name-placeholder<", ">Restriction<")
+    edit_seesaw(case_file, swap)
 
 
 def cut_spine_side_route(case_file):
@@ -1245,6 +1314,15 @@ FIGURE_CASES = [
      None, bury_spine_outline),
     ("twists SVG description removed", r"Twisted-lattices/index.html: figure twists: expected one nonempty SVG <desc>",
      None, remove_twists_description),
+    ("seesaw Poincaré arrow removed", r"figure seesaw: arrows missing \[\('X_0', 'Y_0'",
+     None, drop_poincare_arrow),
+    ("seesaw restriction arrow painted in the lower chain's colour",
+     r"figure seesaw: arrows missing \[\('X_m', 'Y_m', 'rgb\(23,72,139\)'\)\]", None, recolor_restriction),
+    ("seesaw arrow pushed into its node", r"figure seesaw: arrow into 'X_1' must point at it", None,
+     push_seesaw_arrow),
+    ("seesaw arrow shaft removed", r"figure seesaw: arrowhead at .* has no shaft", None, drop_seesaw_shaft),
+    ("seesaw map names swapped", r"figure seesaw: 'Poincaré map' must sit right of the arrow from X_0 to Y_0",
+     None, swap_seesaw_map_names),
     ("seesaw SVG label points to the description", r"figure seesaw: aria-labelledby does not name its own <title>",
      None, redirect_seesaw_title),
     ("exchange figure moved to a different page",
