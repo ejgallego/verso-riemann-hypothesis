@@ -93,7 +93,7 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "translate for each family member, and the exact logarithmic index budget with a common " ++
     "carrying matrix for all twists allowed at each place."),
   (`seesaw_identity,
-    "vbp-binding-sha256-v3:30b91fba217e0a3ee022796266aaa3af0232a86b6236acd6e110366c3d33e4f2",
+    "vbp-binding-sha256-v3:e5829a546b05d98e59a07564e0e4bb3eaba7e04203d8e2fb397983857bbee831",
     "Checked the Poincaré choices, allowable twists, one scalar shared across twists, and the " ++
     "twist-dependent chain datum and equality for every ramified source form."),
   (`enough_forms,
@@ -101,7 +101,7 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "Checked positivity of the target dimension, the factor 5 d_T log(1 + 2b²) in the budget, and " ++
     "the (1 − 4/b²)d_T bound for the span of normalized images of the ramified source."),
   (`good_poincare_spread,
-    "vbp-binding-sha256-v3:5dc23e31f2b4c8db6d405915a521d2bb1675e64d4a775c595389c11d2ab881e4",
+    "vbp-binding-sha256-v3:8c11210f43a4e4c7021c0542f4d93c1cdd844537d1c2802b3d020ce3dca9765c",
     "Unfolded the spreading condition and checked the full source, the translate of the scaled " ++
     "good projection, and the exact preimage bound with error 3/(16b²)."),
   (`long_forms,

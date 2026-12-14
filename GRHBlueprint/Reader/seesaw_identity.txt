@@ -4,11 +4,11 @@ and an archimedean point g of U(Y₀). Write P for the Poincaré
 map from forms on X₀ to forms on Y₀ defined by those choices.
 
 A twist ξ is a weight-zero character of the automorphic
-quotient of U(1) with tame part nontrivial exactly at a
-finite set Q of primes. The set Q is disjoint from its
-conjugate, and the product of its residue-field sizes is
-prime to p₀p₁N, where p₀p₁ is the principal level and N is the
-source level prime.
+quotient of U(1) with tame part nontrivial exactly at a finite
+set Q of finite places of the CM field E specified by the data.
+The set Q is disjoint from its conjugate, and the product of
+its residue-field sizes is prime to p₀p₁N, where p₀p₁ is the
+principal level and N is the source level prime.
 
 There is a nonzero complex seesaw scalar c, fixed once the
 data, t, and g are chosen, such that for every twist ξ
