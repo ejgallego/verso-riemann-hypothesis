@@ -34,10 +34,12 @@ private def top (name : String) (lines : List String) : Picture :=
 private def theorems : Picture :=
   let boxes : List (Lean.Name × String × String × Float × Picture × String) := [
     (`sizeBox, "The-seesaw-identity-and-bounds-for-the-composite-lift/",
-      "Theorem A(a), upper size, Chapter 5", 172, top "Theorem A(a)" ["Upper size"], "Ch. 4–5"),
-    (`spanBox, "Short-forms-and-enough-forms/", "Theorems B and A(b), span and index, Chapter 4", 216,
+      "Theorem A(a), upper size, Chapters 4 and 5; opens Chapter 5", 172, top "Theorem A(a)" ["Upper size"], "Ch. 4–5"),
+    (`spanBox, "Short-forms-and-enough-forms/",
+      "Theorems B and A(b), span and index, Chapters 4 through 6 and 12; opens Chapter 4", 216,
       top "Theorems B + A(b)" ["Span and index"], "Ch. 4–6, 12"),
-    (`determinantBox, "Integral-forms-are-long/", "Theorem C, determinant lower bound, Chapter 7", 172,
+    (`determinantBox, "Integral-forms-are-long/",
+      "Theorem C, determinant lower bound, Chapters 7 and 8; opens Chapter 7", 172,
       top "Theorem C" ["Determinant", "lower bound"], "Ch. 7–8")]
   let tall := boxes.foldl (fun m (_, _, _, _, t, _) => max m (Diagram.height t)) 0
   -- Envelopes include the 2-unit outline, so a 6-unit spacing leaves 8 between outlines and the
@@ -61,9 +63,11 @@ def composed : Picture :=
     wide `main "The-main-inequality/" "Main inequality, Chapter 3" "Main inequality"
       teal tealTint "Ch. 3", gap 46,
     theorems, gap 58,
-    wide `data "Admissible-data-and-the-target-lattice/" "Data, prime sums, and remainders, Chapter 9"
+    wide `data "Admissible-data-and-the-target-lattice/"
+      "Data, prime sums, and remainders, Chapters 9 through 11; opens Chapter 9"
       "Data, prime sums, remainders" teal tealTint "Ch. 9–11", gap 24,
-    wide `lattices "Twisted-lattices/" "Lattices and heights, Chapter 12" "Lattices and heights"
+    wide `lattices "Twisted-lattices/"
+      "Lattices and heights, Chapters 12 and 13; opens Chapter 12" "Lattices and heights"
       teal tealTint "Ch. 12–13"]
   let col := arrowBetween col `halfPlane.north `results.south teal (inset := inset)
   let col := arrowBetween col `oneSided.north `halfPlane.south blue (inset := inset)
@@ -110,7 +114,7 @@ def spine : Scene where
     "Arrows lead from inputs toward conclusions."
   caption :=
     "Read from the public conclusions down through the steps they use. Arrows point from each " ++
-    "input to the step it supports. Select a box to open its chapter."
+    "input to the step it supports. In the web edition, select a box to open its chapter."
   interactive := true
   body := #[Spine.composed.translate 320
     (-(Spine.margin + Compose.ext Spine.composed Illuminate.Vec2.north))]

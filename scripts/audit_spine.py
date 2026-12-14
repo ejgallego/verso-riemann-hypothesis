@@ -164,6 +164,14 @@ SPINE_BOXES = (
     (("Data, prime sums, remainders", "Ch. 9–11"), "AdmissibleData", ""),
     (("Lattices and heights", "Ch. 12–13"), "TwistedLattice", ""),
 )
+# Multi-chapter links announce both the covered chapters and the chapter that opens.
+SPINE_RANGE_LABELS = {
+    "Theorem A(a)": "Theorem A(a), upper size, Chapters 4 and 5; opens Chapter 5",
+    "Theorems B + A(b)": "Theorems B and A(b), span and index, Chapters 4 through 6 and 12; opens Chapter 4",
+    "Theorem C": "Theorem C, determinant lower bound, Chapters 7 and 8; opens Chapter 7",
+    "Data, prime sums, remainders": "Data, prime sums, and remainders, Chapters 9 through 11; opens Chapter 9",
+    "Lattices and heights": "Lattices and heights, Chapters 12 and 13; opens Chapter 12",
+}
 # Arrowheads of the roadmap by the box they lead into (its first label). Arrows run from an input
 # to the step it supports: up the chain, from the theorems into the main inequality, from the data
 # into each theorem, and along the right side into the main inequality and the one-sided bound.
@@ -1477,6 +1485,9 @@ def check_spine_links(svg, pages, document_base, context):
         labels = tuple(svg_label(text) for text in anchor.iter(f"{SVG_NS}text"))
         if labels != expected_labels:
             fail(f"{heading}: link encloses labels {labels}, expected {expected_labels}")
+        expected_name = SPINE_RANGE_LABELS.get(expected_labels[0])
+        if expected_name and anchor.get("aria-label") != expected_name:
+            fail(f"{heading}: expected accessible name {expected_name!r}")
         classes = (anchor.get("class") or "").split()
         if ("grh-spine-link" not in classes or not (anchor.get("aria-label") or "").strip()
                 or "hidden" in anchor.attrib or anchor.get("aria-hidden") == "true"):
@@ -1926,6 +1937,9 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
              f"found {tracked[first - 1]!r}, expected {expected[first - 1]!r}")
     check_figure_label_style(key, texts, context)
     if key == "spine":
+        if caption is not None and not "".join(caption.itertext()).strip().endswith(
+                "In the web edition, select a box to open its chapter."):
+            fail(f"{context}: qualify chapter selection as a web-edition instruction")
         check_spine_links(svg, pages, document_base, context)
         check_spine_connectors(svg, context)
     elif key == "seesaw":

@@ -1374,6 +1374,11 @@ FIGURE_CASES = [
      None, break_spine_mount),
     ("spine link’s statement anchor removed", r"figure spine: box 'One-sided bound': .*has no built destination",
      None, erase_spine_destination),
+    ("spine range lost from accessible name", r"figure spine: box 'Theorem C': expected accessible name",
+     None, partial(edit_spine, change=lambda f: replace_once(
+         f, "Chapters 7 and 8; opens Chapter 7", "Chapter 7"))),
+    ("spine caption assumes a web page", r"figure spine: qualify chapter selection",
+     None, partial(edit_spine, change=lambda f: replace_once(f, "In the web edition, select", "Select"))),
     ("spine arrow into the one-sided bound removed", r"figure spine: arrows lead into .*'One-sided bound': 1",
      None, drop_spine_arrow),
     ("spine arrow pushed into its box", r"figure spine: arrow into '5 public results' must point at it",
