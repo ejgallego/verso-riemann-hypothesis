@@ -184,9 +184,15 @@ CANCELLATION_ACCENTS = {
 PLACE_WEIGHT_COLORS = {
     "b = a/x": "rgb(143,74,22)",
     "Weight b → cut-off x": "rgb(143,74,22)",
-    "Weight a/x₁": "rgb(17,107,102)",
-    "Weight a/x₁ → cut-off x₁": "rgb(17,107,102)",
+    "Weight a/x_1": "rgb(17,107,102)",
+    "Weight a/x_1 → cut-off x_1": "rgb(17,107,102)",
 }
+# The outlined place boxes, named by their headings: the b-places and the remaining places of
+# class −1 nest inside the class −1 box. Each box holds one weight.
+PLACE_BOXES = ("a-places", "Class −1", "b-places (sparse)", "Remaining in class −1", "Other residue classes")
+PLACE_NESTING = {"b-places (sparse)": "Class −1", "Remaining in class −1": "Class −1"}
+PLACE_WEIGHTS = {"a-places": "Weight a/x_1", "b-places (sparse)": "b = a/x",
+                 "Remaining in class −1": "Weight a/x_1", "Other residue classes": "Weight a/x_1"}
 # The seesaw's chain nodes, each a MathBox with a real subscript, and its arrows as
 # (source, target, colour). `X ⋯` and `Y ⋯` are the elided middles of the two chains.
 SEESAW_NODES = ("X_0", "X_1", "X_m", "Y_0", "Y_1", "Y_m")
@@ -240,12 +246,12 @@ FIGURE_LABELS = {
     # New/Reduction/PrimeSums.lean:134–164 splits the two cut-offs.
     "places": (
         "Infinite places of E as units modulo q₁",
-        "a-places", "τ ≡ 1 mod q₀", "Weight a/x₁",
+        "a-places", "τ ≡ 1 mod q₀", "Weight a/x_1",
         "Class −1", "τ ≡ −1 mod q₀", "b-places (sparse)", "b = a/x",
-        "Remaining in class −1", "Weight a/x₁",
-        "Other residue classes", "Weight a/x₁",
+        "Remaining in class −1", "Weight a/x_1",
+        "Other residue classes", "Weight a/x_1",
         "Prime sums at a-places", "Long order a = xb",
-        "Weight b → cut-off x", "Weight a/x₁ → cut-off x₁",
+        "Weight b → cut-off x", "Weight a/x_1 → cut-off x_1",
     ),
     # New/Reduction/ShortAndEnough.lean:362 and MainInequality.lean:169–173.
     "spanning": (
@@ -1771,6 +1777,52 @@ def check_critical_strip(svg, context):
             fail(f"{context}: trivial-zero label {label!r} must be centred below its mark")
 
 
+def check_places(svg, context):
+    """The place boxes nest as the classes do, without overlapping, and each holds its weight."""
+    marks = list(visible_marks(svg))
+    labels = [(m, svg_label(m.element)) for m in marks if m.element.tag == f"{SVG_NS}text" or is_math(m.element)]
+    outlines = [outline_box(m) for m in marks if m.element.tag == f"{SVG_NS}path" and stroked(m.element)
+                and not painted(m.element) and " A" in m.element.get("d", "")]
+    area = lambda b: (b[2] - b[0]) * (b[3] - b[1])
+
+    def innermost(mark):
+        point = centre(label_box(mark))
+        holding = [b for b in outlines if inside(point, b)]
+        return min(holding, key=area) if holding else None
+
+    boxes = {}
+    for mark, label in labels:
+        if label in PLACE_BOXES:
+            boxes[label] = innermost(mark)
+    if any(boxes.get(name) is None for name in PLACE_BOXES) or len(set(boxes.values())) != len(PLACE_BOXES):
+        fail(f"{context}: each of {', '.join(PLACE_BOXES)} needs its own outlined box")
+        return
+    contains = lambda outer, inner: (outer[0] <= inner[0] and outer[1] <= inner[1]
+                                     and inner[2] <= outer[2] and inner[3] <= outer[3])
+    apart = lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+    for inner, outer in PLACE_NESTING.items():
+        if not contains(boxes[outer], boxes[inner]):
+            fail(f"{context}: {inner!r} box must lie inside {outer!r}")
+    siblings = [("a-places", "Class −1"), ("Class −1", "Other residue classes"),
+                ("a-places", "Other residue classes"), ("b-places (sparse)", "Remaining in class −1")]
+    for a, b in siblings:
+        if not apart(boxes[a], boxes[b]):
+            fail(f"{context}: {a!r} and {b!r} boxes must not overlap")
+    held = {name: [] for name in PLACE_BOXES}
+    for mark, label in labels:
+        if label in PLACE_WEIGHT_COLORS:
+            box = innermost(mark)
+            for name, outline in boxes.items():
+                if box == outline:
+                    held[name].append(label)
+                    if not contains(outline, label_box(mark)):
+                        fail(f"{context}: weight {label!r} extends outside the {name!r} box")
+    for name in PLACE_BOXES:
+        expected = [PLACE_WEIGHTS[name]] if name in PLACE_WEIGHTS else []
+        if held[name] != expected:
+            fail(f"{context}: {name!r} box holds weights {held[name]}, expected {expected}")
+
+
 def painted_runs(element):
     """Consecutive runs of a MathBox label grouped by fill: ((fill, text without spaces), …)."""
     runs = []
@@ -1792,8 +1844,12 @@ def check_figure_label_style(key, texts, context):
     elif key == "places":
         for element, label in texts:
             wanted = PLACE_WEIGHT_COLORS.get(label)
-            if wanted and element.get("fill") != wanted:
-                fail(f"{context}: SVG weight label {label!r} has fill {element.get('fill')!r}, expected {wanted}")
+            # A MathBox weight paints every run and rule; a plain one is a single run.
+            fills = ({e.get("fill") for e in element.iter() if e.tag in (f"{SVG_NS}text", f"{SVG_NS}path")}
+                     if is_math(element) else {element.get("fill")})
+            if wanted and fills != {wanted}:
+                fail(f"{context}: SVG weight label {label!r} has fill {', '.join(sorted(map(str, fills)))}, "
+                     f"expected {wanted}")
     elif key == "twists":
         for element, label in texts:
             if label == TWIST_DETERMINANT_NORM:
@@ -1876,6 +1932,8 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
         check_seesaw(svg, context)
     elif key == "critical-strip":
         check_critical_strip(svg, context)
+    elif key == "places":
+        check_places(svg, context)
 
 
 def check_figures(pages):

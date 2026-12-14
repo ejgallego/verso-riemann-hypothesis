@@ -67,11 +67,12 @@ rebuild that reading from the painted parts and check their geometry. A compound
 denominator reads in brackets, as in `(V + 2δ)/d_T`.
 `GRHBlueprint/Diagrams/Compose.lean` gives labels and formulas their measured envelopes, so a
 figure can be stacked with Illuminate's composition instead of hand-placed coordinates.
-`long-forms`, `cancellation`, `spanning`, `twists`, `exchange`, `spine`, `seesaw` and
-`critical-strip` are built this way, and connectors between their boxes join named anchors. The
-audit also checks that each `spine` arrow stops just short of the box it supports and that no
-connector ends loose, that each `seesaw` arrow joins the right pair of nodes in its chain's colour,
-and that the `critical-strip` partner 1 − s is the half-turn of s about 1/2.
+Every schematic figure (`critical-strip`, `cancellation`, `seesaw`, `exchange`, `spine`, `places`,
+`spanning`, `twists` and `long-forms`) is built this way, and connectors between their boxes join
+named anchors. The audit also checks that each `spine` arrow stops just short of the box it
+supports and that no connector ends loose, that each `seesaw` arrow joins the right pair of nodes
+in its chain's colour, that the `critical-strip` partner 1 − s is the half-turn of s about 1/2,
+and that the `places` boxes nest as the classes do and each holds its own weight.
 `scripts/audit_glyphs.py` rejects figure text the face cannot draw. To add characters
 or change sources, run `python3 scripts/build_figure_font.py --scan _out/site/html-multi`
 (needs `fonttools[woff]` and the Debian font packages named in `fonts/README.txt`) and rebuild.

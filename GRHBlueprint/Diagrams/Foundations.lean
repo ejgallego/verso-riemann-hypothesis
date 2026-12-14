@@ -115,10 +115,88 @@ def spine : Scene where
   body := #[Spine.composed.translate 320
     (-(Spine.margin + Compose.ext Spine.composed Illuminate.Vec2.north))]
 
+namespace Places
+
+open Illuminate Illuminate.Diagram Compose MathBox Box
+
+private def margin : Float := 18
+/-- Width of the three class panels and the rule. -/
+private def column : Float := 578
+private def padX : Float := 22
+private def st : Style := {}
+private def T (s : String) : Box := Box.text st s
+private def x₁ : Box := sub st (T "x") (T "1")
+/-- `Weight a/x₁`, with the weight stacked. Labels with a real script are set at 28, so the
+script stays at least 12 px wide at 390 px. -/
+private def weightA : Box := hbox [T "Weight", wordSpace st, frac st (T "a") x₁]
+private def bWeight : Box := hbox [T "b", op st "=", frac st (T "a") (T "x")]
+
+/-- `d` with its envelope's vertical centre on the origin. -/
+private def centred (d : Picture) : Picture :=
+  d.translate 0 (-(ext d Vec2.north - ext d Vec2.south) / 2)
+
+/-- A box of width `w` and height `h` around `content`, centred in it. -/
+private def card (w h : Float) (fill border : Color) (content : Picture) : Picture :=
+  withEnvelope (Envelope.ofBounds ⟨-w / 2, -h / 2⟩ ⟨w / 2, h / 2⟩)
+    (group #[rect (-w / 2) (-h / 2) w h fill border, centred content])
+
+/-- `left` set from the left edge and `right` against the right edge of a row of width `w`, both
+centred vertically. `left` is drawn first, so it comes first in reading order. -/
+private def spread (w : Float) (left right : Picture) : Picture :=
+  Diagram.atop (row w (.left (w - Diagram.width right)) (centred right)) (row w (.left 0) (centred left))
+
+/-- Left-aligned lines. -/
+private def lines (ds : List Picture) (spacing : Float) : Picture :=
+  let w := ds.foldl (fun m d => max m (Diagram.width d)) 0
+  vsep spacing (ds.map (row w (.left 0)))
+
+/-- A class panel: its content spread across the column, `pad` above and below. -/
+private def classPanel (fill border : Color) (pad : Float) (content : Picture) : Picture :=
+  card column (Diagram.height content + 2 * pad) fill border content
+
+/-- The two weights and their cut-offs, one per line, aligned on the arrows. -/
+private def cutoffs : Picture :=
+  let rows : List (Box × Box × Color) := [
+    (T "Weight b", hbox [op st "→", T "cut-off x"], amber),
+    (weightA, hbox [op st "→", T "cut-off", wordSpace st, x₁], teal)]
+  let lw := rows.foldl (fun m (l, _, _) => max m l.width) 0
+  let rw := rows.foldl (fun m (_, r, _) => max m r.width) 0
+  vsep 14 (rows.map fun (l, r, color) =>
+    math (hbox [kern (lw - l.width), l, r, kern (rw - r.width)]) 28 color)
+
+/-- The figure as one column centred on the origin. -/
+def composed : Picture :=
+  let inner := column - 2 * padX
+  let sub := (column - 2 * 18 - 22) / 2
+  let pair := [(label "b-places (sparse)" 25 amber 700, math bWeight 28 amber, amberTint, amber),
+    (label "Remaining in class −1" 22 ink 600, math weightA 28 teal, white, outline)]
+  let tall := pair.foldl (fun m (a, b, _, _) => max m (Diagram.height (vsep 14 [a, b]))) 0
+  vsep 0 [
+    label "Two place sets, two weight values" 31 ink 700, gap 14,
+    label "Infinite places of E as units modulo q₁" 24 muted, gap 20,
+    classPanel tealTint teal 14 <| spread inner
+      (lines [label "a-places" 29 ink 700, label "τ ≡ 1 mod q₀" 23 ink] 12) (math weightA 28 teal),
+    gap 20,
+    classPanel blueTint blue 16 <| vsep 16 [
+      spread (column - 2 * 21) (label "Class −1" 26 blue 700) (label "τ ≡ −1 mod q₀" 23 blue),
+      hsep 22 (pair.map fun (a, b, fill, border) => card sub (tall + 26) fill border (vsep 14 [a, b]))],
+    gap 20,
+    classPanel blueTint outline 12 <| spread inner (label "Other residue classes" 24 blue 600)
+      (math weightA 28 teal),
+    gap 24, hrule column outline 2, gap 22,
+    label "Prime sums at a-places" 25 teal 700, gap 16,
+    label "Long order a = xb" 27 ink 700, gap 18,
+    cutoffs]
+
+/-- Canvas height, from the composed extent. -/
+def canvasHeight : Nat := (Diagram.height composed + 2 * margin).ceil.toUInt64.toNat
+
+end Places
+
 /-- Place classes determine the two weights used in the order-a sum. -/
 def places : Scene where
   id := "places"
-  height := 621
+  height := Places.canvasHeight
   title := "Two place sets and two weight values"
   desc :=
     "The infinite places of E are identified with units modulo q one. The a-places are all " ++
@@ -132,30 +210,8 @@ def places : Scene where
     "The a-places and b-places are disjoint. In the order-a prime sum at an a-place, the weight " ++
     "is evaluated at the translated place in each term. The positive part with weight b vanishes " ++
     "beyond x. With weight a/x₁ it vanishes beyond x₁."
-  body := #[
-    text 320 35 "Two place sets, two weight values" 31 ink 700 "middle",
-    text 320 75 "Infinite places of E as units modulo q₁" 24 muted 400 "middle",
-    rect 31 102 578 91 tealTint teal,
-    text 53 130 "a-places" 29 ink 700,
-    text 53 168 "τ ≡ 1 mod q₀" 23 ink,
-    text 582 139 "Weight a/x₁" 25 teal 700 "end",
-    rect 31 213 578 155 blueTint blue,
-    text 52 240 "Class −1" 26 blue 700,
-    text 582 240 "τ ≡ −1 mod q₀" 23 blue 400 "end",
-    rect 49 266 260 87 amberTint amber,
-    text 179 290 "b-places (sparse)" 25 amber 700 "middle",
-    text 179 328 "b = a/x" 26 amber 700 "middle",
-    rect 331 266 260 87 white outline,
-    text 461 290 "Remaining in class −1" 22 ink 600 "middle",
-    text 461 328 "Weight a/x₁" 25 teal 700 "middle",
-    rect 31 389 578 63 blueTint outline,
-    text 53 420 "Other residue classes" 24 blue 600,
-    text 582 420 "Weight a/x₁" 25 teal 700 "end",
-    line 31 477 609 477 outline 2,
-    text 320 505 "Prime sums at a-places" 25 teal 700 "middle",
-    text 320 545 "Long order a = xb" 27 ink 700 "middle",
-    text 165 587 "Weight b → cut-off x" 23 amber 600 "middle",
-    text 470 587 "Weight a/x₁ → cut-off x₁" 22 teal 600 "middle"]
+  body := #[Places.composed.translate 320
+    (-(Places.margin + Compose.ext Places.composed Illuminate.Vec2.north))]
 
 namespace Spanning
 

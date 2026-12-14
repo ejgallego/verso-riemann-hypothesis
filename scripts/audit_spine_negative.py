@@ -848,12 +848,14 @@ STOP_CASES = (
 
 SEESAW_PAGE = "The-seesaw-identity-and-bounds-for-the-composite-lift/index.html"
 STRIP_PAGE = "Zeros-on-the-critical-line/index.html"
+PLACES_PAGE = "Admissible-data-and-the-target-lattice/index.html"
 MATH_PAGES = {"cancellation": "The-main-inequality/index.html",
               "spanning": "Spanning-and-the-second-moment/index.html",
               "twists": "Twisted-lattices/index.html",
               "exchange": "The-determinant-lower-bound/index.html",
               "seesaw": SEESAW_PAGE,
-              "critical-strip": STRIP_PAGE}
+              "critical-strip": STRIP_PAGE,
+              "places": PLACES_PAGE}
 
 # Stacked MathBox labels outside Wave 4. Each mutation keeps its data-label.
 MATH_CASES = (
@@ -893,6 +895,11 @@ MATH_CASES = (
      r"MathBox 'Re s > 1/2' paints 'Res>2/1'", invert_fraction),
     ("critical-strip", "partner character's inverse flattened", "1 − s for χ^{−1}",
      r"MathBox '1 − s for χ\^\{−1\}' paints '1−sforχ−1'", lambda m: edit_math_part(m, "grh-sup", demote_part)),
+    ("places", "a-place weight inverted", "Weight a/x_1", r"MathBox 'Weight a/x_1' paints 'Weightx_1/a'",
+     invert_fraction),
+    ("places", "cut-off weight's subscript flattened", "Weight a/x_1 → cut-off x_1",
+     r"MathBox 'Weight a/x_1 → cut-off x_1' paints 'Weighta/x1→cut-offx_1'",
+     lambda m: edit_math_part(m, "grh-sub", demote_part)),
 )
 
 
@@ -917,19 +924,37 @@ def alter_spanning_fraction(case_file):
 
 def swap_place_weights(case_file):
     def swap(figure):
-        # Swap the a-place weight and the selected b-place weight. Both values
-        # still occur the right number of times, but they describe wrong rows.
-        figure = change_painted_label(figure, ">Weight a/x₁<", ">swap-weight-placeholder<")
-        figure = change_painted_label(figure, ">b = a/x<", ">Weight a/x₁<")
-        return change_painted_label(figure, ">swap-weight-placeholder<", ">b = a/x<")
+        # Swap the a-place weight and the selected b-place weight, each label keeping the other's
+        # place. Both values still occur the right number of times, but they describe wrong rows.
+        (ws, we) = group_span(figure, '<g class="grh-math" data-label="Weight a/x_1"')
+        (bs, be) = group_span(figure, '<g class="grh-math" data-label="b = a/x"')
+        assert we <= bs
+        return figure[:ws] + figure[bs:be] + figure[we:bs] + figure[ws:we] + figure[be:]
 
-    edit_figure(case_file("Admissible-data-and-the-target-lattice/index.html"), "places", swap)
+    edit_figure(case_file(PLACES_PAGE), "places", swap)
 
 
 def repaint_place_weight(case_file):
-    edit_figure(case_file("Admissible-data-and-the-target-lattice/index.html"), "places",
-                lambda figure: edit_painted_label(figure, ">Weight a/x₁<",
-                    lambda label: label.replace('fill="rgb(17,107,102)"', 'fill="rgb(143,74,22)"', 1)))
+    edit_figure(case_file(PLACES_PAGE), "places",
+                lambda figure: edit_math_label(figure, "Weight a/x_1",
+                    lambda label: label.replace('fill="rgb(17,107,102)"', 'fill="rgb(143,74,22)"')))
+
+
+def shift_place_weight(case_file):
+    # The weight's centre stays inside the panel while the fraction crosses its right edge.
+    edit_figure(case_file(PLACES_PAGE), "places",
+                lambda figure: edit_math_label(figure, "Weight a/x_1",
+                    lambda label: label.replace("<g ", '<g transform="translate(46,0)" ', 1)))
+
+
+def widen_b_places(case_file):
+    # Widen the b-places outline by half: it crosses the remaining places and leaves class −1.
+    def widen(figure):
+        outline = re.search(r'<path d="([^"]*A12[^"]*)" fill="none" stroke="rgb\(143,74,22\)"', figure)
+        wide = re.sub(r"(-?[0-9.]+) (-?[0-9.]+)( |$)",
+                      lambda m: f"{float(m[1]) * 1.5:.4f} {m[2]}{m[3]}", outline[1])
+        return figure[:outline.start(1)] + wide + figure[outline.end(1):]
+    edit_figure(case_file(PLACES_PAGE), "places", widen)
 
 
 def misdirect_spine_box(case_file):
@@ -1336,6 +1361,13 @@ FIGURE_CASES = [
      None, swap_place_weights),
     ("place weight rendered in the other weight’s color", r"figure places: SVG weight label .*expected rgb",
      None, repaint_place_weight),
+    ("two place weights swapped between boxes",
+     r"figure places: 'a-places' box holds weights \['b = a/x'\], expected \['Weight a/x_1'\]",
+     None, swap_place_weights),
+    ("a-place fraction outside its box", r"figure places: weight 'Weight a/x_1' extends outside",
+     None, shift_place_weight),
+    ("b-places box widened out of class −1", r"figure places: 'b-places \(sparse\)' box must lie inside 'Class −1'",
+     None, widen_b_places),
     ("spine box links to a different built chapter", r"figure spine: box 'Main inequality': chapter href .*Spanning",
      None, misdirect_spine_box),
     ("spine base URL exits the site mount", r"figure spine:.*does not resolve under /rh-bp/",
