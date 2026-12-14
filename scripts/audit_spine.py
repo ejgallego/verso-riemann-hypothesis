@@ -36,6 +36,7 @@ from audit_wave3 import (AMBER, BLUE, IDENTITY, OUTLINE, LABELS as WAVE3_LABELS,
                          check_wave3, classes, compose, is_math, math_label, math_leaves, math_reading,
                          outline_box, run_size, svg_matrix, text_width, visible_marks)
 from audit_wave4 import PAGES as WAVE4_PAGES, check_lean_sources, check_wave4
+from audit_wave5 import PAGES as WAVE5_PAGES, check_wave5
 
 SITE_ROOT = Path("_out/site")
 SITE = SITE_ROOT / "html-multi"
@@ -147,6 +148,7 @@ FIGURE_PLACEMENTS = {
     "Spanning": ("spanning", "greedy-translates"),
     "OneSidedBound": ("remainder-exponents",),
     "TwistedLattice": ("twists",),
+    "PrimeSums": ("remainder-terms",),
 }
 # Each link surrounds the visible labels and background of one roadmap box.
 # The half-plane and the one-sided estimate link to different statements in
@@ -273,6 +275,16 @@ FIGURE_LABELS = {
         "z_i = ∑_k u_ik y_k", TWIST_DETERMINANT_NORM, "Every twist allowed at ℓ",
         "Θ_ξ z_i", "Integral at ι", "Θ_ξ′ z_i", "Integral at ι",
         "For every finite prime set U", "∑_ℓ∈U e(ℓ) log ℓ ≤ δ", "e depends only on ℓ",
+    ),
+    # New/Reduction/PrimeSums.lean:56, :137, :179 and :191; audit_wave5 rebuilds the table.
+    "remainder-terms": (
+        "Why three remainder terms survive", "Order-a prime sums over the a-places, divided by a",
+        "A = #Φ_a, B = #Φ_b, q = q_0, φ = φ(q)", "Remainder", "Main term",
+        "All n, +A at x_1", "+A R_1(x_1)", "+A(log x_1 + c_1)",
+        "Class 1, +B at x", "+B R_q(x)", "+B(log x/φ + c_q)",
+        "Class 1, −B at x_1", "−B R_q(x_1)", "−B(log x_1/φ + c_q)", "±B c_q cancel",
+        "Sum of the main-term column", "A · mainPrimeSum/a", "= A(log x_1 + c_1) + B(log x − log x_1)/φ",
+        "Subtract it and restore the factor a", "totalRemainder", "= a[A R_1(x_1) + B(R_q(x) − R_q(x_1))]",
     ),
 }
 FIGURE_PREFIX = "grh-figure-"
@@ -1917,10 +1929,15 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
             check_wave4(key, svg, caption, svg_label)
         except ValueError as exc:
             fail(f"{context}: {exc}")
+    if key in WAVE5_PAGES:
+        try:
+            check_wave5(key, svg, caption, svg_label)
+        except (OSError, ValueError) as exc:
+            fail(f"{context}: {exc}")
     expected = FIGURE_LABELS[key]
     expected_counts = Counter(expected)
     for mark in visible_marks(svg):
-        if is_math(mark.element) and key not in WAVE4_PAGES:
+        if is_math(mark.element) and key not in WAVE4_PAGES and key not in WAVE5_PAGES:
             for problem in check_math(mark):
                 fail(f"{context}: {problem}")
     texts = [(text, svg_label(text)) for text in label_elements(svg)

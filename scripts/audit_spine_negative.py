@@ -846,6 +846,63 @@ STOP_CASES = (
 )
 
 
+# Wave 5. Semantic mutations change the painted runs and the data-label alike, so the figure stays
+# self-consistent and only the independent reconstruction in audit_wave5 can reject it.
+PRIME_SUMS_PAGE = "Prime-sums-and-the-main-amount/index.html"
+INK_FILL, AMBER_FILL = 'fill="rgb(24,38,59)"', 'fill="rgb(143,74,22)"'
+
+
+def run_text(markup, old, new, index=0):
+    """Replace the text of the index-th painted run that reads `old`."""
+    runs = [m for m in re.finditer(r"(<text\b[^>]*>)([^<]*)(</text>)", markup) if m[2] == old]
+    run = runs[index]
+    return markup[:run.start(2)] + new + markup[run.end(2):]
+
+
+def restate(page, key, label, new_label, change):
+    """Edit one MathBox label's painted parts with `change` and its data-label to `new_label`."""
+    def edit(figure):
+        old_attr = f'data-label="{html.escape(label, quote=False)}"'
+        start, end = group_span(figure, f'<g class="grh-math" {old_attr}')
+        changed = change(figure[start:end]).replace(old_attr, f'data-label="{html.escape(new_label, quote=False)}"', 1)
+        assert changed != figure[start:end], label
+        return figure[:start] + changed + figure[end:]
+    return lambda case_file: edit_figure(case_file(page), key, edit)
+
+
+def drop_group(markup, cls, index=0):
+    start, end = group_span(markup, f'<g class="{cls}"', index)
+    return markup[:start] + markup[end:]
+
+
+def swap_math_labels(page, key, first, second):
+    """Swap two MathBox labels in the drawing order, each keeping the other's position."""
+    def swap(figure):
+        (a, b) = group_span(figure, f'<g class="grh-math" data-label="{html.escape(first, quote=False)}"')
+        (c, d) = group_span(figure, f'<g class="grh-math" data-label="{html.escape(second, quote=False)}"')
+        assert b <= c
+        return figure[:a] + figure[c:d] + figure[b:c] + figure[a:b] + figure[d:]
+    return lambda case_file: edit_figure(case_file(page), key, swap)
+
+
+def edit_cancel_connector(change):
+    def edit(figure):
+        line = re.search(r'<path d="M(-?[0-9.]+) (-?[0-9.]+) L(-?[0-9.]+) (-?[0-9.]+)" fill="none" '
+                         r'stroke="rgb\(143,74,22\)"', figure)
+        return figure[:line.start()] + change(line) + figure[line.end():]
+    return lambda case_file: edit_figure(case_file(PRIME_SUMS_PAGE), "remainder-terms", edit)
+
+
+def shift_cancel_connector(dx, dy_top, dy_bottom):
+    return edit_cancel_connector(lambda m: m[0].replace(
+        f"M{m[1]} {m[2]} L{m[3]} {m[4]}",
+        f"M{float(m[1]) + dx:.4f} {float(m[2]) + dy_top:.4f} L{float(m[3]) + dx:.4f} {float(m[4]) + dy_bottom:.4f}"))
+
+
+def edit_prose(page, key, tag, old, new):
+    return lambda case_file: edit_figure(case_file(page), key, lambda figure: change_figure_prose(figure, tag, old, new))
+
+
 SEESAW_PAGE = "The-seesaw-identity-and-bounds-for-the-composite-lift/index.html"
 STRIP_PAGE = "Zeros-on-the-critical-line/index.html"
 PLACES_PAGE = "Admissible-data-and-the-target-lattice/index.html"
@@ -855,7 +912,8 @@ MATH_PAGES = {"cancellation": "The-main-inequality/index.html",
               "exchange": "The-determinant-lower-bound/index.html",
               "seesaw": SEESAW_PAGE,
               "critical-strip": STRIP_PAGE,
-              "places": PLACES_PAGE}
+              "places": PLACES_PAGE,
+              "remainder-terms": "Prime-sums-and-the-main-amount/index.html"}
 
 # Stacked MathBox labels outside Wave 4. Each mutation keeps its data-label.
 MATH_CASES = (
@@ -900,6 +958,12 @@ MATH_CASES = (
     ("places", "cut-off weight's subscript flattened", "Weight a/x_1 → cut-off x_1",
      r"MathBox 'Weight a/x_1 → cut-off x_1' paints 'Weighta/x1→cut-offx_1'",
      lambda m: edit_math_part(m, "grh-sub", demote_part)),
+    ("remainder-terms", "main-term quotient by φ inverted", "+B(log x/φ + c_q)",
+     r"MathBox '\+B\(log x/φ \+ c_q\)' paints '\+B\(φ/logx\+c_q\)'", invert_fraction),
+    ("remainder-terms", "class-1 constant's subscript set on its base's baseline", "−B(log x_1/φ + c_q)",
+     r"MathBox '−B\(log x_1/φ \+ c_q\)': subscript 'q' must be smaller and lowered",
+     lambda m: edit_math_part(m, "grh-sub", drop_script, 1)),
+
 )
 
 
@@ -1416,6 +1480,66 @@ FIGURE_CASES = [
      None, move_trivial_zero),
     ("seesaw SVG label points to the description", r"figure seesaw: aria-labelledby does not name its own <title>",
      None, redirect_seesaw_title),
+    # Wave 5: Astra's rejections for remainder-terms (astra-039).
+    ("remainder-terms cut-offs x and x_1 swapped between the class-1 remainders",
+     r"figure remainder-terms: remainder of Class1,\+Batx: painted '−BR_q\(x_1\)'",
+     None, swap_math_labels(PRIME_SUMS_PAGE, "remainder-terms", "+B R_q(x)", "−B R_q(x_1)")),
+    ("remainder-terms first window restricted to class 1",
+     r"figure remainder-terms: remainder of Alln,\+Aatx_1: painted '\+AR_q\(x_1\)'",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "+A R_1(x_1)", "+A R_q(x_1)", lambda m: run_text(m, "1", "q"))),
+    ("remainder-terms first window titled as class 1",
+     r"figure remainder-terms: expected one window title for \('1', 'x_1', 'A', 1\), found 0",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "All n, +A at x_1", "Class 1, +A at x_1",
+                   lambda m: run_text(m, "All n,", "Class 1,"))),
+    ("remainder-terms φ lost from a class-1 main term",
+     r"figure remainder-terms: main term of Class1,\+Batx: painted '\+B\(logx\+c_q\)'",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "+B(log x/φ + c_q)", "+B(log x + c_q)",
+                   lambda m: drop_group(drop_group(m, "grh-den"), "grh-rule")
+                   .replace('<g class="grh-frac">', "<g>").replace('<g class="grh-num">', "<g>"))),
+    ("remainder-terms remainder marked as cancelled",
+     r"figure remainder-terms: exactly the c_q of the two class-1 windows must be painted amber",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "+B R_q(x)", "+B R_q(x)",
+                   lambda m: m.replace(INK_FILL, AMBER_FILL))),
+    ("remainder-terms caption drops the multiplicity at x₁",
+     r"figure remainder-terms: caption missing 'These add B times",
+     None, edit_prose(PRIME_SUMS_PAGE, "remainder-terms", "figcaption",
+                      "subtract B times the class-1 window", "subtract the class-1 window")),
+    ("remainder-terms c_1 marked as cancelled with c_q",
+     r"figure remainder-terms: exactly the c_q of the two class-1 windows must be painted amber",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "+A(log x_1 + c_1)", "+A(log x_1 + c_1)",
+                   lambda m: re.sub(r'fill="rgb\(24,38,59\)"([^>]*>c</text>)', r'fill="rgb(143,74,22)"\1', m))),
+    ("remainder-terms c_1 dropped from the main-term column sum",
+     r"figure remainder-terms: main-term column sum painted '=A\(logx_1\)\+B",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "= A(log x_1 + c_1) + B(log x − log x_1)/φ",
+                   "= A(log x_1) + B(log x − log x_1)/φ",
+                   lambda m: drop_group(run_text(run_text(m, "+", ""), "c", ""), "grh-sub", 1))),
+    ("remainder-terms outer factor a omitted",
+     r"figure remainder-terms: total remainder painted '=\[AR_1",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "= a[A R_1(x_1) + B(R_q(x) − R_q(x_1))]",
+                   "= [A R_1(x_1) + B(R_q(x) − R_q(x_1))]", lambda m: run_text(m, "a[A", "[A"))),
+    ("remainder-terms third window's sign flipped",
+     r"figure remainder-terms: remainder of Class1,−Batx_1: painted '\+BR_q\(x_1\)'",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "−B R_q(x_1)", "+B R_q(x_1)", lambda m: run_text(m, "−B", "+B"))),
+    ("remainder-terms sign left implicit",
+     r"figure remainder-terms: entry 'AR_1\(x_1\)' must show its sign",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "+A R_1(x_1)", "A R_1(x_1)", lambda m: run_text(m, "+A", "A"))),
+    ("remainder-terms cancellation connector moved off c_q",
+     r"figure remainder-terms: the cancellation connector must run straight down through both c_q",
+     None, shift_cancel_connector(-40, 0, 0)),
+    ("remainder-terms cancellation connector pushed into c_q",
+     r"figure remainder-terms: the cancellation connector must end just clear of each c_q",
+     None, shift_cancel_connector(0, 0, -8)),
+    ("remainder-terms one c_q left unmarked",
+     r"figure remainder-terms: exactly the c_q of the two class-1 windows must be painted amber",
+     None, restate(PRIME_SUMS_PAGE, "remainder-terms", "−B(log x_1/φ + c_q)", "−B(log x_1/φ + c_q)",
+                   lambda m: m.replace(AMBER_FILL, INK_FILL))),
+    ("remainder-terms caption makes a sign claim about R",
+     r"figure remainder-terms: caption missing 'nothing is claimed about the sign of R.'",
+     None, edit_prose(PRIME_SUMS_PAGE, "remainder-terms", "figcaption", "nothing is claimed about the sign of R.",
+                      "the remainders are positive.")),
+    ("remainder-terms description reverts to a raw subscript",
+     r"figure remainder-terms: description must read as plain text in the TeX summary",
+     None, edit_prose(PRIME_SUMS_PAGE, "remainder-terms", "desc", "times R sub q of x and", "times R_q(x) and")),
     ("exchange figure moved to a different page",
      r"Blueprint-Summary/index.html: rendered figures .*exchange.* expected authored figures",
      None, move_exchange_figure),

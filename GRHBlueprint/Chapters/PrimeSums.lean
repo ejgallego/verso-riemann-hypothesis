@@ -1,6 +1,7 @@
 import Verso
 import VersoManual
 import VersoBlueprint
+import GRHBlueprint.Diagrams
 import Main
 import New.Reduction.PrimeSums
 
@@ -87,6 +88,8 @@ by $`\#\Phi_a` gives exactly the logarithmic and constant terms in the
 {bpref "sum_a_places_prime_sum"}[sum over the a-places]. Subtracting leaves
 $`a\bigl(\#\Phi_a R_1(x_1)+\#\Phi_b(R_{q_0}(x)-R_{q_0}(x_1))\bigr)`.
 :::
+
+{grh_figure "remainder-terms"}
 
 # The size of one direction
 
