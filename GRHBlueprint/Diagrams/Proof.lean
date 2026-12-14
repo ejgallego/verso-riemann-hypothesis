@@ -4,14 +4,116 @@ namespace GRHBlueprint.Diagrams
 
 open Drawing
 
-private def pole (x y : Float) : Picture := group #[
-  line (x - 8) (y - 8) (x + 8) (y + 8) amber 3,
-  line (x - 8) (y + 8) (x + 8) (y - 8) amber 3]
+namespace CriticalStrip
+
+open Illuminate Illuminate.Diagram Compose MathBox Box
+
+private def margin : Float := 18
+/-- Width of the title row, the plane and the two panels. -/
+private def column : Float := 592
+private def st : Style := {}
+private def T (s : String) : Box := Box.text st s
+/-- `1/2`, stacked. -/
+private def half : Box := frac st (T "1") (T "2")
+private def reS : Box := T "Re s"
+
+/-- A point of the plane in drawing units, y down from the real axis. -/
+private abbrev P := Float × Float
+
+/-- Drawing x of the real part `re`. The strip `0 < Re s < 1` is 456 units wide. -/
+private def x (re : Float) : Float := -248 + 456 * re
+/-- The plane runs from `top` above the real axis to `bottom` below it. -/
+private def top : Float := -124
+private def bottom : Float := 120
+/-- The hypothetical zero `s` in the left half of the strip, above the axis. -/
+private def zero : P := (x 0.25, -61)
+/-- `1 − s`: the half-turn of `p` about `1/2` on the real axis. -/
+private def reflect (p : P) : P := (2 * x 0.5 - p.1, -p.2)
+
+private def pole (p : P) : Picture := group #[
+  line (p.1 - 8) (p.2 - 8) (p.1 + 8) (p.2 + 8) amber 3,
+  line (p.1 - 8) (p.2 + 8) (p.1 + 8) (p.2 - 8) amber 3]
+
+/-- `d` with a white backing, its top `gap` below the point `(cx, y)`. -/
+private def below (cx y gap : Float) (d : Picture) (backing : Bool := false) : Picture :=
+  let d := placeAt cx (y + gap + ext d Vec2.north) d
+  if backing then
+    let (w, h) := (Diagram.width d + 12, Diagram.height d + 6)
+    group #[rect (cx - w / 2) (y + gap - 3) w h white .transparent 5, d]
+  else d
+
+/-- `d` with its bottom `gap` above the point `(cx, y)`. -/
+private def above (cx y gap : Float) (d : Picture) : Picture :=
+  placeAt cx (y - gap - ext d Vec2.south) d
+
+/-- The strip, the critical line, the reflected pair and the pole, in strip coordinates. -/
+private def plane : Picture :=
+  let right := column / 2
+  let partner := reflect zero
+  let (dx, dy) := (partner.1 - zero.1, partner.2 - zero.2)
+  let d := (dx * dx + dy * dy).sqrt
+  let (ux, uy) := (dx / d * 10, dy / d * 10)
+  let bracket := top - 13
+  span column <| group #[
+    rect (x 0) top (x 0.5 - x 0) (bottom - top) tealTint .transparent 0,
+    rect (x 0.5) top (right - x 0.5) (bottom - top) blueTint .transparent 0,
+    line (x 0) top (x 0) bottom outline 2 .dashed,
+    line (x 1) top (x 1) bottom outline 2 .dashed,
+    line (x 0.5) top (x 0.5) bottom teal 3 .dashed,
+    line (x 0) bracket (x 1) bracket teal 2,
+    line (x 0) (bracket - 6) (x 0) (bracket + 6) teal 2,
+    line (x 1) (bracket - 6) (x 1) (bracket + 6) teal 2,
+    above ((x 0 + x 1) / 2) bracket 9 (label "Open strip   0 < Re s < 1" 25 teal 700),
+    arrow (-right) 0 right 0 muted 2,
+    rightOf (x 0) (top + 18) 14 (label "Im s" 23 muted),
+    below ((x 0.5 + right) / 2) top 12 (math (hbox [reS, op st ">", half]) 28 blue),
+    below (x 0) 0 16 (label "0" 24 ink) (backing := true),
+    below (x 0.5) 0 16 (math half 24 teal) (backing := true),
+    below (x 1) 0 16 (label "1" 24 ink) (backing := true),
+    leftOf right 25 0 (label "Re s" 22 muted),
+    arrow (zero.1 + ux) (zero.2 + uy) (partner.1 - ux) (partner.2 - uy) teal 2,
+    circle zero.1 zero.2 8 white teal,
+    circle partner.1 partner.2 8 white blue,
+    above zero.1 (zero.2 - 8) 9 (label "s for χ" 28 teal 700),
+    below partner.1 (partner.2 + 8) 9 (math (sup st (T "1 − s for χ") (T "−1")) 28 blue),
+    leftOf (x 0.5) (bottom - 24) 16 (label "Critical line" 23 teal 700),
+    pole (x 1, 0)]
+
+/-- The trivial zeros on their own scale, two units apart, with a tick at 0. -/
+private def trivial (w : Float) : Picture :=
+  let nx (k : Float) : Float := 233 + 62.5 * k
+  span w <| group (#[leftOf (nx (-7.2)) 0 12 (label "…" 24 muted 700),
+      arrow (nx (-7.2)) 0 (nx 0.6) 0 outline 2] ++
+    ([-6, -4, -2].toArray.map fun k => circle (nx k) 0 7 blue) ++
+    #[line (nx 0) (-9) (nx 0) 9 outline 2] ++
+    ([("−6", -6), ("−4", -4), ("−2", -2), ("0", 0)].toArray.map fun (s, k) =>
+      below (nx k) 0 18 (label s 24 ink)))
+
+/-- The figure as one column centred on the origin. -/
+def composed : Picture :=
+  let inner := column - 40
+  vsep 0 [
+    row column (.left 0) (label "Functional-equation reflection" 32 ink 700), gap 20,
+    plane, gap 16,
+    span column ((label "Hypothetical pair reflected by s ↦ 1 − s" 25 ink 700).translate (x 0.5) 0),
+    gap 20,
+    panel amberTint (w := some column) (padX := 20) (padY := 14)
+      [(.left 0, hsep 13 [pole (0, 0), label "Pole exception for principal χ at s = 1" 24 amber 700])],
+    gap 18,
+    panel blueTint (w := some column) (padX := 20) (padY := 14) (spacing := 22)
+      [(.center, span inner (group #[row inner (.left 0) (label "Trivial zeros of ζ" 24 blue 700),
+          let t := label "Separate scale" 22 muted; row inner (.left (inner - Diagram.width t)) t])),
+       (.center, trivial inner)]]
+
+/-- Canvas height, from the composed extent. -/
+def canvasHeight : Nat := (Diagram.height composed + 2 * margin).ceil.toUInt64.toNat
+
+end CriticalStrip
 
 /-- The diagonal joins points related by the half-turn around 1/2. Neither point is a claimed zero. -/
 def criticalStrip : Scene where
   id := "critical-strip"
-  height := 626
+  height := CriticalStrip.canvasHeight
   title := "Functional-equation reflection in the critical strip"
   desc :=
     "The open strip lies between dashed vertical lines at real parts zero and one. The dashed " ++
@@ -26,51 +128,8 @@ def criticalStrip : Scene where
     "partner for χ⁻¹ would have the opposite imaginary part. One of the pair would lie in the " ++
     "zero-free half-plane. The principal-character pole at 1 lies on the boundary of the strip. " ++
     "The inset plots zeta’s trivial zeros along the negative real axis on a separate scale."
-  body := #[
-    text 24 30 "Functional-equation reflection" 32 ink 700,
-    text 300 76 "Open strip   0 < Re s < 1" 25 teal 700 "middle",
-    line 72 95 528 95 teal 2,
-    line 72 89 72 101 teal 2,
-    line 528 89 528 101 teal 2,
-    rect 72 108 228 242 tealTint .transparent 0,
-    rect 300 108 326 242 blueTint .transparent 0,
-    line 72 108 72 350 outline 2 .dashed,
-    line 528 108 528 350 outline 2 .dashed,
-    line 300 108 300 350 teal 3 .dashed,
-    arrow 26 232 620 232 muted 2,
-    text 88 126 "Im s" 23 muted,
-    text 449 132 "Re s > ½" 28 blue 700 "middle",
-    rect 55 244 34 27 white .transparent 5,
-    rect 283 244 34 27 white .transparent 5,
-    rect 511 244 34 27 white .transparent 5,
-    text 72 257 "0" 24 ink 400 "middle",
-    text 300 257 "½" 24 teal 700 "middle",
-    text 528 257 "1" 24 ink 400 "middle",
-    text 616 257 "Re s" 22 muted 400 "end",
-    arrow 194 176 406 288 teal 2,
-    circle 184 171 8 white teal,
-    circle 416 293 8 white blue,
-    text 181 148 "s for χ" 24 teal 700 "middle",
-    text 418 323 "1 − s for χ⁻¹" 24 blue 700 "middle",
-    text 284 328 "Critical line" 23 teal 700 "end",
-    pole 528 232,
-    text 300 375 "Hypothetical pair reflected by s ↦ 1 − s" 25 ink 700 "middle",
-    rect 24 405 592 54 amberTint,
-    pole 48 432,
-    text 69 432 "Pole exception for principal χ at s = 1" 24 amber 700,
-    rect 24 477 592 130 blueTint,
-    text 47 502 "Trivial zeros of ζ" 24 blue 700,
-    text 590 502 "Separate scale" 22 muted 400 "end",
-    text 74 548 "…" 24 muted 700 "middle",
-    arrow 102 548 590 548 outline 2,
-    circle 178 548 7 blue,
-    circle 303 548 7 blue,
-    circle 428 548 7 blue,
-    line 553 539 553 557 outline 2,
-    text 178 578 "−6" 24 ink 400 "middle",
-    text 303 578 "−4" 24 ink 400 "middle",
-    text 428 578 "−2" 24 ink 400 "middle",
-    text 553 578 "0" 24 ink 400 "middle"]
+  body := #[CriticalStrip.composed.translate 320
+    (-(CriticalStrip.margin + Compose.ext CriticalStrip.composed Illuminate.Vec2.north))]
 
 namespace Cancellation
 

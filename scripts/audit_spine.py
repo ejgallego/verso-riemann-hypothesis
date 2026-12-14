@@ -32,7 +32,7 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin
 from xml.etree import ElementTree
 
-from audit_wave3 import (BLUE, IDENTITY, LABELS as WAVE3_LABELS, TEAL, Mark, box as vertex_box, check_math,
+from audit_wave3 import (AMBER, BLUE, IDENTITY, OUTLINE, LABELS as WAVE3_LABELS, TEAL, Mark, box as vertex_box, check_math,
                          check_wave3, classes, compose, is_math, math_label, math_leaves, math_reading,
                          outline_box, run_size, svg_matrix, text_width, visible_marks)
 from audit_wave4 import PAGES as WAVE4_PAGES, check_lean_sources, check_wave4
@@ -199,6 +199,12 @@ SEESAW_CLEARANCE = (3, 14)
 # Each vertical map's name sits beside its arrow: +1 to the right of the shaft, -1 to the left.
 SEESAW_MAP_NAMES = {"Poincaré map": ("X_0", "Y_0", 1), "Restriction": ("X_m", "Y_m", -1)}
 SEESAW_NAME_GAP = (8, 30)
+MUTED = "rgb(70,88,115)"
+# The critical strip's tick labels, the trivial zeros' labels, and the clearance (SVG units) of the
+# reflection arrow's ends from the two points.
+STRIP_TICKS = ("0", "1/2", "1")
+TRIVIAL_ZEROS = ("−6", "−4", "−2", "0")
+REFLECTION_CLEARANCE = (1, 4)
 FIGURE_LABELS = {
     **WAVE3_LABELS,
     "greedy-translates": (
@@ -211,7 +217,7 @@ FIGURE_LABELS = {
     ),
     # Statements.lean:5–15 and New/Main.lean:29–43.
     "critical-strip": (
-        "Open strip 0 < Re s < 1", "Re s > ½", "1 − s for χ⁻¹",
+        "Open strip 0 < Re s < 1", "Re s > 1/2", "1 − s for χ^{−1}",
         "Pole exception for principal χ at s = 1", "−6", "−4", "−2",
     ),
     # New/Reduction/MainInequality.lean:135–194.
@@ -1688,6 +1694,83 @@ def check_seesaw(svg, context):
                  f"{source} to {target}, {low}–{high} units from it")
 
 
+def segments(paths, color, dashed=None):
+    """Stroked two-point paths of a colour, optionally only dashed or only solid ones."""
+    found = []
+    for m in paths:
+        dash = m.element.get("stroke-dasharray") not in (None, "none")
+        if m.element.get("stroke") == color and len(m.vertices()) == 2 and dashed in (None, dash):
+            found.append(m.vertices())
+    return found
+
+
+def check_critical_strip(svg, context):
+    """The pair is a half-turn about 1/2 on the real axis, the pole sits at 1, the ticks label
+    their lines, and the trivial zeros are evenly spaced up to the tick at 0."""
+    marks = list(visible_marks(svg))
+    paths = [m for m in marks if m.element.tag == f"{SVG_NS}path"]
+    labels = [(m, svg_label(m.element)) for m in marks if m.element.tag == f"{SVG_NS}text" or is_math(m.element)]
+    vertical = lambda v: abs(v[0][0] - v[1][0]) <= 0.01
+    critical = [v for v in segments(paths, TEAL, dashed=True) if vertical(v)]
+    bounds = [v for v in segments(paths, OUTLINE, dashed=True) if vertical(v)]
+    axes = [v for v in segments(paths, MUTED, dashed=False) if abs(v[0][1] - v[1][1]) <= 0.01]
+    if len(critical) != 1 or len(bounds) != 2 or len(axes) != 1:
+        fail(f"{context}: expected a dashed critical line, two dashed strip boundaries and one real axis")
+        return
+    half = critical[0][0][0]
+    zero, one = sorted(v[0][0] for v in bounds)
+    axis = axes[0][0][1]
+    if abs(half - (zero + one) / 2) > 0.5:
+        fail(f"{context}: the critical line must lie halfway between the strip boundaries")
+    points = {color: [m.point(0, 0) for m in paths if m.radius() == 8 and m.element.get("stroke") == color]
+              for color in (TEAL, BLUE)}
+    if len(points[TEAL]) != 1 or len(points[BLUE]) != 1:
+        fail(f"{context}: expected one point s (teal) and one partner 1 − s (blue)")
+        return
+    (sx, sy), (px, py) = points[TEAL][0], points[BLUE][0]
+    if not (zero < sx < half and sy < axis - 1 and half < px < one and py > axis + 1):
+        fail(f"{context}: s must lie in the left half of the strip above the axis, and 1 − s in the right half below it")
+    if abs(sx + px - 2 * half) > 0.5 or abs(sy + py - 2 * axis) > 0.5:
+        fail(f"{context}: 1 − s at ({px:.1f}, {py:.1f}) is not the half-turn of s at ({sx:.1f}, {sy:.1f}) "
+             f"about 1/2 at ({half:.1f}, {axis:.1f})")
+    found, _ = arrows(paths, context)
+    low, high = REFLECTION_CLEARANCE
+    reflections = [(tail, tip) for tip, _, tail, color, _ in found if color == TEAL]
+    if len(reflections) != 1 or not all(
+            8 + low <= math.dist(end, point) <= 8 + high
+            for end, point in zip(reflections[0], ((sx, sy), (px, py)))):
+        fail(f"{context}: the reflection arrow must lead from s to 1 − s and clear both points")
+    crossing = [v for v in segments(paths, AMBER)
+                if math.dist(((v[0][0] + v[1][0]) / 2, (v[0][1] + v[1][1]) / 2), (one, axis)) <= 0.5]
+    if len(crossing) != 2:
+        fail(f"{context}: the pole must be a cross at 1 on the real axis")
+    for label, x in zip(STRIP_TICKS, (zero, half, one)):
+        ticks = [label_box(m) for m, l in labels if l == label and axis < label_box(m)[1] < axis + 40]
+        if len(ticks) != 1 or abs(centre(ticks[0])[0] - x) > 1:
+            fail(f"{context}: tick label {label!r} must sit just below the axis, centred on its line")
+    for label, (x, y), below in (("s for χ", (sx, sy), False), ("1 − s for χ^{−1}", (px, py), True)):
+        named = [label_box(m) for m, l in labels if l == label]
+        if len(named) != 1 or abs(centre(named[0])[0] - x) > 1 or not (
+                named[0][1] > y if below else named[0][3] < y):
+            fail(f"{context}: {label!r} must be centred {'below' if below else 'above'} its point")
+    zeros = sorted(m.point(0, 0) for m in paths
+                   if m.radius() == 7 and m.element.get("fill") == BLUE and not stroked(m.element))
+    ticks = [v for v in segments(paths, OUTLINE, dashed=False) if vertical(v) and abs(v[0][1] - v[1][1]) <= 30]
+    if len(zeros) != 3 or len(ticks) != 1:
+        fail(f"{context}: expected three trivial zeros and a tick at 0")
+        return
+    level = zeros[0][1]
+    xs = [x for x, _ in zeros] + [ticks[0][0][0]]
+    steps = [b - a for a, b in zip(xs, xs[1:])]
+    if any(abs(y - level) > 0.5 for _, y in zeros) or abs((ticks[0][0][1] + ticks[0][1][1]) / 2 - level) > 0.5 \
+            or max(steps) - min(steps) > 0.5 or min(steps) <= 0:
+        fail(f"{context}: trivial zeros and the tick at 0 must be evenly spaced on one line")
+    for label, x in zip(TRIVIAL_ZEROS, xs):
+        named = [label_box(m) for m, l in labels if l == label and label_box(m)[1] > level]
+        if len(named) != 1 or abs(centre(named[0])[0] - x) > 1:
+            fail(f"{context}: trivial-zero label {label!r} must be centred below its mark")
+
+
 def painted_runs(element):
     """Consecutive runs of a MathBox label grouped by fill: ((fill, text without spaces), …)."""
     runs = []
@@ -1791,6 +1874,8 @@ def check_figure(fragment, page_ids, figure_id, key, context, pages, document_ba
         check_spine_connectors(svg, context)
     elif key == "seesaw":
         check_seesaw(svg, context)
+    elif key == "critical-strip":
+        check_critical_strip(svg, context)
 
 
 def check_figures(pages):

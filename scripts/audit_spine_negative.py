@@ -10,6 +10,7 @@ Run from the repository root after building the site. Use --jobs 1 for serial re
 import argparse
 import contextlib
 import copy
+import html
 import io
 import json
 import multiprocessing
@@ -647,7 +648,7 @@ def group_span(markup, opening, index=0):
 
 def edit_math_label(figure, label, change):
     # Keep data-label, <desc> and the caption intact: the audits must read what is painted.
-    start, end = group_span(figure, f'<g class="grh-math" data-label="{label}"')
+    start, end = group_span(figure, f'<g class="grh-math" data-label="{html.escape(label, quote=False)}"')
     changed = change(figure[start:end])
     assert changed != figure[start:end], label
     return figure[:start] + changed + figure[end:]
@@ -846,11 +847,13 @@ STOP_CASES = (
 
 
 SEESAW_PAGE = "The-seesaw-identity-and-bounds-for-the-composite-lift/index.html"
+STRIP_PAGE = "Zeros-on-the-critical-line/index.html"
 MATH_PAGES = {"cancellation": "The-main-inequality/index.html",
               "spanning": "Spanning-and-the-second-moment/index.html",
               "twists": "Twisted-lattices/index.html",
               "exchange": "The-determinant-lower-bound/index.html",
-              "seesaw": SEESAW_PAGE}
+              "seesaw": SEESAW_PAGE,
+              "critical-strip": STRIP_PAGE}
 
 # Stacked MathBox labels outside Wave 4. Each mutation keeps its data-label.
 MATH_CASES = (
@@ -886,6 +889,10 @@ MATH_CASES = (
      lambda m: edit_math_part(m, "grh-sub", drop_script)),
     ("seesaw", "seesaw node subscript flattened into its base", "Y_0",
      r"figure seesaw: SVG label 'Y_0' occurs 0 times", lambda m: edit_math_part(m, "grh-sub", demote_part)),
+    ("critical-strip", "zero-free half-plane bound's fraction inverted", "Re s > 1/2",
+     r"MathBox 'Re s > 1/2' paints 'Res>2/1'", invert_fraction),
+    ("critical-strip", "partner character's inverse flattened", "1 − s for χ^{−1}",
+     r"MathBox '1 − s for χ\^\{−1\}' paints '1−sforχ−1'", lambda m: edit_math_part(m, "grh-sup", demote_part)),
 )
 
 
@@ -1032,6 +1039,42 @@ def swap_seesaw_map_names(case_file):
         figure = change_painted_label(figure, ">Restriction<", ">Poincaré map<")
         return change_painted_label(figure, ">swap-name-placeholder<", ">Restriction<")
     edit_seesaw(case_file, swap)
+
+
+def edit_strip(case_file, old, new):
+    edit_figure(case_file(STRIP_PAGE), "critical-strip", lambda figure: replace_once(figure, old, new))
+
+
+def mirror_strip_partner(case_file):
+    # Draw the partner at 1 − s̄, the mirror image across the critical line, instead of the half-turn.
+    edit_strip(case_file, '<g transform="matrix(1,0,0,1,94,-61)">', '<g transform="matrix(1,0,0,1,94,61)">')
+
+
+def slide_strip_partner(case_file):
+    edit_strip(case_file, '<g transform="matrix(1,0,0,1,94,-61)">', '<g transform="matrix(1,0,0,1,120,-61)">')
+
+
+def bury_reflection_tail(case_file):
+    # The partner and the arrowhead stay in place, but the shaft starts inside s.
+    edit_strip(case_file, 'd="M-125.1829 56.2821 L', 'd="M-134 61 L')
+
+
+def move_strip_pole(case_file):
+    # Move the pole's cross from 1 to 1/2.
+    def move(figure):
+        for d in ("M200 8 L216 -8", "M200 -8 L216 8"):
+            figure = replace_once(figure, f'<path d="{d}"', f'<path d="{shift_x(d + " ", -228).strip()}"')
+        return figure
+    edit_figure(case_file(STRIP_PAGE), "critical-strip", move)
+
+
+def move_half_tick(case_file):
+    edit_strip(case_file, '<g transform="matrix(1,0,0,1,-20,-37.062)">', '<g transform="matrix(1,0,0,1,-40,-37.062)">')
+
+
+def move_trivial_zero(case_file):
+    # Move the zero at −4 off its even spacing.
+    edit_strip(case_file, '<g transform="matrix(1,0,0,1,-17,-0)">', '<g transform="matrix(1,0,0,1,-30,-0)">')
 
 
 def cut_spine_side_route(case_file):
@@ -1323,6 +1366,17 @@ FIGURE_CASES = [
     ("seesaw arrow shaft removed", r"figure seesaw: arrowhead at .* has no shaft", None, drop_seesaw_shaft),
     ("seesaw map names swapped", r"figure seesaw: 'Poincaré map' must sit right of the arrow from X_0 to Y_0",
      None, swap_seesaw_map_names),
+    ("reflection shaft starts inside s", r"figure critical-strip: the reflection arrow must lead",
+     None, bury_reflection_tail),
+    ("strip partner drawn as the mirror image 1 − s̄", r"figure critical-strip: 1 − s at .* is not the half-turn of s",
+     None, mirror_strip_partner),
+    ("strip partner slid along the axis", r"figure critical-strip: 1 − s at .* is not the half-turn of s",
+     None, slide_strip_partner),
+    ("strip pole moved to 1/2", r"figure critical-strip: the pole must be a cross at 1", None, move_strip_pole),
+    ("strip tick 1/2 moved off the critical line", r"figure critical-strip: tick label '1/2' must sit just below",
+     None, move_half_tick),
+    ("trivial zero −4 moved off its spacing", r"figure critical-strip: trivial zeros .* evenly spaced",
+     None, move_trivial_zero),
     ("seesaw SVG label points to the description", r"figure seesaw: aria-labelledby does not name its own <title>",
      None, redirect_seesaw_title),
     ("exchange figure moved to a different page",
