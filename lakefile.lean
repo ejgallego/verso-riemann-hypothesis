@@ -22,18 +22,19 @@ require Qq from "./riemann-hypothesis/.lake/packages/Qq"
 require batteries from "./riemann-hypothesis/.lake/packages/batteries"
 require Cli from "./riemann-hypothesis/.lake/packages/Cli"
 require GRH from "./riemann-hypothesis"
--- Merged Visual Refresh (#509) and `feat/realization-display` on Lean `v4.37.0-rc1`.
+-- Card panels and realization views on Lean v4.37.0-rc2 (VBP #614).
 require VersoBlueprint from git
-  "https://github.com/leanprover/verso-blueprint"@"391c6c493134d738d1a0bc96ff85e46be6dcf6ce"
+  "https://github.com/leanprover/verso-blueprint"@"07359ea57e5a0bc81c824b3005bab5c135448476"
 
 package GRHBlueprint where
   precompileModules := false
   leanOptions := #[
     ⟨`weak.verso.blueprint.project, "GRHBlueprint"⟩,
+    ⟨`weak.verso.blueprint.policies, "[]"⟩,
     ⟨`weak.verso.blueprint.relationPanels.openOnHover, true⟩,
     -- Link GRH declarations to the pinned `leanprover-community/riemann-hypothesis` commit.
     ⟨`weak.verso.blueprint.externalCode.sourceLinkTemplate,
-      "https://github.com/leanprover-community/riemann-hypothesis/blob/d2b019fd1a88c07003e3c33d0c2e890bf5d7190e/{repoRelpath}#L{line}-L{endLine}"⟩]
+      "https://github.com/leanprover-community/riemann-hypothesis/blob/9b603cc61730eda8ae8ffdc9e7360f7f80b59931/{repoRelpath}#L{line}-L{endLine}"⟩]
 
 @[default_target]
 lean_lib GRHBlueprint
