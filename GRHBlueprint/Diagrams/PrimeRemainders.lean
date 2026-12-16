@@ -40,8 +40,8 @@ def primeRemainders : Scene where
     "diamond between one half and one is hypothetical. A simple pole there requires unequal total " ++
     "orders U and W for the untwisted and twisted factors, respectively."
   caption :=
-    "Take q ≥ 1 and an odd prime d coprime to q. For the continuation theorem, also assume d ≡ 7 " ++
-    "mod 8. The open endpoints mark the domains of the two displayed results. The diamond locates " ++
+    "Take q ≥ 1 and an odd prime d coprime to q. The same hypotheses give both results. " ++
+    "The open endpoints mark the domains of the two displayed results. The diamond locates " ++
     "the real part of a hypothetical pole. Smoothing cancels the double-pole term against the " ++
     "logarithmic main term. U and W count zero orders across the untwisted and quadratically " ++
     "twisted entire Dirichlet factors, respectively. Equal totals cancel the residue even when " ++

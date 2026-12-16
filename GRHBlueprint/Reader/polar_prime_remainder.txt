@@ -1,5 +1,5 @@
-Let q be a positive modulus and d a prime coprime to q with
-d ≡ 7 (mod 8). The transform
+Let q be a positive modulus and d an odd prime coprime to q.
+The transform
 
     Φ_q(s) = ∫₀^∞ R_q(exp v) exp((1 − s)v) dv
 

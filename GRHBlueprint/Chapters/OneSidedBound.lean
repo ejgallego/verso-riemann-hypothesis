@@ -20,9 +20,6 @@ open Verso.Genre.Manual
 open Verso.Genre.Manual.InlineLean
 open Informal
 
--- This chapter cites declarations from both RH and Tau Ceti.
-set_option verso.blueprint.externalCode.sourceLinkTemplate ""
-
 #doc (Manual) "The one-sided bound and nonvanishing" =>
 
 The {bpref "grh_half_plane"}[half-plane theorem] follows from an upper bound on a weighted prime

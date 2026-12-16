@@ -32,9 +32,9 @@ package GRHBlueprint where
     ⟨`weak.verso.blueprint.project, "GRHBlueprint"⟩,
     ⟨`weak.verso.blueprint.policies, "[]"⟩,
     ⟨`weak.verso.blueprint.relationPanels.openOnHover, true⟩,
-    -- Link GRH declarations to the pinned `leanprover-community/riemann-hypothesis` commit.
-    ⟨`weak.verso.blueprint.externalCode.sourceLinkTemplate,
-      "https://github.com/leanprover-community/riemann-hypothesis/blob/9b603cc61730eda8ae8ffdc9e7360f7f80b59931/{repoRelpath}#L{line}-L{endLine}"⟩]
+    -- #614 applies a nonempty template even to our TauCeti declarations.
+    -- Use each owning checkout's full git revision (audited by audit_spine.py).
+    ⟨`weak.verso.blueprint.externalCode.sourceLinkTemplate, ""⟩]
 
 @[default_target]
 lean_lib GRHBlueprint

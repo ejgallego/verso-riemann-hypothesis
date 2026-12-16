@@ -91,7 +91,7 @@ run_cmd do
     let roles ← liftTermElabM do
       if ← Meta.isProp ci.type then return #["statement", "proof"]
       if (← Meta.whnf ci.type) matches .sort .zero then return #["statement"]
-      return #["implementation"]
+      return #["statement", "implementation"]
     unless roles == row.nativeRoles do throwError "{label}: unexpected roles {roles}"
     let axioms := ((← collectAxioms name).map Name.toString).qsort (· < ·)
     unless axioms == row.axioms do throwError "{label}: unexpected axioms {axioms}"

@@ -7,7 +7,7 @@ open Verso.Genre Manual
 
 private def comparisonPreviewModule := "grh-comparison-preview.mjs"
 
-/-- Browser resources for attached declarations and the mobile Reader selector. -/
+/-- Browser resources for attached declarations and narrow screens. -/
 def siteConfig : RenderConfig where
   extraDataFiles := ({} : Std.HashSet DataFile).insert
     ⟨comparisonPreviewModule, (include_str "comparison-preview.mjs").toUTF8⟩
@@ -15,12 +15,14 @@ def siteConfig : RenderConfig where
     Lean.Html.element "script"
       #[("type", "module"), ("src", "-verso-data/" ++ comparisonPreviewModule)] .empty,
     Lean.Html.element "style" #[] (.raw r#"
-      @media (max-width: 640px) {
-        .bp_view_segments .bp_view_segment_status.bp_realization_status_linked {
-          white-space: normal;
-          text-wrap: balance;
-        }
+      .bp_wrapper .bp_content code, .bp_comparison_side_body .bp_content code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
       }
-      "#)]
+      @media (max-width: 640px) {
+        p a, li a, p code { overflow-wrap: anywhere; }
+      }
+      "#),
+    Lean.Html.element "link" #[("rel", "icon"), ("href", "data:,")] .empty]
 
 end GRHBlueprint

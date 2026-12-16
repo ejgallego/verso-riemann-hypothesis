@@ -8,8 +8,7 @@ Lean declarations on compressed edges. The audit validates graph connectivity,
 statement and proof selections, VBP query results, recorded evidence,
 preview entries, rendered statements, source links, figures, and the complete page set. It
 also checks the narrative order, group views, authored prose links, and the
-Reader statements with their selected correspondence reviews and rendered
-requirement evidence, attached comparison previews, and view controls.
+Reader statements with their selected correspondence reviews in capture.
 
 Use --site to audit another build directory and --catalog to supply an alternate
 expectation file. VBP_BIN can name a prebuilt vbp executable for read-only queries.
@@ -45,12 +44,12 @@ GRH_SRC = GRH / "src"
 READER_ROOT = Path("GRHBlueprint/Reader")
 CATALOG = Path(__file__).with_name("wave1_spine.json")
 PROJECT = "GRHBlueprint"
-# Published revision of GRH sources linked from the site (lakefile.lean sourceLinkTemplate).
-PUBLISHED_REV = "d2b019fd1a88c07003e3c33d0c2e890bf5d7190e"
+# Published revision of GRH sources linked from the site (resolved from the owning checkout).
+PUBLISHED_REV = "9b603cc61730eda8ae8ffdc9e7360f7f80b59931"
 REPO = "leanprover-community/riemann-hypothesis"
 TAUCETI_ROOT = GRH / ".lake/packages/TauCeti"
 TAUCETI_REPO = "TauCetiProject/TauCeti"
-TAUCETI_REV = "1fb0789b2d6f20cffded6f99a9f4739c45dbb791"
+TAUCETI_REV = "36c3a6a1a733119b5df3dc6028e26d69ecca6a8c"
 PACKAGES = {
     "GRH": (GRH_SRC, REPO, PUBLISHED_REV, "src/"),
     "TauCeti": (TAUCETI_ROOT, TAUCETI_REPO, TAUCETI_REV, ""),
@@ -83,14 +82,7 @@ READER_STATEMENTS = PUBLIC_CONCLUSIONS | {
     "integral_prime_remainder", "polar_prime_remainder", "prime_remainder_window",
     "height_volume_div", "colength_of_det",
 }
-READER_VIEWS = {"lean": "Lean", "markdown": "Markdown", "reader": "Reader"}
-REVIEWED_VIEW = "reviewed against Lean"
-CHECKED_THROUGH_NOTE = (
-    "Nothing checks this text itself. Its links below tie it to checked content, and they are complete."
-)
-COMPARISON_LABELS_MODULE = "-verso-data/grh-comparison-preview.mjs"
 PAGE_RUNTIME_MODULE = "-verso-data/blueprint-page-runtime.mjs"
-LINKED_SEGMENT_STATUS = ".bp_view_segments .bp_view_segment_status.bp_realization_status_linked"
 CHAPTER_ORDER = (
     "CriticalLine", "OneSidedBound", "MainInequality", "ShortAndEnough", "UpperBound", "Spanning",
     "LongForms", "LowerBound", "AdmissibleData", "PrimeSums", "PrimeRemainders", "TwistedLattice",
@@ -120,15 +112,15 @@ CATALOG_NODE_KEYS = {
     "chapter", "decl", "source", "statementUses", "proofUses", "nativeRoles", "adopted", "axioms",
 }
 SOURCE_LINK = re.compile(
-    r'class="bp_external_decl_source_path" href="https://github\.com/(?P<repo>[^/"]+/[^/"]+)/blob/'
+    r'class="bp_code_origin" href="https://github\.com/(?P<repo>[^/"]+/[^/"]+)/blob/'
     r'(?P<rev>[0-9a-f]{40})/(?P<file>[^"#]+)#L(?P<start>\d+)(?:-L(?P<end>\d+))?"')
-ANY_SOURCE_LINK = re.compile(r'class="bp_external_decl_source_path"')
+ANY_SOURCE_LINK = re.compile(r'class="bp_code_origin"')
 LIST_MARKER = re.compile(r"^[ \t]*(?:[*+-]|[0-9]+[.)])[ \t]+", re.M)
 DIV_TAG = re.compile(r"<(/?)div\b")
 COMPARISON_TRIGGER = re.compile(r'<button\b[^>]*\bdata-bp-popup="compare"[^>]*>')
 AUTHORED_REFERENCE = re.compile(r'\{bpref[ \t]+"([^"]+)"\}')
 REFERENCE_TRIGGER = re.compile(
-    r'<span\b(?=[^>]*\bclass="bp_inline_preview_ref")(?=[^>]*\bdata-bp-preview-eyebrow="Reference")[^>]*>')
+    r'<span\b(?=[^>]*\bclass="bp_inline_preview_ref")(?=[^>]*\bdata-bp-preview-id="bp-uses-)[^>]*>')
 REFERENCE_LINK = re.compile(r'\s*<a\b(?P<attrs>[^>]*)>(?P<body>.*?)</a>', re.S)
 HIDDEN = re.compile(r'\s(?:hidden(?=\s|=|>|$)|aria-hidden="true")')
 DOT_EDGE = re.compile(r'^\s*"([A-Za-z0-9_-]+)" -> "([A-Za-z0-9_-]+)"(?: \[|;)', re.M)
@@ -321,21 +313,18 @@ def fail(message):
 
 
 def lean_object(decl):
-    return {"context": {"language": "lean", "project": PROJECT}, "native": decl}
-
-
-def enc(name):
-    """VBP's key encoding of a dotted name: one `s<utf-8 hex>/` per component."""
-    return "".join(f"s{part.encode().hex()}/" for part in name.split("."))
+    # The logical origin is the consumer, while source provenance retains the Lake package.
+    return {"context": {"system": "lean", "project": PROJECT}, "native": decl}
 
 
 def realization_key(label, language, role):
-    return {"name": f'«["{enc(language)}","{enc(role)}"]»', "node": label}
+    return {"node": label, "origin": PROJECT,
+            "format": "docstring" if language == "markdown" else language, "role": role}
 
 
-def reader_document(label):
-    return {"context": {"language": "reader", "project": PROJECT},
-            "path": f"GRHBlueprint/Reader/{label}.txt"}
+def display_address(label, language, role, endpoint_role="target"):
+    return {"node": label, "slug": f"{'docstring' if language == 'markdown' else language}.{role}", "role": endpoint_role,
+            "key": realization_key(label, language, role), "system": "lean" if language == "lean" else None}
 
 
 def reader_native_role(label):
@@ -349,19 +338,6 @@ def reader_claim(label):
     else:
         scope = "The reader statement faithfully restates the Lean statement (signature, with named propositions unfolded)."
     return scope + " The adopted Markdown docstring is included as context."
-
-
-def chapter_path(label):
-    return "module:" + enc("GRHBlueprint.Chapters." + NODES[label]["chapter"])
-
-
-def adopted_document(label, decl, source, package):
-    file = source.split(":")[0]
-    owner_module = file.removesuffix(".lean").replace("/", ".")
-    key = [enc("GRHBlueprint.Chapters." + NODES[label]["chapter"]),
-           [enc(label), [package, [enc(owner_module), enc(decl)]]]]
-    return {"context": {"language": "markdown", "project": PROJECT},
-            "path": f"{chapter_path(label)}#adopted-docstring:{json.dumps(key, separators=(',', ':'))}"}
 
 
 def native_requirement(label, decl, role):
@@ -442,12 +418,17 @@ def element_at(text, start):
     return text[start:]
 
 
+@lru_cache(maxsize=384)
 def statement_body(text, label):
     anchor = text.find(f'id="--informal-preview-{label}--statement"')
     if anchor < 0:
         return None
     m = re.compile(r'<div class="bp_content\b').search(text, anchor)
-    return element_at(text, m.start()) if m else None
+    if not m:
+        return None
+    content = element_at(text, m.start())
+    # #614 appends the review controls inside the statement body.
+    return content.partition('<div class="bp_link_pills ')[0]
 
 
 def query(*args):
@@ -464,12 +445,6 @@ def query(*args):
     if proc.returncode != 0 or not lines:
         sys.exit(f"FAIL vbp query {' '.join(args)}: exit {proc.returncode}\n{proc.stderr[-2000:]}")
     return json.loads(lines[-1])
-
-
-def selected_role(target, axis):
-    """The native role a dependency on `target` selects along `axis`."""
-    roles = NODES[target]["nativeRoles"]
-    return roles[0] if len(roles) == 1 else axis
 
 
 def check_uses(label, want_s, want_p, previews, pages, uses):
@@ -509,237 +484,152 @@ def check_uses(label, want_s, want_p, previews, pages, uses):
     return len(got_s), len(got_p)
 
 
-def check_half_plane_relation(label, decl, axioms, assessment):
-    """Check the native proof-to-statement relation and its additional evidence."""
-    link = {"project": PROJECT, "name": "halfPlaneProof"}
-    support = {"subject": {"translation": {"key": link}}, "name": "nativeSupport"}
-    proof = realization_key(label, "lean", "proof")
-    statement = realization_key(label, "lean", "statement")
-    witness = lean_object(decl)
-    expected_link = {"kind": "proves", "source": [{"realization": proof}],
-                     "target": [{"realization": statement}], "required": [support]}
-    links = [row for row in assessment.get("translations") or []
-             if get(row, "value", "key") == link]
-    if len(links) != 1 or get(links[0], "result", "status") != "complete" or any(
-            get(links[0], "value", key) != value for key, value in expected_link.items()):
-        fail(f"{label}: halfPlaneProof must be a complete native proof-to-statement relation")
-
-    expected_requirement = {
-        "key": support, "expected": {"proves": {"witness": witness}},
-        "coverage": "dependencyClosure", "prerequisites": [native_requirement(label, decl, "proof")],
-    }
-    requirements = [row for row in assessment.get("requirements") or []
-                    if get(row, "value", "key") == support]
-    if len(requirements) != 1 or requirements[0].get("value") != expected_requirement or (
-            get(requirements[0], "result", "status") != "complete"):
-        fail(f"{label}: halfPlaneProof has no complete typed requirement for {decl}")
-
-    observed = [row for row in assessment.get("evidence") or [] if row.get("requirement") == support]
-    if len(observed) != 1:
-        fail(f"{label}: halfPlaneProof has {len(observed)} support observations, expected 1")
-    else:
-        ev = observed[0]
-        obs = get(ev, "observation", "check", "observation") or {}
-        checks = {"declaration": witness, "outcome": "passed", "coverage": "dependencyClosure",
-                  "proposition": True, "validator": "lean.ownTypeProof"}
-        assumptions = obs.get("assumptions")
-        if (any(obs.get(key) != value for key, value in checks.items())
-                or not isinstance(assumptions, list) or sorted(assumptions) != sorted(axioms)
-                or get(ev, "suitability", "matchesCurrentRequirement") is not True):
-            fail(f"{label}: halfPlaneProof lacks current Lean evidence for {decl} with axioms {axioms}")
-    return support
+def correspondence(label):
+    return {"name": f"{label}.readerCorrespondence", "project": PROJECT}
 
 
-def check_reader_review(label, assessment):
-    """Require the selected, current Astra judgment on the typed claim."""
-    translation = {"project": PROJECT, "name": f"{label}.readerCorrespondence"}
-    claim = {"translation": translation, "name": "statement"}
-    requirement = {"subject": {"claim": {"key": claim}}, "name": "checkCorrespondence"}
-    criterion = {"criterion": "mathematicalCorrespondence", "reviewer": "Astra"}
-    judgment = f"{label}.astraReaderReview"
-    expected_translation = {
-        "kind": "correspondence", "required": [],
-        "source": [{"realization": realization_key(label, "reader", "statement")}],
-        "target": [{"realization": realization_key(label, "lean", reader_native_role(label))},
-                   {"realization": realization_key(label, "markdown", "statement")}],
-    }
-    expected_requirement = {"key": requirement, "expected": {"review": criterion},
-                            "coverage": "subject", "prerequisites": []}
-    for entries, key, expected in (
-        ("translations", translation, expected_translation),
-        ("claims", claim, {"required": [requirement], "assumptions": [], "interpretation": reader_claim(label)}),
-        ("requirements", requirement, expected_requirement),
-    ):
-        rows = [r for r in assessment.get(entries) or [] if get(r, "value", "key") == key]
-        if (len(rows) != 1 or any(get(rows[0], "value", k) != v for k, v in expected.items())
-                or get(rows[0], "result", "status") != "complete"
-                or get(rows[0], "result", "localComplete") is not True
-                or get(rows[0], "result", "diagnostics")):
-            fail(f"{label}: Reader correspondence has no complete typed {entries} record")
-    selections = [r for r in assessment.get("reviewSelections") or []
-                  if r.get("requirement") == requirement]
-    if selections != [{"requirement": requirement, "judgment": judgment}]:
-        fail(f"{label}: Reader correspondence has no selected Astra review {judgment}")
-    evidence = [r for r in assessment.get("evidence") or [] if r.get("requirement") == requirement]
-    expected_observation = criterion | {"outcome": "passed", "coverage": "subject"}
-    observation = {}
-    if len(evidence) != 1:
-        fail(f"{label}: Reader correspondence has {len(evidence)} review observations, expected 1")
-    else:
-        ev = evidence[0]
-        observation = get(ev, "observation", "review", "observation") or {}
-        if (ev.get("id") != judgment or ev.get("selectedCurrentReview") is not True
-                or get(ev, "suitability", "matchesCurrentRequirement") is not True
-                or get(ev, "suitability", "mismatch") is not None
-                or any(observation.get(k) != v for k, v in expected_observation.items())
-                or not (observation.get("explanation") or "").strip()):
-            fail(f"{label}: Reader correspondence lacks current passing Astra evidence")
-    return observation.get("explanation") or ""
+def review_requirement(label):
+    claim = {"translation": correspondence(label), "name": "statement"}
+    return {"name": "checkCorrespondence", "subject": {"claim": {"key": claim}}}
 
 
-def check_status(label, row, previews, status):
-    decl, source, roles = row["decl"], row["source"], row["nativeRoles"]
-    want_s, want_p, axioms = row["statementUses"], row["proofUses"], row["axioms"]
-    if status.get("label") != label:
-        fail(f"{label}: status answered for {status.get('label')!r}")
-    snaps = status.get("sourceDeclarationSnapshots") or []
-    if [s.get("name") for s in snaps] != [decl]:
-        fail(f"{label}: source snapshots {[s.get('name') for s in snaps]}, expected exactly [{decl}]")
-    for snap in snaps:
-        if snap.get("association") != "external" or snap.get("facet") != "statement":
-            fail(f"{label}: source declaration snapshot is not attached to the statement")
-        if get(snap, "sourceSnapshotStatus", "verdict") not in ("complete", "awaiting-capture"):
-            fail(f"{label}: snapshot verdict {snap.get('sourceSnapshotStatus')}")
+def check_frontier(manifest):
+    """Match every authored citation and every required check in the compact manifest."""
+    frontier = manifest["frontier"]
+    requirements, relations, citations = [], [], []
+    for label, row in NODES.items():
+        def native(role):
+            return native_requirement(label, row["decl"], role)
 
-    validation = status.get("validation") or {}
-    for key in ("captured", "requiredComplete"):
-        if validation.get(key) is not True:
-            fail(f"{label}: validation.{key} = {validation.get(key)}")
-    details = validation.get("details") or {}
-    if details.get("sourceDiagnostics"):
-        fail(f"{label}: source diagnostics {details['sourceDiagnostics']}")
-    assessment = details.get("assessment") or {}
+        for role in row["nativeRoles"]:
+            requirements.append({"key": native(role), "status": "complete", "ordinaryNative": True,
+                                 "prerequisites": [] if role == "statement" else [native("statement")]})
+        if label in READER_STATEMENTS:
+            requirements.append({"key": review_requirement(label), "status": "complete",
+                                 "ordinaryNative": False, "prerequisites": []})
+            relations.append({"key": correspondence(label), "standing": "complete", "kind": "correspondence",
+                              "source": [realization_key(label, "reader", "statement")],
+                              "target": [realization_key(label, "lean", reader_native_role(label))]})
+        if label == "public_half_plane":
+            link = {"project": PROJECT, "name": "halfPlaneProof"}
+            support = {"name": "nativeSupport", "subject": {"translation": {"key": link}}}
+            requirements.append({"key": support, "status": "complete", "ordinaryNative": False,
+                                 "prerequisites": [native("proof")]})
+            relations.append({"key": link, "kind": "proves", "standing": "complete",
+                              "source": [realization_key(label, "lean", "proof")],
+                              "target": [realization_key(label, "lean", "statement")]})
+        for axis in ("statement", "proof"):
+            citations.extend((label, axis, t) for t in row[axis + "Uses"])
+    for name, want in (("requirements", requirements), ("relations", relations)):
+        if sorted(json.dumps(x, sort_keys=True) for x in frontier[name]) != sorted(
+                json.dumps(x, sort_keys=True) for x in want):
+            fail(f"frontier: unexpected {name} or prerequisite graph")
+    found = []
+    for edge in frontier["uses"]:
+        label, axis = edge["source"]["node"], edge["source"]["role"]
+        target = get(edge, "authoredSelector", "bare", "label")
+        if label not in NODES or target not in NODES or axis not in ("statement", "proof"):
+            fail(f"{label}: invalid dependency reference {target!r} on {axis!r}")
+            continue
+        found.append((label, axis, target))
+        if edge.get("ordinaryNative") is not False:
+            fail(f"{label}: incorrect native classification on {target}")
+        source = "docstring" if axis == "statement" and NODES[label]["adopted"] else "verso"
+        dest = "docstring" if NODES[target]["adopted"] else "verso"
+        demand = "statement" if axis == "statement" else "complete"
+        expected = {"authoredSelector": {"bare": {"demand": demand, "label": target}},
+                    "source": realization_key(label, source, axis), "edgePurpose": "citation",
+                    "origin": "manual", "defaultVisible": True, "intent": "regular", "citationChecks": [],
+                    "resolutionOutcome": {"diagnostic": None, "requirements": []},
+                    "selectedTargets": [realization_key(target, dest, "statement")]}
+        if any(edge.get(k) != v for k, v in expected.items()):
+            fail(f"{label}: {axis} dependency on {target} failed its exact selection")
+    if sorted(found) != sorted(citations):
+        fail("frontier: wrong citation set")
+    if frontier["actions"] or frontier["sourceDiagnostics"]:
+        fail("frontier: outstanding actions or source diagnostics")
+    return {"nodes": {"satisfied": len(NODES), "total": len(NODES)}, "unassessedNodes": 0,
+            "blueprint": {"satisfied": len(requirements), "total": len(requirements)}}
 
-    # Realizations: native roles, then the authored or adopted prose.
-    want_real = [("lean", r) for r in roles]
-    want_real.append(("markdown" if row["adopted"] else "verso", "statement"))
+
+def check_status(label, row, node, status, display):
+    decl, roles, axioms = row["decl"], row["nativeRoles"], sorted(row["axioms"])
+    val = status.get("validation", {})
+    snap = status.get("sourceDeclarationSnapshots") or []
+    if (status.get("label") != label or status.get("asOf") != "captured-build" or len(snap) != 1
+            or snap[0].get("name") != decl or snap[0].get("association") != "external"
+            or snap[0].get("facet") != "statement"
+            or get(snap[0], "sourceSnapshotStatus", "verdict") not in ("complete", "awaiting-capture")):
+        fail(f"{label}: wrong declaration snapshot")
+    standing = {role: "complete" if role in roles else None for role in ("statement", "implementation", "proof")}
+    checks = [{"facet": "statement", "name": decl, "status": {"complete": True, "knownSorry": [],
+                                                              "unverified": [], "verdict": "complete"}}]
+    if val.get("sourceDiagnostics") != []:
+        fail(f"{label}: source diagnostics {val.get('sourceDiagnostics')}")
+    if (val.get("captured") is not True or val.get("nativeState") != "complete"
+            or val.get("completionState") != "complete" or val.get("standing") != standing
+            or val.get("externalDeclarationChecks") != checks or node["assessment"] != standing | {"axiomLike": False}
+            or node["completion"] != val.get("completion")
+            or val.get("completion") != {"satisfied": len(roles), "total": len(roles)}):
+        fail(f"{label}: incomplete or incorrect native validation")
+    expected = [("lean", role) for role in roles] + [("docstring" if row["adopted"] else "verso", "statement")]
     if "proof" in roles:
-        want_real.append(("verso", "proof"))
-    reader_note = None
+        expected.append(("verso", "proof"))
     if label in READER_STATEMENTS:
-        want_real.append(("reader", "statement"))
-        reader_note = check_reader_review(label, assessment)
-    got_real = []
-    for r in assessment.get("realizations") or []:
-        lang, role = get(r, "value", "context", "language"), get(r, "value", "role")
-        got_real.append((lang, role))
-        if get(r, "result", "diagnostics"):
-            fail(f"{label}: {lang}/{role} realization diagnostics {get(r, 'result', 'diagnostics')}")
-        if get(r, "value", "context") != {"language": lang, "project": PROJECT}:
-            fail(f"{label}: {lang}/{role} realization context {get(r, 'value', 'context')}")
-        if get(r, "value", "key") != realization_key(label, lang, role):
-            fail(f"{label}: {lang}/{role} realization key {get(r, 'value', 'key')}, "
-                 f"expected {realization_key(label, lang, role)}")
-        docs = get(r, "value", "documents") or []
-        if lang == "markdown":
-            want_doc = adopted_document(label, decl, source, row.get("package", "GRH"))
-            if docs != [want_doc]:
-                fail(f"{label}: adopted Markdown document key {json.dumps(docs)[:300]}, "
-                     f"expected {json.dumps(want_doc)[:300]}")
-        elif lang == "reader":
-            if (docs != [reader_document(label)] or get(r, "value", "declarations") != []
-                    or get(r, "value", "required") != []):
-                fail(f"{label}: Reader realization has the wrong document or role metadata")
-        elif lang == "lean" and label in READER_STATEMENTS and role == reader_native_role(label):
-            expected_declaration = {"object": lean_object(decl), "projection": role, "sourceIssues": [],
-                                    "required": [native_requirement(label, decl, role)]}
-            if get(r, "value", "declarations") != [expected_declaration]:
-                fail(f"{label}: Reader correspondence targets the wrong native declaration or projection")
-        elif lang == "verso":
-            prefix = f"{chapter_path(label)}#selection:"
-            path = docs[0].get("path", "") if len(docs) == 1 else ""
-            try:
-                key = json.loads(path[len(prefix):]) if path.startswith(prefix) else None
-            except ValueError:
-                key = None
-            selection = key[1] if isinstance(key, list) and len(key) == 2 and key[0] == enc(label) else None
-            ok = (len(docs) == 1 and docs[0].get("context") == {"language": "verso", "project": PROJECT}
-                  and isinstance(selection, list) and len(selection) == 2 and selection[0] == enc("verso")
-                  and isinstance(selection[1], list) and len(selection[1]) == 2
-                  and selection[1][0] == enc(role) and isinstance(selection[1][1], str)
-                  and re.fullmatch(r"[0-9a-f]{64}", selection[1][1]))
-            if not ok:
-                fail(f"{label}: Verso {role} document key {json.dumps(docs)[:300]}")
-    if sorted(got_real) != sorted(want_real):
-        fail(f"{label}: realizations {sorted(got_real)}, expected {sorted(want_real)}")
-    adopted = get(previews.get(f"{label}--statement"), "adoptedStatementAvailable")
-    if bool(adopted) != row["adopted"]:
-        fail(f"{label}: manifest adoptedStatementAvailable = {adopted!r}")
-
-    # The proof relation has its own typed contract, separate from declaration roles.
-    relation_support = (check_half_plane_relation(label, decl, axioms, assessment)
-                        if label == "public_half_plane" else None)
-
-    # Native declaration evidence, bound to its requirement.
-    native = {}
-    for ev in assessment.get("evidence") or []:
-        if relation_support is not None and ev.get("requirement") == relation_support:
+        expected.append(("reader", "statement"))
+    got, native_count = [], 0
+    for entry in display["realizations"]:
+        lang, role = entry["language"], entry["role"]
+        got.append((lang, role))
+        native = lang == "lean"
+        if (entry["key"] != realization_key(label, lang, role) or entry["project"] != PROJECT
+                or entry["slug"] != f"{lang}.{role}" or entry["ordinaryNative"] != native
+                or entry["system"] != ("lean" if native else None) or entry["planned"] or entry["reasons"]):
+            fail(f"{label}: invalid realization metadata for {lang}.{role}")
+        if not native:
+            if entry["requirements"] or entry["declarations"]:
+                fail(f"{label}: unexpected nonnative witness")
+            if lang == "docstring":
+                doc = source_docstring(row["source"], row.get("package", "GRH"))
+                if entry["documents"] != [{"name": "", "text": doc, "format": "docstring"}]:
+                    fail(f"{label}: adopted Markdown document key or text mismatch")
+            elif lang == "verso" and entry["documents"] != [{"name": "", "text": "", "format": "verso"}]:
+                fail(f"{label}: unexpected Verso document")
             continue
-        obs = get(ev, "observation", "check", "observation")
-        if obs is None or get(obs, "declaration", "context", "language") != "lean":
-            continue
-        role = get(ev, "requirement", "name")
-        if role in native:
-            fail(f"{label}: duplicate native observation for role {role}")
-        native[role] = (ev, obs)
-    if sorted(native) != sorted(roles):
-        fail(f"{label}: native roles {sorted(native)}, expected {sorted(roles)}")
-    captured = [get(q, "value", "key") for q in assessment.get("requirements") or []]
-    for role, (ev, obs) in native.items():
-        if captured.count(native_requirement(label, decl, role)) != 1:
-            fail(f"{label}/{role}: requirement key is not exactly one captured requirement")
-        checks = {
-            "validator": (obs.get("validator"), VALIDATORS.get(role)),
-            "outcome": (obs.get("outcome"), "passed"),
-            "coverage": (obs.get("coverage"), "dependencyClosure"),
-            "witness": (obs.get("declaration"), lean_object(decl)),
-            "requirement": (ev.get("requirement"), native_requirement(label, decl, role)),
-            "matchesCurrentRequirement": (get(ev, "suitability", "matchesCurrentRequirement"), True),
-        }
-        assumptions = obs.get("assumptions")
-        if not isinstance(assumptions, list) or sorted(assumptions) != sorted(axioms):
-            fail(f"{label}/{role}: assumptions {assumptions}, expected exactly {axioms}")
-        for name, (got, want) in checks.items():
-            if got != want:
-                fail(f"{label}/{role}: {name} = {got!r}, expected {want!r}")
-
-    # Dependency selections: one per edge, selecting the target's native role.
-    want_sel = sorted([("statement", t) for t in want_s] + [("proof", t) for t in want_p])
-    got_sel = []
-    for use in details.get("uses") or []:
-        axis, target = use.get("role"), get(use, "reference", "label")
-        got_sel.append((axis, target))
-        if use.get("source") != label:
-            fail(f"{label}: dependency on {target} has source {use.get('source')!r}")
-        if use.get("targetContext") != {"language": "lean", "project": PROJECT}:
-            fail(f"{label}: dependency on {target} has target context {use.get('targetContext')}")
-        selection = use.get("selection") or {}
-        chosen = selection.get("ok") or []
-        if set(selection) != {"ok"} or len(chosen) != 1 or target not in NODES:
-            fail(f"{label}: dependency on {target} selection {json.dumps(selection)[:200]}")
-            continue
-        pick = chosen[0]
-        required_role = selected_role(target, axis)
-        want = (required_role, target, lean_object(NODES[target]["decl"]))
-        got = (pick.get("name"), get(pick, "subject", "declaration", "key", "node"),
-               get(pick, "subject", "declaration", "object"))
-        if got != want:
-            fail(f"{label}: {axis} dependency on {target} selects {got}, expected {want}")
-        elif pick != native_requirement(target, NODES[target]["decl"], required_role):
-            fail(f"{label}: {axis} dependency on {target} has the wrong realization key")
-    if sorted(got_sel) != want_sel:
-        fail(f"{label}: dependency selections {sorted(got_sel)}, expected {want_sel}")
-    return len(native), got_real, reader_note
+        native_count += 1
+        req = entry["requirements"][0] if len(entry["requirements"]) == 1 else {}
+        ref = req.get("ref", {})
+        witness = get(ref, "key", "subject", "declaration", "object")
+        if witness != lean_object(decl):
+            fail(f"{label}/{role}: witness = {witness}")
+        if ref.get("key") != native_requirement(label, decl, role):
+            fail(f"{label}/{role}: requirement = {ref.get('key')}")
+        if (entry["declarations"] != [decl] or entry["standing"] != "complete" or entry["documents"]
+                or req.get("validator") != VALIDATORS.get(role) or req.get("kind") != "check"
+                or req.get("declaration") != decl or req.get("name") != role or req.get("inCycle") is not False
+                or req.get("status") != "complete" or req.get("localStatus") != "complete"
+                or req.get("reasons") != [] or req.get("waitsOn") != [] or req.get("reviewOutOfDate") is not False):
+            fail(f"{label}/{role}: wrong native contract or standing")
+        ev = req["evidence"][0] if len(req.get("evidence", [])) == 1 else {}
+        if ev.get("current") is not True or ev.get("outcome") != "passed" or ev.get("kind") != "check" or ev.get("mismatch"):
+            fail(f"{label}/{role}: missing current native evidence")
+        if sorted(ev.get("assumptions", [])) != axioms:
+            fail(f"{label}/{role}: assumptions {ev.get('assumptions')}, expected exactly {axioms}")
+    if sorted(got) != sorted(expected):
+        fail(f"{label}: realizations {got}, expected {expected}")
+    rationale = None
+    if label in READER_STATEMENTS:
+        links = [l for l in display["links"] if l["kind"] == "correspondence"]
+        claims = links[0]["claims"] if len(links) == 1 else []
+        reqs = claims[0]["requirements"] if len(claims) == 1 else []
+        evidence = reqs[0]["evidence"] if len(reqs) == 1 else []
+        ev = evidence[0] if len(evidence) == 1 else {}
+        if ev.get("selected") is not True:
+            fail(f"{label}: Reader correspondence has no selected Astra review")
+        if not ev.get("current") or ev.get("mismatch") or not ev.get("note"):
+            fail(f"{label}: Reader correspondence lacks current passing Astra evidence")
+        rationale = ev.get("note", "")
+    return native_count, [("markdown" if l == "docstring" else l, r) for l, r in got], rationale
 
 
 @lru_cache(maxsize=256)
@@ -887,7 +777,7 @@ def load_catalog(path):
             if len(set(values)) != len(values):
                 fail(f"catalog {label}: repeated entry in {field}")
         else:
-            if set(row["nativeRoles"]) not in ({"statement"}, {"implementation"}, {"statement", "proof"}):
+            if set(row["nativeRoles"]) not in ({"statement"}, {"statement", "implementation"}, {"statement", "proof"}):
                 fail(f"catalog {label}: invalid native roles {row['nativeRoles']}")
             statement, proof = set(row["statementUses"]), set(row["proofUses"])
             if overlap := statement & proof:
@@ -1024,6 +914,24 @@ def html_attribute(tag, name):
     return html.unescape(match[1]) if match else None
 
 
+def document_file(text):
+    """Match VBP's FNV-1a file address, then independently compare its contents."""
+    digest = 14695981039346656037
+    for byte in text.encode("utf-8"):
+        digest = ((digest ^ byte) * 1099511628211) & ((1 << 64) - 1)
+    return f"{digest:x}.txt"
+
+
+def check_document_files(label, rows):
+    for row in rows:
+        for doc in row.get("documents") or []:
+            text = doc.get("text")
+            if text:
+                path = SITE / "-verso-data/documents" / document_file(text)
+                if not path.is_file() or path.read_bytes() != text.encode("utf-8"):
+                    fail(f"{label}: missing or changed document file for {row['slug']}")
+
+
 def check_reader_manifest(manifest):
     """Verify the reviewed Reader text, its native target, and the adopted docstring."""
     reader_rows = []
@@ -1032,9 +940,19 @@ def check_reader_manifest(manifest):
         label = node["label"]
         display = node.get("realizations") or {}
         rows = display.get("realizations") or []
+        check_document_files(label, rows)
         readers = [r for r in rows if r.get("language") == "reader"]
         reader_rows.extend([label] * len(readers))
         links = [r for r in display.get("links") or [] if r.get("kind") == "correspondence"]
+        source = NODES[label]
+        docstring = source_docstring(source["source"], source.get("package", "GRH"))
+        adopted = [d for r in rows if r.get("slug") == "docstring.statement"
+                   for d in r.get("documents") or []]
+        if not source["adopted"] and adopted:
+            fail(f"{label}: an authored statement cannot use the adopted-docstring popup adapter")
+        if source["adopted"] and (len(adopted) != 1 or not docstring or adopted[0].get("text") != docstring):
+            fail(f"{label}: captured Markdown text differs from its owning Lean docstring")
+
         if label not in READER_STATEMENTS:
             if links:
                 fail(f"{label}: unexpected Reader correspondence display")
@@ -1051,162 +969,165 @@ def check_reader_manifest(manifest):
             fail(f"{label}: cannot read Reader source {filename}: {exc}")
         else:
             reader = readers[0]
-            if not text.strip() or reader.get("documents") != [{"name": filename, "text": text}]:
+            if not text.strip() or reader.get("documents") != [{"name": filename, "text": text, "format": "reader"}]:
                 fail(f"{label}: captured Reader text differs from {filename}")
             if (reader.get("slug"), reader.get("role"), reader.get("project")) != (
                     "reader.statement", "statement", PROJECT):
                 fail(f"{label}: wrong Reader statement display metadata")
 
-        source = NODES[label]
-        docstring = source_docstring(source["source"], source.get("package", "GRH"))
-        adopted = [d for r in rows if r.get("slug") == "markdown.statement"
-                   for d in r.get("documents") or []]
-        if len(adopted) != 1 or not docstring or adopted[0].get("text") != docstring:
-            fail(f"{label}: captured Markdown text differs from its owning Lean docstring")
-
         link = links[0]
-        expected_link = {"name": f"{label}.readerCorrespondence", "status": "complete",
-                         "reviewOutOfDate": False,
-                         "source": [{"node": label, "slug": "reader.statement"}],
-                         "target": [{"node": label, "slug": f"lean.{reader_native_role(label)}"},
-                                    {"node": label, "slug": "markdown.statement"}]}
+        expected_link = {"name": f"{label}.readerCorrespondence", "standing": "complete",
+                         "key": correspondence(label), "slug": f"{label}-readerCorrespondence",
+                         "source": [display_address(label, "reader", "statement")],
+                         "target": [display_address(label, "lean", reader_native_role(label)),
+                                    display_address(label, "markdown", "statement", "context")]}
         if any(link.get(k) != v for k, v in expected_link.items()):
             fail(f"{label}: Reader correspondence display lacks the current Lean and Markdown targets")
         claims = link.get("claims") or []
-        expected_claim = {"name": "statement", "status": "complete", "reviewOutOfDate": False,
+        expected_claim = {"name": "statement", "standing": "complete",
                           "reviewers": ["Astra"], "assumptions": [], "interpretation": reader_claim(label)}
         if len(claims) != 1 or any(claims[0].get(k) != v for k, v in expected_claim.items()):
             fail(f"{label}: Reader correspondence display has no current reviewed Astra claim")
 
+        if (link.get("hasCorrespondenceContract") is not True or link.get("coverageResult") is not None
+                or link.get("correspondenceResult") != "complete"):
+            fail(f"{label}: Reader correspondence result is incomplete")
         through = [expected_link["name"]]
-        prose_roles = {"markdown.statement", "reader.statement"}
+        prose_roles = {"docstring.statement", "reader.statement"}
         for realization in rows:
             slug = realization.get("slug")
             linked = slug in prose_roles
-            want = through if linked else []
+            want = through if slug == "reader.statement" else []
             if realization.get("checkedThrough") != want:
                 fail(f"{label}: {slug} checkedThrough must be {want}")
-            if linked and (realization.get("status"), realization.get("localComplete"),
-                           realization.get("requirements")) != ("unassessed", False, []):
-                fail(f"{label}: {slug} must retain its unassessed realization status and no own requirements")
+            if linked and (realization.get("standing") != ("linked" if want else "unassessed")
+                           or realization.get("requirements") != []):
+                fail(f"{label}: {slug} must retain its correct standing and no own requirements")
 
         views = display.get("views") or []
         expected_views = [
             ("lean", sorted(f"lean.{role}" for role in source["nativeRoles"]), "complete", "", []),
-            ("markdown", ["markdown.statement"], "linked", "", through),
+            ("docstring", ["docstring.statement"], "unassessed", "", []),
             ("reader", ["reader.statement"], "linked", "", through),
         ]
-        got_views = [(v.get("language"), sorted(v.get("realizations") or []), v.get("status"), v.get("role"),
+        got_views = [(v.get("language"), sorted(v.get("realizations") or []), v.get("standing"), v.get("role"),
                       v.get("through"))
                      for v in views]
-        if got_views != expected_views:
-            fail(f"{label}: expected complete Lean view and Markdown and Reader views linked "
-                 "through the current correspondence")
+        if sorted(got_views) != sorted(expected_views):
+            fail(f"{label}: expected a checked Lean view, contextual docstring, and linked Reader")
     check_keys("Reader statement manifest cohort", reader_rows, READER_STATEMENTS)
     check_keys("Reader chapter coverage", reader_chapters, CHAPTER_ORDER)
     return len(reader_rows), len(reader_chapters)
 
 
+def popup_address(tag):
+    return (html_attribute(tag, "id") or "").removeprefix("bp-compare=")
+
+
 def check_comparison_routes(pages):
-    """Comparison pages use hash addresses on their owning chapters."""
-    routes = {f"{label}/{label}.readerCorrespondence": label for label in READER_STATEMENTS}
+    routes = {f"{label}/{label}-readerCorrespondence": label for label in READER_STATEMENTS}
     routes["public_half_plane/halfPlaneProof"] = "public_half_plane"
     comparisons = {}
     for name, text in pages.items():
         wanted = {address for address, owner in routes.items()
                   if name == CHAPTERS[NODES[owner]["chapter"]] + "/index.html"}
         triggers = list(COMPARISON_TRIGGER.finditer(text))
-        addresses = [html_attribute(m[0], "data-bp-popup-address") or "" for m in triggers]
+        addresses = [popup_address(m[0]) for m in triggers]
         check_keys(f"{name} comparison route addresses", addresses, wanted)
-        template = re.compile(r'[^<]*</button><template data-bp-popup-template>(.*?)</template>', re.S)
         for address, trigger in zip(addresses, triggers):
-            body = template.match(text, trigger.end())
-            if not body or html_attribute(trigger[0], "aria-haspopup") != "dialog":
-                fail(f"{name}: comparison route {address!r} has no accessible trigger and adjacent template")
+            body = re.compile(r'</button><template data-bp-popup-template(?:="")?>(.*?)</template>', re.S).match(
+                text, trigger.end())
+            if not body or html_attribute(trigger[0], "aria-hidden") != "true":
+                fail(f"{name}: comparison route {address!r} has no addressable adjacent template")
             elif address in wanted:
                 comparisons[address] = body[1]
     return comparisons
 
 
 def check_reader_views(pages):
-    """Check the card menus and panels from which the runtime builds the page switcher."""
+    """Check the card's links, popup routes and available Reader actions together."""
     for name, text in pages.items():
-        switchers = list(re.finditer(r'<span\b[^>]*\bdata-bp-view-switcher="([^"]+)"[^>]*>', text))
         wanted = {label for label in READER_STATEMENTS
                   if name == CHAPTERS[NODES[label]["chapter"]] + "/index.html"}
-        check_keys(f"{name} realization switcher cohort", [m[1] for m in switchers], wanted)
-        if wanted:
-            check_reader_page_modules(name, text)
-        for switcher, next_switcher in zip_longest(switchers, switchers[1:]):
-            label = switcher[1]
-            fragment = text[switcher.end():next_switcher.start() if next_switcher else None]
-            wrappers = [m for m in re.finditer(r'<div class="bp_wrapper bp_realizations_wrapper"[^>]*>', fragment)
-                        if html_attribute(m[0], "data-bp-owner") == label]
-            if len(wrappers) != 1:
-                fail(f"{label}: expected one local realizations wrapper, found {len(wrappers)}")
-            else:
-                wrapper = element_at(fragment, wrappers[0].start())
-                addresses = [html_attribute(m[0], "data-bp-popup-address") or ""
-                             for m in COMPARISON_TRIGGER.finditer(wrapper)]
-                expected_addresses = [f"{label}/{label}.readerCorrespondence"]
-                if label == "public_half_plane":
-                    expected_addresses.append("public_half_plane/halfPlaneProof")
-                check_keys(f"{label} card comparison route addresses", addresses, expected_addresses)
-            menu = re.search(r'<template data-bp-view-menu>(.*?)</template>', fragment, re.S)
-            choices = re.findall(r'<button\b[^>]*\brole="menuitemradio"[^>]*>', menu[1]) if menu else []
-            got_choices = [(html_attribute(tag, "data-bp-view-choice"),
-                            html_attribute(tag, "data-bp-view-name")) for tag in choices]
-            if (html_attribute(switcher[0], "data-bp-view-default") != "lean"
-                    or got_choices != list(READER_VIEWS.items())):
-                fail(f"{label}: rendered menu must offer Lean, Markdown, and Reader, with Lean as default")
-            got_marks = [(html_attribute(tag, "data-bp-view-status"), html_attribute(tag, "data-bp-view-symbol"),
-                          html_attribute(tag, "data-bp-view-status-text")) for tag in choices]
-            linked_mark = ("linked", "✓", REVIEWED_VIEW)
-            if got_marks != [("complete", "✓", "complete"), linked_mark, linked_mark]:
-                fail(f"{label}: rendered menu must mark Markdown and Reader as {REVIEWED_VIEW}")
-            heading_marks = re.findall(r'<span\b[^>]*\bdata-bp-view-mark="[^"]+"[^>]*>',
-                                       fragment[:menu.start()] if menu else "")
-            named_marks = [(html_attribute(tag, "data-bp-view-mark"), html_attribute(tag, "title"))
-                           for tag in heading_marks if "bp_realization_status_linked" in tag]
-            if named_marks != [(lang, f"Viewing the {READER_VIEWS[lang]} realization: {REVIEWED_VIEW}")
-                               for lang in ("markdown", "reader")]:
-                fail(f"{label}: heading marks must describe both linked prose views")
-            code = re.findall(r'<code>(.*?)</code>', menu[1], re.S) if menu else []
-            decl = NODES.get(label, {}).get("decl", "")
-            breakable = re.sub(r"([._])", r"\1<wbr>", decl)
-            if [re.sub(r"<wbr\s*/?>", "<wbr>", name) for name in code] != [breakable]:
-                fail(f"{label}: Lean menu name must allow breaks after its dots and underscores")
-
-            panels = [m for m in re.finditer(r'<div\b[^>]*\bdata-bp-view-panel="[^"]+"[^>]*>', fragment)
-                      if html_attribute(m[0], "data-bp-owner") == label]
-            if [html_attribute(m[0], "data-bp-view-panel") for m in panels] != ["markdown", "reader"]:
-                fail(f"{label}: missing rendered Markdown or Reader panel")
-            for panel in panels:
-                body = element_at(fragment, panel.start())
-                notes = re.findall(r'<p class="bp_comparison_note bp_checked_through">(.*?)</p>', body, re.S)
-                address = f"compare {label}/{label}.readerCorrespondence"
-                if ([html_text(note) for note in notes] != [CHECKED_THROUGH_NOTE]
-                        or f'data-bp-popup-opens="{address}"' not in body
-                        or 'class="bp_explain"' in body):
-                    fail(f"{label}: rendered {html_attribute(panel[0], 'data-bp-view-panel')} panel "
-                         "must identify and open its complete correspondence")
-        if wanted:
-            check_reader_prose_styles(name, text)
-    check_reader_runtime()
-
-
-def check_reader_page_modules(name, page):
-    head = page.partition("</head>")[0]
-    script = lambda path: f'<script type="module" src="{path}">'
-    labels = script(COMPARISON_LABELS_MODULE)
-    runtime = script(PAGE_RUNTIME_MODULE)
-    if page.count(runtime) != 1:
-        fail(f"{name}: missing or repeated realization switcher runtime")
-    if page.count(labels) != 1 or not 0 <= head.find(labels) < head.find(runtime):
-        fail(f"{name}: comparison label hydrator must load once in the head before the page runtime")
+        if not wanted:
+            continue
+        page_module = f'<script type="module" src="{PAGE_RUNTIME_MODULE}"></script>'
+        head = text.partition("</head>")[0]
+        if head.count(page_module) != 1:
+            fail(f"{name}: page must load the VIR runtime module once")
+        if head.count('src="-verso-data/grh-comparison-preview.mjs"') != 1:
+            fail(f"{name}: missing preview adapter entry point")
+        check_reader_prose_styles(name, text)
+        for label in sorted(wanted):
+            wrapper = re.search(r'<div\b(?=[^>]*\bclass="bp_wrapper\b)[^>]*\bdata-bp-owner="' +
+                                re.escape(label) + r'"[^>]*>', text)
+            card = element_at(text, wrapper.start()) if wrapper else ""
+            code = re.search(r'<div class="bp_wrapper bp_code_panel_wrapper[^"]*" data-bp-owner="' +
+                             re.escape(label) + r'">', text)
+            if code:
+                card += element_at(text, code.start())
+            actual = [popup_address(m[0]) for m in COMPARISON_TRIGGER.finditer(card)]
+            link = f"{label}/{label}-readerCorrespondence"
+            expected = [link]
+            if label == "public_half_plane":
+                expected.append(f"{label}/halfPlaneProof")
+            check_keys(f"{label} card comparison route addresses", actual, expected)
+            pills = re.findall(r'<details\b[^>]*\bid="bp-review=([^"]+)"[^>]*>(.*?)</details>', card, re.S)
+            # Node.cardLinks omits native-only proofs already covered by
+            # the Lean mark. Their comparison routes still exist.
+            check_keys(f"{label} review pills", [k for k, _ in pills], [link])
+            for address, pill in pills:
+                ends = f"Reader statement ↔ Lean {reader_native_role(label)}, Docstring statement"
+                if (f'class="bp_link_pill_ends">{ends}</span>' not in pill
+                        or f'data-bp-popup-opens="bp-compare={address}"' not in pill
+                        or page_ids(text)[f"bp-review={address}"] != 1
+                        or "✓ reviewed" not in pill):
+                    fail(f"{label}: incorrect review pill or comparison target for {address}")
+            slugs = [f"lean.{r}" for r in NODES[label]["nativeRoles"]] + ["docstring.statement", "reader.statement"]
+            names = re.findall(r'<button\b[^>]*\bdata-bp-popup-opens="bp-realization=[^"]+"[^>]*>', card)
+            addresses = {html_attribute(tag, "data-bp-popup-opens") for tag in names}
+            check_keys(f"{label} inventory realizations", addresses, [f"bp-realization={label}/{s}" for s in slugs])
+            for tag in names:
+                if html_attribute(tag, "aria-haspopup") != "dialog" or html_attribute(tag, "aria-expanded") != "false":
+                    fail(f"{label}: inventory button must expose its closed dialog")
+            for slug in slugs:
+                if page_ids(text)[f"bp-realization={label}/{slug}"] != 1:
+                    fail(f"{label}: missing or duplicate realization popup address for {slug}")
+            if 'bp_realization_status_linked">⇄ via its link</span>' not in card:
+                fail(f"{label}: Reader inventory must show its linked review")
+            if 'bp_realization_status_unassessed">not assessed</span>' not in card:
+                fail(f"{label}: contextual docstring must remain unassessed")
+            if (page_ids(text)[f"bp-view={label}/reader"] != 1
+                    or f'data-bp-layer-show="bp-view={label}/lean">Back to Lean' not in card
+                    or f'data-bp-link-review="bp-review={link}"' not in card
+                    or card.count(f'data-bp-layer-show="bp-view={label}/reader"') != 2):
+                fail(f"{label}: missing Reader layer controls or review destination")
+    adapter = "grh-comparison-preview.mjs"
+    deployed = SITE / "-verso-data" / adapter
+    if not deployed.is_file() or deployed.read_bytes() != Path("GRHBlueprint/comparison-preview.mjs").read_bytes():
+        fail("missing or changed comparison preview adapter")
+    runtime = SITE / PAGE_RUNTIME_MODULE
+    bridge = SITE / "-verso-data/Commands/page-ui-vir.mjs"
+    if not runtime.is_file() or "startPageUi(blueprintPageRuntime);" not in runtime.read_text():
+        fail("missing realization PageUi initialization")
+    if bridge.is_file():
+        source = bridge.read_text()
+        for marker in ('target.matches("button[data-bp-popup]")', 'window.addEventListener("hashchange", openHashDetails)',
+                       'hydrateRenderedPreview(root, { ...opts, dataApi })', 'loadDocumentText(file)'):
+            if marker not in source:
+                fail(f"VIR popup bridge lacks {marker}")
+    else:
+        fail("missing VIR popup bridge")
 
 
 def check_reader_prose_styles(name, page):
+    for message in reader_style_issues(page):
+        fail(f"{name}: {message}")
+
+
+@lru_cache(maxsize=32)
+def reader_style_issues(page):
+    issues = []
     styles = "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", page, re.S))
     rules = re.findall(r"([^{}]+)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", styles, flags=re.S))
     expected = {
@@ -1216,7 +1137,7 @@ def check_reader_prose_styles(name, page):
             "font-family": "var(--verso-text-font-family, inherit)",
         },
         ".bp_comparison_document_prose pre code": {"font-family": "var(--verso-text-font-family, inherit)"},
-        LINKED_SEGMENT_STATUS: {"white-space": "normal"},
+        ".bp_layer_show_row": {"flex-wrap": "wrap"},
     }
     for selector, want in expected.items():
         declarations = {}
@@ -1225,48 +1146,12 @@ def check_reader_prose_styles(name, page):
                 declarations.update((k.strip(), v.strip())
                                     for k, v in (p.split(":", 1) for p in body.split(";") if ":" in p))
         if any(declarations.get(k) != v for k, v in want.items()):
-            if selector == LINKED_SEGMENT_STATUS:
-                fail(f"{name}: narrow radio rows must allow the full linked review badge to wrap")
+            if selector == ".bp_layer_show_row":
+                issues.append("layer rows must allow the full linked review badge to wrap")
             else:
-                fail(f"{name}: comparison prose must wrap in the proportional text font while code scrolls "
+                issues.append("comparison prose must wrap in the proportional text font while code scrolls "
                      f"({selector})")
-
-
-def check_reader_runtime():
-    """Audit the shipped runtime wiring. Chromium exercises its behavior."""
-    runtime = SITE / "-verso-data"
-    module = SITE / PAGE_RUNTIME_MODULE
-    views = runtime / "Informal/Block/realization-views.mjs"
-    if not views.is_file() or not module.is_file() or "startRealizationViews(preview)" not in module.read_text():
-        fail("missing realization view initialization for page-wide switching")
-    if not (runtime / "Informal/Block/realization-popups.mjs").is_file() or (
-            module.is_file() and "startRealizationPopups(preview)" not in module.read_text()):
-        fail("missing realization popup initialization for comparison routes")
-    labels = SITE / COMPARISON_LABELS_MODULE
-    hook = labels.read_text(encoding="utf-8") if labels.is_file() else ""
-    if (not re.search(r'import\s*\{\s*registerPreviewHydrator\s*\}\s*from\s*[\'"]'
-                      r'\./Commands/preview-runtime-hydration\.mjs[\'"]', hook)
-            or not re.search(r'registerPreviewHydrator\(\s*[\'"]grhComparisonLabels[\'"]\s*,', hook)):
-        fail("comparison label hydrator: generated module must register the shared VBP hydration hook")
-    if not views.is_file():
-        return
-    js = views.read_text(encoding="utf-8")
-    actions = {
-        "syncRadioTabStops": ('querySelectorAll(\'[role="radio"]\')', 'getAttribute("aria-checked") === "true"',
-                              "radio.tabIndex = radio === checked ? 0 : -1"),
-        "bindRadioKeys": ('addEventListener("keydown"', "ArrowRight: 1", "ArrowDown: 1", "ArrowLeft: -1",
-                          "ArrowUp: -1", '"Home"', '"End"', "document.activeElement", "ev.preventDefault()",
-                          "(index + steps[ev.key] + radios.length) % radios.length", "radios[next].click()",
-                          'querySelector(\'[role="radio"][aria-checked="true"]\')', "checked.focus()"),
-        "applyCard": ('setAttribute("aria-checked"', "syncRadioTabStops(card.segments)"),
-        "buildSegments": ('setAttribute("role", "radio")', "bindRadioKeys(row)"),
-        "renderBar": ('setAttribute("role", "radio")', "syncRadioTabStops(control)"),
-        "buildBar": ("bindRadioKeys(control)",),
-    }
-    for function, fragments in actions.items():
-        body = re.search(rf"^function {function}\([^\n]*\) \{{(.*?)^\}}", js, re.M | re.S)
-        if not body or any(fragment not in body[1] for fragment in fragments):
-            fail(f"realization view runtime: {function} lacks keyboard selection, focus, or roving tab stops")
+    return issues
 
 
 def comparison_slots(sides):
@@ -1307,23 +1192,26 @@ def check_reader_signature(label, decl, cached, chapter):
 def check_reader_comparison(label, row, popup, rationale, pages, cache):
     sides = re.findall(r'<section class="bp_comparison_side">(.*?)</section>', popup, re.S)
     side_names = re.findall(r'<span class="bp_comparison_side_name">([^<]+)</span>', popup)
-    documents = [(i, html_attribute(tag, "data-bp-document-node"), html_attribute(tag, "data-bp-document-slug"),
-                  html_attribute(tag, "data-bp-document-index"))
+    documents = [(i, html_attribute(tag, "data-bp-document-file"))
                  for i, side in enumerate(sides) for tag in re.findall(r'<pre\b[^>]+>', side)]
+    reader = document_file((READER_ROOT / f"{label}.txt").read_text())
+    adopted = document_file(source_docstring(row["source"], row.get("package", "GRH")) or "")
     claim_text = re.findall(r'<p class="bp_comparison_claim_text">(.*?)</p>', popup, re.S)
     review_text = re.findall(r'<p class="bp_comparison_review">(.*?)</p>', popup, re.S)
     code_key = f"Informal.LeanCodePreview.{row['decl']}"
     statement_key = f"{label}--statement"
-    if (side_names != ["Reader statement", f"Lean {reader_native_role(label)}", "Markdown statement"]
+    if (side_names != ["Reader statement", f"Lean {reader_native_role(label)}", "Docstring statement"]
             or len(sides) != 3
-            or documents != [(0, label, "reader.statement", "0")]
+            or documents != [(0, reader), (2, adopted)]
             or [html_text(claim) for claim in claim_text] != [reader_claim(label)]
             or [html_text(review) for review in review_text] != ["✓ reviewed by Astra"]):
         fail(f"{label}: rendered comparison lacks the Reader text, native declaration, adopted docstring, "
              "or Astra review")
-    if comparison_slots(sides) != [[], [code_key], [statement_key]]:
+    if (comparison_slots(sides) != [[], [code_key], []]
+            or (2, adopted) not in documents
+            or not cache.get(statement_key)):
         fail(f"{label}: comparison must open its own Lean signature and rendered Markdown previews")
-    for i, status in ((0, "linked"), (1, "complete"), (2, "linked")):
+    for i, status in ((0, "linked"), (1, "complete"), (2, "unassessed")):
         if len(sides) > i and f'class="bp_realization_status bp_realization_status_{status}"' not in sides[i]:
             fail(f"{label}: comparison side {i + 1} must be marked {status}")
     if not sides or not re.search(
@@ -1359,6 +1247,10 @@ def check_proof_comparison(popup, row):
 
 def check_requirement_projection(label, requirements, ref, contract, evidence):
     """Compare display fields with the selected, complete contract and its evidence."""
+    name = ref["subject"]
+    key = (review_requirement(label) if ref["kind"] == "claim" else
+           {"name": "nativeSupport", "subject": {"translation": {"key": {"name": name, "project": PROJECT}}}})
+    ref = ref | {"subject": name.replace(".", "-"), "link": name, "key": key}
     want = {"ref": ref, "name": ref["name"], "status": "complete", "localStatus": "complete",
             "reviewOutOfDate": False, "reasons": [], "waitsOn": [], "inCycle": False} | contract
     row = requirements[0] if len(requirements) == 1 else {}
@@ -1368,13 +1260,12 @@ def check_requirement_projection(label, requirements, ref, contract, evidence):
     if isinstance(assumptions, list):
         observation = observation | {"assumptions": sorted(assumptions)}
     if any(row.get(k) != v for k, v in want.items()) or observation != evidence:
-        fail(f"{label}: displayed {ref['subject']} requirement differs from its current selected evidence")
+        fail(f"{label}: displayed {name} requirement differs from its current selected evidence")
 
 
 def check_reader_projection(label, row, display, rationale, realizations, why):
     captured = {"label": label, "asOf": "captured-build"}
-    if (any(realizations.get(k) != v for k, v in captured.items())
-            or realizations.get("realizations") != display):
+    if any(realizations.get(k) != v for k, v in captured.items()):
         fail(f"{label}: realizations query differs from the captured display")
 
     links = display.get("links") or []
@@ -1400,10 +1291,10 @@ def check_reader_projection(label, row, display, rationale, realizations, why):
             contract = {"kind": "proves", "witness": row["decl"]}
             evidence = {"kind": "check", "current": True, "mismatch": "", "outcome": "passed",
                         "reviewer": "", "selected": False, "note": "", "assumptions": sorted(row["axioms"])}
-            want_link = {"kind": "proves", "status": "complete", "reviewOutOfDate": False,
+            want_link = {"kind": "proves", "standing": "complete",
                          "claims": [], "reviewers": [], "reasons": [],
-                         "source": [{"node": label, "slug": "lean.proof"}],
-                         "target": [{"node": label, "slug": "lean.statement"}]}
+                         "source": [display_address(label, "lean", "proof")],
+                         "target": [display_address(label, "lean", "statement")]}
             if any(link.get(k) != v for k, v in want_link.items()):
                 fail(f"{label}: halfPlaneProof display has the wrong endpoints or status")
         else:
@@ -1412,15 +1303,28 @@ def check_reader_projection(label, row, display, rationale, realizations, why):
 
     # The linked statements are covered by the complete correspondence.
     # The independent authored Verso proof still has no own requirements.
-    expected_names = ["verso.proof"] if "proof" in row["nativeRoles"] else []
+    expected_names = ["docstring.statement"] + (["verso.proof"] if "proof" in row["nativeRoles"] else [])
     explanations = why.get("explanations")
     expected_explanations = [
-        {"kind": "realization", "name": name, "status": "unassessed", "localComplete": False,
+        {"kind": "realization", "name": name, "standing": "unassessed",
          "reasons": [], "blocking": [], "causes": [], "start": None, "note": "no-requirements"}
         for name in expected_names
     ]
     if any(why.get(k) != v for k, v in captured.items()) or explanations != expected_explanations:
         fail(f"{label}: why-not-complete must omit linked statements and retain any unassessed Verso proof")
+
+
+@lru_cache(maxsize=32)
+def inline_reference_rows(fragment):
+    rows = []
+    for trigger in REFERENCE_TRIGGER.finditer(fragment):
+        tag = trigger[0]
+        link = REFERENCE_LINK.match(fragment, trigger.end())
+        visible = link and html_text(link["body"]) and not HIDDEN.search(tag) and not HIDDEN.search(link["attrs"])
+        rows.append((html_attribute(tag, "data-bp-preview-header-label") or "",
+                     html_attribute(tag, "data-bp-preview-key"), html_attribute(tag, "data-bp-preview-header-href"),
+                     html_attribute(link["attrs"], "href") if visible else None))
+    return rows
 
 
 def check_prose_references(pages, previews, cache):
@@ -1435,21 +1339,17 @@ def check_prose_references(pages, previews, cache):
             fail(f"{page}: chapter or landing prose has no authored Blueprint reference")
         fragment = pages.get(page, "")
         actual = []
-        for trigger in REFERENCE_TRIGGER.finditer(fragment):
-            tag = trigger[0]
-            label = html_attribute(tag, "data-bp-preview-header-label") or ""
+        for label, preview_key, header_href, visible_href in inline_reference_rows(fragment):
             actual.append(label)
             key = f"{label}--statement"
             preview = previews.get(key, {})
             href = preview.get("href") or ""
-            if (label not in NODES or html_attribute(tag, "data-bp-preview-key") != key
+            if (label not in NODES or preview_key != key
                     or not cache.get(key) or not resolves_to_page_anchor(href, pages)):
                 fail(f"{page}: prose reference {label!r} has no usable statement and preview")
-            if html_attribute(tag, "data-bp-preview-header-href") != href:
+            if header_href != href:
                 fail(f"{page}: prose reference {label!r} has the wrong preview header link")
-            link = REFERENCE_LINK.match(fragment, trigger.end())
-            if (not link or html_attribute(link["attrs"], "href") != href or not html_text(link["body"])
-                    or HIDDEN.search(tag) or HIDDEN.search(link["attrs"])):
+            if visible_href != href:
                 fail(f"{page}: prose reference {label!r} has no visible link to {href!r}")
         for position, (rendered, authored) in enumerate(zip_longest(actual, wanted), start=1):
             if rendered != authored:
@@ -2142,7 +2042,7 @@ def check_previews(label, row, previews, pages):
 
 def fetch_node(label):
     uses, status = query("uses", label), query("status", label)
-    display_queries = (query("realizations", label), query("why-not-complete", label)) if label in READER_STATEMENTS else ()
+    display_queries = (query("realizations", label), query("why-not-complete", label)) if label in READER_STATEMENTS else (query("realizations", label),)
     return uses, status, display_queries
 
 
@@ -2178,10 +2078,21 @@ def main(argv=None, *, read_text=Path.read_text, read_json=load_json, skip_figur
     cache = {e["key"]: e["html"] for e in cached["entries"]}
     expected_pages = FIXED_PAGES | {f"{slug}/index.html" for slug in CHAPTERS.values()}
     pages = {p: read_text(SITE / p, encoding="utf-8") for p in expected_pages if (SITE / p).is_file()}
+    source_docs = manifest.get("sourceDocuments") or []
+    source_url = f"https://github.com/{REPO}/blob/{PUBLISHED_REV}"
+    if (len(source_docs) != 1 or source_docs[0].get("id") != "grh-public-theorems"
+            or source_docs[0].get("textRoot") != str(GRH)
+            or (source_docs[0].get("textUrl") or "").rstrip("/") != source_url):
+        fail("public_half_plane: source document must link the pinned RH checkout")
     check_pages(expected_pages)
     check_chapter_order(pages)
     prose_refs = check_prose_references(pages, previews, cache)
     figures = "skipped" if skip_figures else check_figures(pages)
+    completion = check_frontier(manifest)
+    if manifest.get("completion") != completion:
+        fail("manifest: incomplete blueprint")
+    nodes = {node["label"]: node for node in manifest["nodes"]}
+    check_keys("manifest nodes", [node["label"] for node in manifest["nodes"]], NODES)
     reader_statements, reader_chapters = check_reader_manifest(manifest)
     check_reader_views(pages)
     comparisons = check_comparison_routes(pages)
@@ -2193,6 +2104,19 @@ def main(argv=None, *, read_text=Path.read_text, read_json=load_json, skip_figur
           f"Reader statements={reader_statements} across {reader_chapters} chapters "
           f"comparison routes={len(comparisons)}")
 
+    for command in ("stats", "diagnostics"):
+        report = query(command)
+        expected = {"capturedNodeCount": len(NODES), "uncapturedNodeCount": 0, "sourceDiagnosticCount": 0,
+                    "failedSelectionCount": 0, "failedNativeSelectionCount": 0, "failedSelectionsByCode": {}}
+        if command == "stats":
+            expected.update(byNativeState={"complete": len(NODES)}, byCompletionState={"complete": len(NODES)},
+                            completion=completion, unresolvedReferenceCount=0)
+        else:
+            expected.update(sourceDiagnostics=[], failedSelections=[], unexplainedFailedSelectionCount=0)
+        for key, value in expected.items():
+            if report.get(key) != value:
+                fail(f"{command}: unexpected {key} ({str(report.get(key))[:180]})")
+
     labels = [entry.get("label") for entry in query("labels").get("labels") or []]
     check_keys("label set mismatch", labels, NODES)
     totals = {"S": 0, "P": 0, "native": 0, "links": 0}
@@ -2203,10 +2127,13 @@ def main(argv=None, *, read_text=Path.read_text, read_json=load_json, skip_figur
         for (label, row), (uses, status, display_queries) in zip(NODES.items(), executor.map(fetch_node, NODES)):
             check_previews(label, row, previews, pages)
             s, p = check_uses(label, row["statementUses"], row["proofUses"], previews, pages, uses)
-            n, real, rationale = check_status(label, row, previews, status)
+            display = display_queries[0].get("realizations", {})
+            if display_queries[0].get("label") != label or displays.get(label) != display:
+                fail(f"{label}: realizations query differs from the captured display")
+            n, real, rationale = check_status(label, row, nodes[label], status, display)
             if rationale is not None:
-                check_reader_projection(label, row, displays.get(label, {}), rationale, *display_queries)
-                address = f"{label}/{label}.readerCorrespondence"
+                check_reader_projection(label, row, display, rationale, *display_queries)
+                address = f"{label}/{label}-readerCorrespondence"
                 check_reader_comparison(label, row, comparisons.get(address, ""), rationale, pages, cache)
             links = check_source_links(label, row, pages, cache)
             if row["adopted"]:

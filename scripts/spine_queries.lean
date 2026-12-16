@@ -9,4 +9,7 @@ def main (args : List String) : IO Unit := do
   for query in queries do
     let some plan ← IO.ofExcept (VersoBlueprint.Vbp.parseQueryPlan query)
       | throw <| IO.userError s!"expected a manifest query: {query}"
-    IO.println (plan.run manifest).compress
+    let answer := plan.run manifest
+    if let .ok message := answer.getObjVal? "error" then
+      throw <| IO.userError s!"{query} failed: {message.compress}"
+    IO.println answer.compress

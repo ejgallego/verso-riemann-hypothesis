@@ -84,6 +84,10 @@ A {bpref "polar_function"}[polar function] has a transform that continues meromo
 with at most simple poles. Here their residues compare total orders of zeros before and
 after quadratic twisting.
 
+The continuation and the comparison of zero orders use only the Legendre symbol for an
+odd prime $`d` coprime to $`q`. The interpretation via $`\mathbb Q(\sqrt{-d})` in the pole
+statement applies when $`d\equiv 3\pmod 4`. The later choice of twist uses $`d\equiv 7\pmod 8`.
+
 The logarithmic derivative detects a zero by its order of vanishing, which appears as the
 residue of a simple pole. The weighted average therefore compares multiplicities even when
 several characters have a zero at the same point.

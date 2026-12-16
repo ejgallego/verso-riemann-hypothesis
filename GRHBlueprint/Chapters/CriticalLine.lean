@@ -23,17 +23,17 @@ open Informal
 open Lean Elab Command Realizations Translations in
 run_cmd liftCoreM do
   let project := `GRHBlueprint
-  let base : RealizationKey := ⟨`public_half_plane, `lean⟩
-  let proof := base.forRole `proof
-  let statement := base.forRole `statement
-  let witness : ObjectKey := ⟨⟨`lean, project⟩, "LFunction_ne_zero_of_half_lt_re"⟩
+  let base : RealizationBase := ⟨`public_half_plane, project, `lean⟩
+  let proof := base.keyFor `proof
+  let statement := base.keyFor `statement
+  let witness : ObjectKey := ⟨.forSystem `lean project, "LFunction_ne_zero_of_half_lt_re"⟩
   let link : TranslationKey := ⟨project, `halfPlaneProof⟩
   let support : RequirementKey := ⟨.translation link, `nativeSupport⟩
   Realizations.Authoring.configureProject project
   Realizations.Authoring.stage `halfPlaneProof {
     translations := #[{
       key := link
-      kind := `proves
+      kind := .proves
       source := #[{ realization := proof }]
       target := #[{ realization := statement }]
       required := #[support] }]
@@ -98,8 +98,9 @@ $`L`-function equals $`\zeta`, so the zero has real part $`1/2`.
 
 :::source_document "grh-public-theorems"
 %%%
-title := "Public GRH theorems (community Lean source, d2b019fd1a8)"
+title := "Public GRH theorems (community Lean source, 9b603cc6173)"
 kind := .text
+textRoot := "riemann-hypothesis"
 %%%
 :::
 

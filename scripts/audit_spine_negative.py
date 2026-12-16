@@ -8,6 +8,7 @@ Run from the repository root after building the site. Use --jobs 1 for serial re
 """
 
 import argparse
+from collections import Counter
 import contextlib
 import copy
 import html
@@ -33,11 +34,12 @@ UNPUBLISHED = "1a631494858d10e38468b0b238c9cc174f89f4ae"
 
 def batch_answers(site, labels):
     """Use VBP's CLI query plans, sharing the parse of this particular manifest."""
-    keys = [("labels",)]
+    keys = [("labels",), ("stats",), ("diagnostics",)]
     for label in labels:
         keys.extend([("uses", label), ("status", label)])
         if label in audit.READER_STATEMENTS:
-            keys.extend([("realizations", label), ("why-not-complete", label)])
+            keys.append(("why-not-complete", label))
+        keys.append(("realizations", label))
     binary = os.environ.get("VBP_BIN")
     if binary and Path(binary).expanduser().resolve() != audit.VBP_DEFAULT.resolve():
         # An explicitly selected CLI can have different query semantics.
@@ -133,6 +135,9 @@ class CaseFiles:
             (self.directory / relative).symlink_to(FIXTURE.html / relative)
 
 
+BASELINE_FAILURES = Counter()
+
+
 def run(index):
     case = CASE_LIST[index]
     with tempfile.TemporaryDirectory(dir=FIXTURE.work) as tmp:
@@ -169,8 +174,11 @@ def run(index):
         if isinstance(code, str):
             failures.append(code)
         if case.expect is None:
+            BASELINE_FAILURES.clear()
+            BASELINE_FAILURES.update(failures)
             ok = code == 0 and not failures
             return ok, "ok     baseline passes: []" if ok else f"BROKEN baseline: {failures[:2]}"
+        failures = list((Counter(failures) - BASELINE_FAILURES).elements())
         hit = [line for line in failures if re.search(case.expect, line)]
         ok = code != 0 and bool(hit)
         return ok, f"{'caught' if ok else 'MISSED'} {case.name}: {(hit or failures or ['(no failure)'])[0][:150]}"
@@ -185,21 +193,30 @@ def on(label, kind, change):
     return mutate
 
 
-def assessment(result):
-    return result["validation"]["details"]["assessment"]
+def realization(result, language, role="statement"):
+    slug = ("docstring" if language == "markdown" else language) + "." + role
+    return next(r for r in result["realizations"]["realizations"] if r["slug"] == slug)
 
 
 def native(result, role):
-    for ev in assessment(result)["evidence"]:
-        obs = ((ev.get("observation") or {}).get("check") or {}).get("observation")
-        if obs and ev["requirement"]["name"] == role:
-            return ev, obs
-    raise KeyError(role)
+    return realization(result, "lean", role)["requirements"][0]
 
 
-def realization(result, language, role="statement"):
-    return next(r for r in assessment(result)["realizations"]
-                if r["value"]["context"]["language"] == language and r["value"]["role"] == role)
+def relation(result, kind="correspondence"):
+    return next(link for link in result["realizations"]["links"] if link["kind"] == kind)
+
+
+def review(result):
+    return relation(result)["claims"][0]["requirements"][0]["evidence"][0]
+
+
+def change_citation(case_file, change):
+    path = case_file("-verso-data/blueprint-manifest.json")
+    manifest = json.loads(path.read_text())
+    edge = next(e for e in manifest["frontier"]["uses"] if e["source"]["node"] == "onto_up_to_colength"
+                and e["authoredSelector"]["bare"]["label"] == "colength_dvd")
+    change(edge)
+    path.write_text(json.dumps(manifest))
 
 
 def edit(path, old, new, count=1):
@@ -214,38 +231,24 @@ def redirect_use(result):
 
 
 def swap_document(result):
-    rh = answer("status", "public_rh")
-    realization(result, "markdown")["value"]["documents"] = realization(rh, "markdown")["value"]["documents"]
-
-
-def erase_reader_selection(result):
-    selections = assessment(result)["reviewSelections"]
-    selection = next(row for row in selections if row["judgment"] == "public_half_plane.astraReaderReview")
-    selections.remove(selection)
+    rh = answer("realizations", "public_rh")
+    realization(result, "markdown")["documents"] = realization(rh, "markdown")["documents"]
 
 
 def stale_reader_evidence(result):
-    evidence = next(row for row in assessment(result)["evidence"]
-                    if row["id"] == f"{result['label']}.astraReaderReview")
-    evidence["suitability"] = {"matchesCurrentRequirement": False, "mismatch": "stale-content"}
-
-
-def erase_reader_native_target(result):
-    link = next(row["value"] for row in assessment(result)["translations"]
-                if row["value"]["key"]["name"] == "public_half_plane.readerCorrespondence")
-    link["target"].pop(0)
+    review(result).update(current=False, mismatch="stale-content")
 
 
 def restore_reader_explanation(result):
-    explanation = result["explanations"][0]
+    explanation = next(e for e in result["explanations"] if e["name"] == "verso.proof")
     assert explanation["name"] == "verso.proof"
     result["explanations"].insert(0, explanation | {"name": "reader.statement"})
 
 
 def redirect_comparison_address(case_file):
     edit(case_file("Zeros-on-the-critical-line/index.html"),
-         'data-bp-popup-address="public_half_plane/halfPlaneProof"',
-         'data-bp-popup-address="public_half_plane/public_half_plane.readerCorrespondence"')
+         'id="bp-compare=public_half_plane/halfPlaneProof"',
+         'id="bp-compare=public_half_plane/public_half_plane-readerCorrespondence"')
 
 
 def swap_comparison_cards(case_file):
@@ -253,9 +256,9 @@ def swap_comparison_cards(case_file):
     text = page.read_text(encoding="utf-8")
     stanzas = []
     for label in ("public_dirichlet_zeros", "public_rh"):
-        address = f'{label}/{label}.readerCorrespondence'
+        address = f'{label}/{label}-readerCorrespondence'
         match = re.search(
-            rf'<button\b[^>]*data-bp-popup-address="{re.escape(address)}"[^>]*>[^<]*</button>'
+            rf'<button\b[^>]*id="bp-compare={re.escape(address)}"[^>]*>[^<]*</button>'
             r'<template data-bp-popup-template>.*?</template>', text, re.S)
         assert match, address
         stanzas.append(match)
@@ -276,11 +279,7 @@ def edit_template(page, marker, change):
 
 def edit_main_comparison(case_file, change):
     edit_template(case_file("The-main-inequality/index.html"),
-                  'data-bp-popup-address="main_inequality/main_inequality.readerCorrespondence"', change)
-
-
-def edit_main_menu(case_file, change):
-    edit_template(case_file("The-main-inequality/index.html"), 'data-bp-view-switcher="main_inequality"', change)
+                  'id="bp-compare=main_inequality/main_inequality-readerCorrespondence"', change)
 
 
 def erase_rendered_review_note(case_file):
@@ -294,19 +293,21 @@ def redirect_lean_comparison_slot(case_file):
         'data-bp-preview-slot="Informal.LeanCodePreview.New.Data.integral_forms_long"', text))
 
 
-def restore_raw_markdown_comparison(case_file):
-    edit_main_comparison(case_file, lambda text: re.subn(
-        r'<div class="bp_comparison_preview" data-bp-preview-slot="main_inequality--statement"></div>',
-        '<figure class="bp_comparison_document bp_comparison_document_prose"><figcaption>Lean docstring</figcaption>'
-        '<pre data-bp-document-node="main_inequality" data-bp-document-slug="markdown.statement" '
-        'data-bp-document-index="0"></pre></figure>', text))
+def corrupt_reader_file(case_file):
+    name = audit.document_file((audit.READER_ROOT / "main_inequality.txt").read_text())
+    path = case_file("-verso-data/documents/" + name)
+    path.write_text(path.read_text().replace("log", "lag", 1))
 
 
 def redirect_colength_comparison_markdown(case_file):
+    def address(label):
+        row = FIXTURE.nodes[label]
+        doc = audit.source_docstring(row["source"], row.get("package", "GRH"))
+        return audit.document_file(doc)
+
     edit_template(case_file("Colength-and-heights/index.html"),
-                  'data-bp-popup-address="colength_of_det/colength_of_det.readerCorrespondence"',
-                  lambda text: re.subn('data-bp-preview-slot="colength_of_det--statement"',
-                                       'data-bp-preview-slot="colength_trans--statement"', text))
+                  'id="bp-compare=colength_of_det/colength_of_det-readerCorrespondence"',
+                  lambda text: re.subn(re.escape(address("colength_of_det")), address("colength_trans"), text))
 
 
 def unwrap_reader_comparison(case_file):
@@ -341,37 +342,14 @@ def change_checked_through(case_file):
 def turn_linked_view_into_direct_check(case_file):
     def change(display):
         reader = next(row for row in display["views"] if row["language"] == "reader")
-        reader.update(status="complete", through=[])
+        reader.update(standing="complete", through=[])
     edit_reader_projection(case_file, change)
 
 
-def erase_name_breaks(case_file):
-    edit_main_menu(case_file, lambda text: re.subn(
-        r'<code>New\.<wbr\s*/?>star_<wbr\s*/?>inequality</code>', '<code>New.star_inequality</code>', text))
-
-
 def erase_reader_menu_mark(case_file):
-    edit_main_menu(case_file, lambda text: re.subn(
-        r'(data-bp-view-choice="reader"[^>]*data-bp-view-status-text=")reviewed against Lean',
-        r'\1not assessed', text))
-
-
-def delay_comparison_label_hydrator(case_file):
     page = case_file("The-main-inequality/index.html")
-    text = page.read_text(encoding="utf-8")
-    labels = f'<script type="module" src="{audit.COMPARISON_LABELS_MODULE}"></script>'
-    runtime = f'<script type="module" src="{audit.PAGE_RUNTIME_MODULE}"></script>'
-    assert text.count(labels) == text.count(runtime) == 1
-    page.write_text(text.replace(labels, "").replace(runtime, runtime + labels), encoding="utf-8")
-
-
-def clip_linked_review_badge(case_file):
-    page = case_file("The-main-inequality/index.html")
-    text = page.read_text(encoding="utf-8")
-    selector = re.escape(audit.LINKED_SEGMENT_STATUS)
-    text, changed = re.subn(rf"({selector}\s*\{{[^}}]*?white-space:\s*)normal\b", r"\1nowrap", text)
-    assert changed
-    page.write_text(text, encoding="utf-8")
+    edit(page, 'bp_realization_status_linked">⇄ via its link</span>',
+         'bp_realization_status_unassessed">not assessed</span>', count=-1)
 
 
 def mislabel_cached_structure_group(case_file):
@@ -396,7 +374,7 @@ def alter_captured_markdown(case_file):
     path = case_file("-verso-data/blueprint-manifest.json")
     manifest = json.loads(path.read_text(encoding="utf-8"))
     node = next(row for row in manifest["nodes"] if row["label"] == "public_half_plane")
-    markdown = next(row for row in node["realizations"]["realizations"] if row["slug"] == "markdown.statement")
+    markdown = next(row for row in node["realizations"]["realizations"] if row["slug"] == "docstring.statement")
     document = markdown["documents"][0]
     assert "s = 1" in document["text"]
     document["text"] = document["text"].replace("s = 1", "s = 0", 1)
@@ -426,8 +404,8 @@ def erase_cached_panel(case_file):
 
 
 def swap_same_file_document(result):
-    other = answer("status", "covolume_le")
-    realization(result, "markdown")["value"]["documents"] = realization(other, "markdown")["value"]["documents"]
+    other = answer("realizations", "covolume_le")
+    realization(result, "markdown")["documents"] = realization(other, "markdown")["documents"]
 
 
 def drop_cached_list_item(case_file):
@@ -1288,23 +1266,30 @@ CASES = [
     ("use links another existing anchor", r"public_rh: use of grh_half_plane links",
      on("public_rh", "uses", redirect_use), None),
     ("proof witness project changed", r"main_inequality/proof: witness =",
-     on("main_inequality", "status",
-        lambda r: native(r, "proof")[1]["declaration"]["context"].__setitem__("project", "Other")), None),
+     on("main_inequality", "realizations",
+        lambda r: native(r, "proof")["ref"]["key"]["subject"]["declaration"]["object"]["context"].__setitem__("project", "Other")), None),
     ("native half-plane proof relation loses its witness",
-     r"public_half_plane: halfPlaneProof lacks current Lean evidence",
-     on("public_half_plane", "status", lambda r: native(r, "nativeSupport")[1].pop("declaration")), None),
+     r"public_half_plane: displayed halfPlaneProof requirement differs",
+     on("public_half_plane", "realizations", lambda r: relation(r, "proves")["requirements"][0].pop("witness")), None),
     ("Astra Reader review selection omitted",
      r"public_half_plane: Reader correspondence has no selected Astra review",
-     on("public_half_plane", "status", erase_reader_selection), None),
+     on("public_half_plane", "realizations", lambda r: review(r).pop("selected")), None),
     ("selected Reader evidence marked stale",
      r"public_half_plane: Reader correspondence lacks current passing Astra evidence",
-     on("public_half_plane", "status", stale_reader_evidence), None),
+     on("public_half_plane", "realizations", stale_reader_evidence), None),
     ("one-lift determinant review marked stale",
      r"one_lift_height: Reader correspondence lacks current passing Astra evidence",
-     on("one_lift_height", "status", stale_reader_evidence), None),
+     on("one_lift_height", "realizations", stale_reader_evidence), None),
     ("Reader correspondence reduced to the Markdown target",
-     r"public_half_plane: Reader correspondence has no complete typed translations record",
-     on("public_half_plane", "status", erase_reader_native_target), None),
+     r"public_half_plane: realizations query differs from the captured display",
+     on("public_half_plane", "realizations", lambda r: relation(r)["target"].pop(0)), None),
+    ("contextual docstring silently becomes a semantic target",
+     r"public_rh: realizations query differs from the captured display",
+     on("public_rh", "realizations", lambda r: relation(r)["target"][-1]
+        .update(role="target")), None),
+    ("same-origin selection mislabeled as checked by Lean",
+     r"onto_up_to_colength: incorrect native classification on colength_dvd",
+     None, lambda d: change_citation(d, lambda edge: edge.update(ordinaryNative=True))),
     ("comparison hash address redirected to another comparison on the same chapter",
      r"Zeros-on-the-critical-line/index.html comparison route addresses: .*missing.*halfPlaneProof",
      None, redirect_comparison_address),
@@ -1314,8 +1299,8 @@ CASES = [
     ("selected review rationale erased from a comparison route",
      r"main_inequality: comparison route lacks the selected Astra review rationale",
      None, erase_rendered_review_note),
-    ("displayed selected review made stale while typed review remains current",
-     r"public_half_plane: displayed public_half_plane.readerCorrespondence requirement differs",
+    ("displayed selected review made stale while query remains current",
+     r"public_half_plane: realizations query differs from the captured display",
      None, stale_projected_reader_evidence),
     ("linked Reader reintroduced in Why not complete",
      r"main_inequality: why-not-complete must omit linked statements",
@@ -1326,10 +1311,10 @@ CASES = [
     ("Reader checkedThrough redirected to the native proof relation",
      r"public_half_plane: reader.statement checkedThrough must be", None, change_checked_through),
     ("linked Reader view presented as a direct check",
-     r"public_half_plane: expected complete Lean view and Markdown and Reader views linked",
+     r"public_half_plane: expected a checked Lean view, contextual docstring, and linked Reader",
      None, turn_linked_view_into_direct_check),
     ("rendered Reader menu loses its reviewed mark",
-     r"main_inequality: rendered menu must mark Markdown and Reader as reviewed against Lean",
+     r"main_inequality: Reader inventory must show its linked review",
      None, erase_reader_menu_mark),
     ("Lean signature slot redirected to another existing declaration",
      r"main_inequality: comparison must open its own Lean signature and rendered Markdown previews",
@@ -1337,19 +1322,19 @@ CASES = [
     ("both cached Lean signature layouts change the power of log b",
      r"main_inequality: attached Lean comparison preview must contain the exact owning declaration signature",
      None, alter_cached_lean_signature),
-    ("adopted Markdown comparison restored to an unrendered document",
-     r"main_inequality: comparison must open its own Lean signature and rendered Markdown previews",
-     None, restore_raw_markdown_comparison),
+    ("per-document Reader file altered independently of manifest",
+     r"main_inequality: missing or changed document file for reader.statement",
+     None, corrupt_reader_file),
     ("colength comparison loads another valid rendered Markdown statement",
      r"colength_of_det: comparison must open its own Lean signature and rendered Markdown previews",
      None, redirect_colength_comparison_markdown),
     ("Chapter 11 polar remainder loses its Reader menu",
-     r"realization switcher cohort: .*missing.*polar_prime_remainder",
+     r"polar_prime_remainder inventory realizations: .*missing.*reader.statement",
      None, lambda d: edit(d("Weighted-prime-remainders-and-their-poles/index.html"),
-                          'data-bp-view-switcher="polar_prime_remainder"', 'data-bp-inert-switcher')),
+                          'data-bp-popup-opens="bp-realization=polar_prime_remainder/reader.statement"', 'data-bp-inert-switcher')),
     ("forward volume-ratio Reader evidence marked stale",
      r"height_volume_div: Reader correspondence lacks current passing Astra evidence",
-     on("height_volume_div", "status", stale_reader_evidence), None),
+     on("height_volume_div", "realizations", stale_reader_evidence), None),
     ("Reader comparison loses its prose class",
      r"main_inequality: comparison Reader text must occupy a wrapped prose document",
      None, unwrap_reader_comparison),
@@ -1358,26 +1343,27 @@ CASES = [
      None, lambda d: edit(d("The-main-inequality/index.html"),
                           "font-family: var(--verso-text-font-family, inherit);",
                           "font-family: monospace;", count=-1)),
-    ("long Lean menu name loses its word break opportunities",
-     r"main_inequality: Lean menu name must allow breaks", None, erase_name_breaks),
-    ("ArrowRight no longer advances focus and selection",
-     r"realization view runtime: bindRadioKeys lacks keyboard selection",
-     None, lambda d: edit(d("-verso-data/Informal/Block/realization-views.mjs"),
-                          "ArrowRight: 1", "ArrowRight: 0")),
-    ("narrow radio row loses the single roving tab stop",
-     r"realization view runtime: applyCard lacks keyboard selection",
-     None, lambda d: edit(d("-verso-data/Informal/Block/realization-views.mjs"),
-                          "syncRadioTabStops(card.segments);", "")),
-    ("comparison label hydrator starts after direct comparison links open",
-     r"The-main-inequality/index.html: comparison label hydrator must load once in the head before the page runtime",
-     None, delay_comparison_label_hydrator),
-    ("comparison label module calls a runner instead of registering its hook",
-     r"comparison label hydrator: generated module must register the shared VBP hydration hook",
-     None, lambda d: edit(d(audit.COMPARISON_LABELS_MODULE), "{ registerPreviewHydrator }",
-                          "{ runPreviewHydrators as registerPreviewHydrator }")),
-    ("narrow Reader rows clip the full reviewed-against-Lean badge",
-     r"The-main-inequality/index.html: narrow radio rows must allow the full linked review badge to wrap",
-     None, clip_linked_review_badge),
+    ("Reader inventory button loses its accessible dialog type",
+     r"main_inequality: inventory button must expose its closed dialog", None,
+     lambda d: edit(d("The-main-inequality/index.html"),
+                    'reader.statement" aria-haspopup="dialog"', 'reader.statement" aria-haspopup="menu"')),
+    ("direct popup hash no longer mounts the VIR controller",
+     r"VIR popup bridge lacks target.matches", None,
+     lambda d: edit(d("-verso-data/Commands/page-ui-vir.mjs"), 'target.matches("button[data-bp-popup]")', "false")),
+    ("later comparison fragment navigation no longer opens its route",
+     r"VIR popup bridge lacks window.addEventListener", None,
+     lambda d: edit(d("-verso-data/Commands/page-ui-vir.mjs"),
+                    'window.addEventListener("hashchange", openHashDetails)', "void 0")),
+    ("chapter drops its VIR page entry point",
+     r"The-main-inequality/index.html: page must load the VIR runtime module once", None,
+     lambda d: edit(d("The-main-inequality/index.html"), audit.PAGE_RUNTIME_MODULE, "missing-page-module.mjs")),
+    ("page entry point no longer initializes PageUi",
+     r"missing realization PageUi initialization", None,
+     lambda d: edit(d(audit.PAGE_RUNTIME_MODULE), "startPageUi(blueprintPageRuntime);", "void blueprintPageRuntime;")),
+    ("layer rows cannot wrap on a narrow screen",
+     r"The-main-inequality/index.html: layer rows must allow", None,
+     lambda d: edit(d("The-main-inequality/index.html"), ".bp_layer_show_row {\n  display: flex;\n  flex-wrap: wrap;",
+                    ".bp_layer_show_row {\n  display: flex;\n  flex-wrap: nowrap;", count=-1)),
     ("cached structure Fields group points to the Extends heading",
      r"upper_chain_datum: cached Lean preview group must reference its own unique heading before hydration",
      None, mislabel_cached_structure_group),
@@ -1385,30 +1371,28 @@ CASES = [
      r"public_half_plane: captured Markdown text differs from its owning Lean docstring",
      None, alter_captured_markdown),
     ("requirement node changed", r"main_inequality/proof: requirement =",
-     on("main_inequality", "status", lambda r: native(r, "proof")[0]["requirement"]["subject"]
+     on("main_inequality", "realizations", lambda r: native(r, "proof")["ref"]["key"]["subject"]
         ["declaration"]["key"].__setitem__("node", "long_forms")), None),
     ("requirement realization-key name changed", r"main_inequality/proof: requirement =",
-     on("main_inequality", "status", lambda r: native(r, "proof")[0]["requirement"]["subject"]
-        ["declaration"]["key"].__setitem__("name", "«[\"s6c65616e/\",\"s73746174656d656e74/\"]»")), None),
-    ("dependency selects statement instead of proof",
-     r"main_inequality: proof dependency on long_forms selects \('statement'",
-     on("main_inequality", "status", lambda r: next(u for u in r["validation"]["details"]["uses"]
-        if u["reference"]["label"] == "long_forms")["selection"]["ok"][0].__setitem__("name", "statement")),
-     None),
+     on("main_inequality", "realizations", lambda r: native(r, "proof")["ref"]["key"]["subject"]
+        ["declaration"]["key"].__setitem__("role", "statement")), None),
+    ("same-origin citation redirects its selected statement",
+     r"onto_up_to_colength: statement dependency on colength_dvd failed its exact selection",
+     None, lambda d: change_citation(d, lambda edge: edge["selectedTargets"][0].update(node="height_le"))),
     ("sorryAx added to one proof", r"public_rh/proof: assumptions .*sorryAx",
-     on("public_rh", "status", lambda r: native(r, "proof")[1]["assumptions"].append("sorryAx")), None),
+     on("public_rh", "realizations", lambda r: native(r, "proof")["evidence"][0]["assumptions"].append("sorryAx")), None),
     ("adopted Markdown statement dropped", r"long_forms: realizations",
-     on("long_forms", "status", lambda r: assessment(r).__setitem__("realizations", [
-         x for x in assessment(r)["realizations"] if x["value"]["context"]["language"] != "markdown"])), None),
+     on("long_forms", "realizations", lambda r: r["realizations"].__setitem__("realizations", [
+         x for x in r["realizations"]["realizations"] if x["key"]["format"] != "docstring"])), None),
     ("source diagnostic present", r"short_span: source diagnostics",
      on("short_span", "status",
-        lambda r: r["validation"]["details"].__setitem__("sourceDiagnostics", [{"code": "x"}])), None),
+        lambda r: r["validation"].__setitem__("sourceDiagnostics", [{"code": "x"}])), None),
     ("public_rh's document substituted for public_half_plane's",
      r"public_half_plane: adopted Markdown document key",
-     on("public_half_plane", "status", swap_document), None),
+     on("public_half_plane", "realizations", swap_document), None),
     ("same-file swap of two TwistedLattice.lean documents",
      r"index_le: adopted Markdown document key",
-     on("index_le", "status", swap_same_file_document), None),
+     on("index_le", "realizations", swap_same_file_document), None),
     ("cached list item of covolume_add_index_nonneg removed",
      r"covolume_add_index_nonneg: cache statement list items differ from the source bullets \(3 vs 4\)",
      None, drop_cached_list_item),
@@ -1424,9 +1408,10 @@ CASES = [
     ("same-count move of item 2 opening phrase to item 1",
      r"covolume_add_index_nonneg: cache statement list items differ from the source bullets \(4 vs 4\)",
      None, lambda d: edit_cached_statement(d, "covolume_add_index_nonneg", move_item_boundary)),
-    ("Markdown document project changed", r"public_half_plane: adopted Markdown document key",
-     on("public_half_plane", "status", lambda r: realization(r, "markdown")["value"]["documents"][0]
-        ["context"].__setitem__("project", "Other")), None),
+    ("Markdown document project changed", r"public_half_plane: invalid realization metadata for docstring",
+     on("public_half_plane", "realizations", lambda r: realization(r, "markdown").update(project="Other")), None),
+    ("comparison preview adapter omitted", r"missing or changed comparison preview adapter", None,
+     lambda d: d("-verso-data/grh-comparison-preview.mjs").write_text("")),
     ("rendered chapter pole exception s = 1 -> s = 0",
      r"public_half_plane: Zeros-on-the-critical-line/index.html statement body differs",
      None, alter_chapter_body),
@@ -1668,14 +1653,21 @@ def cases(nodes):
                reader_change=lambda d: edit(d / "prime_remainder_window.txt", "0 < y ≤ A", "0 < y < A"))
 
 
+def run_control(index):
+    try:
+        return run(index)
+    except (AssertionError, KeyError, ValueError, StopIteration, OSError, IndexError) as error:
+        return False, f"BROKEN {CASE_LIST[index].name}: {type(error).__name__} {str(error)[:160]}"
+
+
 def run_mutations(jobs):
     indices = range(1, len(CASE_LIST))
     if jobs == 1:
-        yield from map(run, indices)
+        yield from map(run_control, indices)
     else:
         # Fork after validating the baseline to share the site and VBP query answers read-only.
         with multiprocessing.get_context("fork").Pool(jobs) as pool:
-            yield from pool.imap(run, indices)
+            yield from pool.imap(run_control, indices)
 
 
 def main():
@@ -1687,6 +1679,8 @@ def main():
     parser.add_argument("--catalog", type=Path, default=audit.CATALOG)
     parser.add_argument("--jobs", type=int, default=min(8, cpus) if can_fork else 1,
                         help="number of isolated audit workers (default: up to 8)")
+    parser.add_argument("--keep-going", action="store_true",
+                        help="also exercise mutations on a failing baseline, counting only new failures")
     args = parser.parse_args()
     if args.jobs < 1 or (args.jobs > 1 and not can_fork):
         parser.error("--jobs must be positive; multiple workers require fork support")
@@ -1695,16 +1689,16 @@ def main():
     with tempfile.TemporaryDirectory(prefix="audit-spine-negative-") as temp_dir:
         FIXTURE = Fixture(args.site.resolve(), args.catalog.resolve(), Path(temp_dir))
         CASE_LIST = list(cases(FIXTURE.nodes))
-        ok, message = run(0)
+        baseline_ok, message = run(0)
         print(message, flush=True)
-        if not ok:
+        if not baseline_ok and not args.keep_going:
             sys.exit(1)
         results = []
         for ok, message in run_mutations(args.jobs):
             print(message, flush=True)
             results.append(ok)
-    print(f"baseline passes; {sum(results)}/{len(results)} mutations caught")
-    sys.exit(0 if all(results) else 1)
+    print(f"baseline {'passes' if baseline_ok else 'fails'}; {sum(results)}/{len(results)} mutations caught")
+    sys.exit(0 if baseline_ok and all(results) else 1)
 
 
 if __name__ == "__main__":

@@ -79,7 +79,7 @@ CAPTION = {
         "multiplier’s archimedean conjugates to the denominator losses over any finite set of primes",
     ),
     "prime-remainders": (
-        "q ≥ 1 and an odd prime d coprime to q", "continuation theorem, also assume d ≡ 7 mod 8",
+        "q ≥ 1 and an odd prime d coprime to q", "The same hypotheses give both results.",
         "open endpoints mark the domains of the two displayed results", "real part of a hypothetical pole",
         "cancels the double-pole term against the logarithmic main term",
         "U and W count zero orders across the untwisted and quadratically twisted entire Dirichlet factors, respectively",

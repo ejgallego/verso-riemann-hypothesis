@@ -10,8 +10,6 @@ open Verso.Genre
 open Verso.Genre.Manual
 open Informal
 
-set_option verso.blueprint.externalCode.sourceLinkTemplate ""
-
 #doc (Manual) "Colength and heights" =>
 %%%
 htmlSplit := .never

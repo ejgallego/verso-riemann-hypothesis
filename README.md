@@ -9,7 +9,7 @@ Inline references open the corresponding statements.
 
 - **Official mirror**: <https://x80.org/rh-bp/>
 - **GitHub Pages mirror**: <https://ejgallego.github.io/rh-bp/> ([`ejgallego/rh-bp`](https://github.com/ejgallego/rh-bp))
-- **Upstream formalization**: [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis/tree/d2b019fd1a88c07003e3c33d0c2e890bf5d7190e) at `d2b019fd1a8` (carried as the [`riemann-hypothesis`](riemann-hypothesis/) submodule)
+- **Upstream formalization**: [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis/tree/9b603cc61730eda8ae8ffdc9e7360f7f80b59931) at `9b603cc6173` (carried as the [`riemann-hypothesis`](riemann-hypothesis/) submodule)
 
 114 statements adopt their declaration’s own Lean docstring. The two declarations without a
 docstring, `DirichletLNonvanishingRightOfHalf` and `New.Data.targetDim_pos`, have explicit Verso
@@ -18,9 +18,10 @@ repository at its pinned revision, including TauCeti’s definition of height.
 
 All 13 chapters have a **Reader** view for at least one declaration. The 26 Readers cover the
 five public conclusions and 21 results and definitions along their proof, from Theorems A–C
-to the prime remainder’s poles and the determinant bound on colength. Choose **View as** on
-a chapter page or open a card’s comparison to read the prose beside the compiled Lean
-signature and the adopted docstring. The comparison records what the reviewer checked.
+to the prime remainder’s poles and the determinant bound on colength. Open the Lean mark on a card and choose
+**Show** or **Side by side** in the Reader row. Use **Back to Lean** to return.
+The ↔ link under the statement opens a review with a comparison of the Reader,
+the Lean signature and the adopted docstring. The comparison records what the reviewer checked.
 Each review binds all three inputs. Twenty-five reviews target theorem or lemma statements,
 including the definitions of named propositions.
 The upper-chain datum review targets the structure definition and its fields. [Reader texts](GRHBlueprint/Reader/) · [Claims and reviews](GRHBlueprint/Realizations.lean)
