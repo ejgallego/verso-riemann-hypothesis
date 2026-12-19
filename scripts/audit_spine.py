@@ -123,6 +123,7 @@ REFERENCE_TRIGGER = re.compile(
     r'<span\b(?=[^>]*\bclass="bp_inline_preview_ref")(?=[^>]*\bdata-bp-preview-id="bp-uses-)[^>]*>')
 REFERENCE_LINK = re.compile(r'\s*<a\b(?P<attrs>[^>]*)>(?P<body>.*?)</a>', re.S)
 HIDDEN = re.compile(r'\s(?:hidden(?=\s|=|>|$)|aria-hidden="true")')
+GRAPH_PAYLOAD = re.compile(r'<script type="application/json" class="bp-graph-data">(.*?)</script>', re.S)
 DOT_EDGE = re.compile(r'^\s*"([A-Za-z0-9_-]+)" -> "([A-Za-z0-9_-]+)"(?: \[|;)', re.M)
 
 # The expected placement ties source commands to rendered pages. Keep the
@@ -672,14 +673,107 @@ def check_panel(label, decl, source, package, where, text, at, docstring):
     return len(links)
 
 
-def check_source_links(label, row, pages, cache):
+@lru_cache(maxsize=64)
+def decode_chunk(raw):
+    """Cache by bytes so a changed file is always decoded and hashed again."""
+    return revision_hex(raw), json.loads(raw)
+
+
+def typed_records(data_dir, store, expected):
+    """Check both directions of the mapping from manifest locators to chunk records."""
+    prefix = {"snippets": "decls", "bodies": "bodies"}[store]
+    records = {}
+    for path in sorted((data_dir / store).glob("*.json")):
+        revision, chunk = decode_chunk(path.read_bytes())
+        if not re.fullmatch(rf"{prefix}-(0|[1-9]\d*)-{revision}\.json", path.name):
+            fail(f"{store}: content revision mismatch for {path.name}")
+        keys = [row["fst"] for row in chunk["records"]]
+        if not keys or sorted(set(keys)) != keys:
+            fail(f"{path.name}: empty or unordered preview chunk")
+        for row in chunk["records"]:
+            key = row["fst"]
+            locator = {"recordKey": key, "revision": revision, "chunkName": path.name}
+            if key in records or locator != expected.get(key):
+                fail(f"{store}: wrong locator or duplicate record for {key}")
+            records[key] = row["snd"], chunk.get("exports")
+    check_keys(f"{store} records", records, expected)
+    return records
+
+
+def read_typed_previews(data_dir, previews):
+    locators = {}
+    for label, row in NODES.items():
+        decl = row["decl"]
+        entry = previews.get(f"Informal.LeanCodePreview.{decl}", {})
+        items = entry.get("declPopupItems") or []
+        if len(items) != 1 or items[0].get("kind") != "snippet" or entry.get("targetKind") != "leanDecl":
+            fail(f"{label}: expected exactly one typed Lean declaration panel")
+            continue
+        fields = items[0]["fields"]
+        locators[decl] = fields.get("locator")
+        if get(fields, "badge", "value", "markSuffix") != "proved":
+            fail(f"{label}: typed declaration has no proved badge")
+    snippets = typed_records(data_dir, "snippets", locators)
+    body_keys = {key for key in previews if key.endswith(("--statement", "--proof"))}
+    locators = {key: entry["typedBody"] for key, entry in previews.items() if entry.get("typedBody")}
+    check_keys("typed statement and proof locators", locators, body_keys)
+    bodies = typed_records(data_dir, "bodies", locators)
+    for key, (blocks, _) in bodies.items():
+        if not blocks:
+            fail(f"{key}: empty typed preview")
+    return snippets, {key: blocks for key, (blocks, _) in bodies.items()}
+
+
+def typed_text(blocks):
+    """Flatten the Manual constructors used by the adopted Markdown, keeping list boundaries."""
+    items = []
+
+    def text(el):
+        kind = el["kind"]
+        value = el.get("value")
+        if kind in ("text", "code", "linebreak"):
+            return value
+        if kind in ("emph", "bold", "concat", "para", "blockquote"):
+            return "".join(map(text, value)) + (" " if kind == "para" else "")
+        if kind == "link":
+            return "".join(map(text, el["fields"]["content"]))
+        if kind in ("ul", "ol"):
+            group = value if kind == "ul" else el["fields"]["items"]
+            lines = [" ".join("".join(map(text, item["contents"])).split()) for item in group]
+            items.extend(lines)
+            return " ".join(lines) + " "
+        raise ValueError(f"unsupported adopted Markdown constructor {kind}")
+
+    return " ".join("".join(map(text, blocks)).split()), items
+
+
+def typed_signatures(snippet, exports):
+    """Follow SubVerso's dense code indices for the wide and narrow declarations."""
+    def code(index):
+        node = exports["code"][int(index)]
+        kind, value = node["kind"], node["value"]
+        if kind == "text":
+            return value
+        if kind == "token":
+            return exports["tokens"][int(value)]["content"]
+        if kind == "seq":
+            return "".join(map(code, value))
+        raise ValueError(f"unexpected signature code {kind}")
+
+    wide = snippet["signatureWide"]
+    narrow = snippet["signatureNarrow?"].get("value", wide)
+    keyword = snippet["originalKind?"].get("value", snippet["declKind"])
+    return [keyword + " " + " ".join(code(i).split()) for i in (wide, narrow)]
+
+
+def check_source_links(label, row, pages, cache, previews, snippets):
     decl, source, package = row["decl"], row["source"], row.get("package", "GRH")
     path = PACKAGES[package][0] / source.split(":")[0]
     if not path.is_file():
         fail(f"{label}: expected source file {path} does not exist")
     docstring = source_docstring(source, package)
     page_panels = [(name, text, at) for name, text in pages.items() for at in panels(text, decl)]
-    preview = cache.get(f"Informal.LeanCodePreview.{decl}") or ""
+    preview = cache.get(f"Informal.LeanCodePreview.{decl}", {}).get("html") or ""
     cache_panels = [(f"cache:{decl}", preview, at) for at in panels(preview, decl)]
     links = 0
     for kind, found in (("chapter", page_panels), ("cached", cache_panels)):
@@ -687,11 +781,47 @@ def check_source_links(label, row, pages, cache):
             fail(f"{label}: {len(found)} {kind} panels for {decl}, expected exactly 1")
         for where, text, at in found:
             links += check_panel(label, decl, source, package, where, text, at, docstring)
+    if len(page_panels) != 1:
+        return links
+    _, text, at = page_panels[0]
+    panel = element_at(text, at)
+    if row["adopted"]:
+        # Adoption adds a marker and note to the same complete declaration panel.
+        overrides = cache.get(label + "--statement", {}).get("codeOverrides", [])
+        if len(overrides) != 1 or overrides[0][0] != f"Informal.LeanCodePreview.{decl}":
+            fail(f"{label}: missing or incorrect adopted code override")
+        else:
+            fragment = overrides[0][1]
+            marker = " bp_external_decl_docstring_adopted"
+            note = '<p class="bp_external_decl_adopted_note">Its docstring is the statement above.</p>'
+            if (fragment.count(marker) != 1 or fragment.count(note) != 1
+                    or fragment.replace(marker, "").replace(note, "") != preview):
+                fail(f"{label}: adopted code override differs from the owning declaration")
+    entry = previews.get(f"Informal.LeanCodePreview.{decl}", {})
+    items = entry.get("declPopupItems") or []
+    href = get(items[0], "fields", "origin", "value", "href?", "value") if len(items) == 1 else None
+    chapter_links = re.findall(r'class="bp_code_origin" href="([^"]+)"', panel)
+    for preview_entry in (entry, previews.get(label + "--statement", {})):
+        decls = get(preview_entry, "codeData", "externalDecls") or []
+        if (not href or [href] != chapter_links or len(decls) != 1
+                or decls[0].get("canonical") != decl or decls[0].get("sourceHref") != href):
+            fail(f"{label}: typed source link differs from the pinned chapter declaration")
+    if decl not in snippets:
+        fail(f"{label}: missing typed panel for {decl}")
+        return links
+    snippet, exports = snippets[decl]
+    if snippet["decl"] != decl:
+        fail(f"{label}: typed declaration does not own its record")
+    if docstring is not None:
+        blocks = snippet["docstring?"].get("value", [])
+        if typed_text(blocks) != (markdown_text(docstring), markdown_items(docstring)):
+            fail(f"{label}: typed Lean panel docstring differs from its owning source")
+    check_typed_signature(label, snippet, exports, panel)
     return links
 
 
-def check_bodies(label, row, pages, cache):
-    """Adopted statement bodies, rendered and cached, against the source comment."""
+def check_bodies(label, row, pages, bodies):
+    """Adopted statement bodies, rendered and typed, against the source comment."""
     source, package = row["source"], row.get("package", "GRH")
     docstring = source_docstring(source, package)
     if docstring is None:
@@ -699,12 +829,13 @@ def check_bodies(label, row, pages, cache):
         return
     want = markdown_text(docstring)
     chapter = CHAPTERS[NODES[label]["chapter"]] + "/index.html"
-    for where, text in ((chapter, pages.get(chapter, "")), ("cache", cache.get(f"{label}--statement", ""))):
-        body = statement_body(text, label) if where != "cache" else text
-        got = html_text(body) if body else None
-        want_items = markdown_items(docstring)
-        if body is not None and html_items(body) != want_items:
-            got_items = html_items(body)
+    chapter_body = statement_body(pages.get(chapter, ""), label)
+    typed_body = bodies.get(f"{label}--statement", [])
+    want_items = markdown_items(docstring)
+    for where, (got, got_items) in (
+            (chapter, (html_text(chapter_body or ""), html_items(chapter_body or ""))),
+            ("typed", typed_text(typed_body))):
+        if got_items != want_items:
             fail(f"{label}: {where} statement list items differ from the source bullets "
                  f"({len(got_items)} vs {len(want_items)}): {got_items!r:.200}")
         if got != want:
@@ -712,16 +843,16 @@ def check_bodies(label, row, pages, cache):
                  f"{(got or '')[:120]!r} vs {want[:120]!r}")
 
 
-def check_explicit_statement(label, row, pages, cache):
+def check_explicit_statement(label, row, pages, bodies):
     source, package = row["source"], row.get("package", "GRH")
     if source_docstring(source, package) is not None:
         fail(f"{label}: explicit Verso statement used despite a declaration docstring")
     chapter = CHAPTERS[row["chapter"]] + "/index.html"
     rendered = statement_body(pages.get(chapter, ""), label)
-    cached = cache.get(f"{label}--statement")
-    for where, body in ((chapter, rendered), ("cache", cached)):
-        if not body or not html_text(body):
-            fail(f"{label}: {where} explicit statement body is empty")
+    if not rendered or not html_text(rendered):
+        fail(f"{label}: {chapter} explicit statement body is empty")
+    if not bodies.get(f"{label}--statement"):
+        fail(f"{label}: typed explicit statement body is empty")
 
 
 def load_catalog(path):
@@ -914,12 +1045,16 @@ def html_attribute(tag, name):
     return html.unescape(match[1]) if match else None
 
 
-def document_file(text):
-    """Match VBP's FNV-1a file address, then independently compare its contents."""
+def revision_hex(raw):
+    """Match VBP’s FNV-1a file address for documents and typed preview chunks."""
     digest = 14695981039346656037
-    for byte in text.encode("utf-8"):
+    for byte in raw:
         digest = ((digest ^ byte) * 1099511628211) & ((1 << 64) - 1)
-    return f"{digest:x}.txt"
+    return f"{digest:x}"
+
+
+def document_file(text):
+    return revision_hex(text.encode("utf-8")) + ".txt"
 
 
 def check_document_files(label, rows):
@@ -1159,6 +1294,18 @@ def comparison_slots(sides):
             for side in sides]
 
 
+def check_typed_signature(label, snippet, exports, panel):
+    displayed = [html_text(pre) for pre in re.findall(
+        r'<pre class="bp_external_decl_signature[^"]*">(.*?)</pre>', panel, re.S)]
+    if (len(displayed) != 2 or len(set(displayed)) != 1 or " : " not in displayed[0]
+            or any(text != displayed[0] for text in typed_signatures(snippet, exports))):
+        fail(f"{label}: typed Lean preview must contain the exact owning declaration signature")
+
+    if [section["label"] for section in snippet["sections"]] != re.findall(
+            r'<p class="bp_external_decl_section_label"[^>]*>(.*?)</p>', panel, re.S):
+        fail(f"{label}: typed declaration groups differ from chapter headings")
+
+
 def check_reader_signature(label, decl, cached, chapter):
     """Require the full declaration signature in both layouts and the owning panel."""
     def signatures(fragment):
@@ -1189,7 +1336,7 @@ def check_reader_signature(label, decl, cached, chapter):
         fail(f"{label}: attached Lean structure preview must preserve Extends and Fields groups")
 
 
-def check_reader_comparison(label, row, popup, rationale, pages, cache):
+def check_reader_comparison(label, row, popup, rationale, pages, cache, bodies):
     sides = re.findall(r'<section class="bp_comparison_side">(.*?)</section>', popup, re.S)
     side_names = re.findall(r'<span class="bp_comparison_side_name">([^<]+)</span>', popup)
     documents = [(i, html_attribute(tag, "data-bp-document-file"))
@@ -1209,7 +1356,7 @@ def check_reader_comparison(label, row, popup, rationale, pages, cache):
              "or Astra review")
     if (comparison_slots(sides) != [[], [code_key], []]
             or (2, adopted) not in documents
-            or not cache.get(statement_key)):
+            or not bodies.get(statement_key)):
         fail(f"{label}: comparison must open its own Lean signature and rendered Markdown previews")
     for i, status in ((0, "linked"), (1, "complete"), (2, "unassessed")):
         if len(sides) > i and f'class="bp_realization_status bp_realization_status_{status}"' not in sides[i]:
@@ -1219,8 +1366,7 @@ def check_reader_comparison(label, row, popup, rationale, pages, cache):
             rf'{re.escape(label)}\.txt</figcaption><pre\b', sides[0]):
         fail(f"{label}: comparison Reader text must occupy a wrapped prose document")
     chapter = pages.get(f"{CHAPTERS[row['chapter']]}/index.html", "")
-    check_reader_signature(label, row["decl"], cache.get(code_key, ""), chapter)
-    # check_bodies verifies this rendered statement cache entry against the pinned docstring.
+    check_reader_signature(label, row["decl"], cache.get(code_key, {}).get("html", ""), chapter)
     approvals = re.findall(r'<li class="bp_evidence bp_evidence_review bp_evidence_selected">(.*?)</li>', popup, re.S)
     if (len(approvals) != 1
             or html_text(approvals[0].partition("<q")[0]) != "Astra approves · selected"
@@ -1327,7 +1473,7 @@ def inline_reference_rows(fragment):
     return rows
 
 
-def check_prose_references(pages, previews, cache):
+def check_prose_references(pages, previews, bodies):
     src_root = Path("GRHBlueprint")
     sources = {"index.html": src_root / "Blueprint.lean"}
     sources.update({f"{slug}/index.html": src_root / "Chapters" / f"{chapter}.lean"
@@ -1345,7 +1491,7 @@ def check_prose_references(pages, previews, cache):
             preview = previews.get(key, {})
             href = preview.get("href") or ""
             if (label not in NODES or preview_key != key
-                    or not cache.get(key) or not resolves_to_page_anchor(href, pages)):
+                    or not bodies.get(key) or not resolves_to_page_anchor(href, pages)):
                 fail(f"{page}: prose reference {label!r} has no usable statement and preview")
             if header_href != href:
                 fail(f"{page}: prose reference {label!r} has the wrong preview header link")
@@ -1955,12 +2101,17 @@ def check_groups(manifest, previews):
 
 
 def check_graph(manifest, groups, pages):
-    """The graph record is the full DAG. Its variants are derived render views."""
-    graphs = manifest.get("graphs") or []
-    if len(graphs) != 1:
-        fail(f"manifest: expected one dependency graph record, found {len(graphs)}")
+    """#605 stores the graph on the page. Check it against the catalog and manifest groups."""
+    fragment = pages.get("Dependency-Graph/index.html", "")
+    payloads = GRAPH_PAYLOAD.findall(fragment)
+    if len(payloads) != 1:
+        fail(f"dependency graph page: expected one graph payload, found {len(payloads)}")
         return
-    graph = graphs[0]
+    try:
+        graph = json.loads(payloads[0])
+    except json.JSONDecodeError as err:
+        fail(f"invalid dependency graph page payload: {err}")
+        return
     check_keys("dependency graph labels", [n["label"] for n in graph["nodes"]], NODES)
     actual = [(edge["source"], edge["target"], axis) for edge in graph["edges"] for axis in edge["axes"]]
     expected = [(dependency, consumer, axis)
@@ -2002,14 +2153,6 @@ def check_graph(manifest, groups, pages):
             if view["hoverOnNodeId"] != view["selectOnNodeId"]:
                 fail("dependency graph group view: hover and selection targets differ")
 
-    fragment = pages.get("Dependency-Graph/index.html", "")
-    payload = re.search(r'<script type="application/json" class="bp-graph-data">(.*?)</script>', fragment, re.S)
-    try:
-        embedded = json.loads(payload[1]) if payload else None
-    except json.JSONDecodeError:
-        embedded = None
-    if embedded != graph:
-        fail("dependency graph page data does not match the manifest graph")
     selector = re.search(r'<select[^>]*\bbp_graph_view_select\b[^>]*>(.*?)</select>', fragment, re.S)
     options = re.findall(r'<option value="([^"]+)"', selector[1]) if selector else []
     check_keys("dependency graph page view options", options, variants)
@@ -2073,9 +2216,12 @@ def main(argv=None, *, read_text=Path.read_text, read_json=load_json, skip_figur
                          for key in (f"{label}--statement", f"Informal.LeanCodePreview.{row['decl']}")}
     expected_previews.update(f"{label}--proof" for label, row in NODES.items() if "proof" in row["nativeRoles"])
     check_keys("manifest preview keys", [p["key"] for p in manifest["previews"]], expected_previews)
-    check_keys("cache entry keys", [e["key"] for e in cached["entries"]], expected_previews)
     previews = {p["key"]: p for p in manifest["previews"]}
-    cache = {e["key"]: e["html"] for e in cached["entries"]}
+    expected_cache = {f"Informal.LeanCodePreview.{row['decl']}" for row in NODES.values()}
+    expected_cache.update(f"{label}--statement" for label, row in NODES.items() if row["adopted"])
+    check_keys("cache entry keys", [r["key"] for r in cached["entries"]], expected_cache)
+    cache = {r["key"]: r for r in cached["entries"]}
+    snippets, bodies = read_typed_previews(data_dir, previews)
     expected_pages = FIXED_PAGES | {f"{slug}/index.html" for slug in CHAPTERS.values()}
     pages = {p: read_text(SITE / p, encoding="utf-8") for p in expected_pages if (SITE / p).is_file()}
     source_docs = manifest.get("sourceDocuments") or []
@@ -2086,7 +2232,7 @@ def main(argv=None, *, read_text=Path.read_text, read_json=load_json, skip_figur
         fail("public_half_plane: source document must link the pinned RH checkout")
     check_pages(expected_pages)
     check_chapter_order(pages)
-    prose_refs = check_prose_references(pages, previews, cache)
+    prose_refs = check_prose_references(pages, previews, bodies)
     figures = "skipped" if skip_figures else check_figures(pages)
     completion = check_frontier(manifest)
     if manifest.get("completion") != completion:
@@ -2134,12 +2280,12 @@ def main(argv=None, *, read_text=Path.read_text, read_json=load_json, skip_figur
             if rationale is not None:
                 check_reader_projection(label, row, display, rationale, *display_queries)
                 address = f"{label}/{label}-readerCorrespondence"
-                check_reader_comparison(label, row, comparisons.get(address, ""), rationale, pages, cache)
-            links = check_source_links(label, row, pages, cache)
+                check_reader_comparison(label, row, comparisons.get(address, ""), rationale, pages, cache, bodies)
+            links = check_source_links(label, row, pages, cache, previews, snippets)
             if row["adopted"]:
-                check_bodies(label, row, pages, cache)
+                check_bodies(label, row, pages, bodies)
             else:
-                check_explicit_statement(label, row, pages, cache)
+                check_explicit_statement(label, row, pages, bodies)
             totals["S"] += s
             totals["P"] += p
             totals["native"] += n

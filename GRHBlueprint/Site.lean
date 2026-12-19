@@ -7,7 +7,7 @@ open Verso.Genre Manual
 
 private def comparisonPreviewModule := "grh-comparison-preview.mjs"
 
-/-- Browser resources for attached declarations and narrow screens. -/
+/-- Render adopted Markdown in comparisons and wrap long inline code on narrow screens. -/
 def siteConfig : RenderConfig where
   extraDataFiles := ({} : Std.HashSet DataFile).insert
     ⟨comparisonPreviewModule, (include_str "comparison-preview.mjs").toUTF8⟩

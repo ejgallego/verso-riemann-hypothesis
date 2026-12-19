@@ -113,4 +113,10 @@ For the main inequality, the comparison puts the attached Lean signature beside 
 
 On a narrow card the three view choices form one keyboard tab stop. Arrow keys move focus and change the selected view. The chapter-wide view control uses the same interaction. Long names can break after a dot or underscore. [Display implementation and keyboard behavior](https://github.com/leanprover/verso-blueprint/commit/391c6c493134d738d1a0bc96ff85e46be6dcf6ce)
 
-Two details surfaced in Chromium with the original 21 Readers. Opening the chain datum’s Lean implementation copied its “Extends” and “Fields” heading IDs into the comparison. The chapter and comparison then had the same two IDs. Our preview hydrator gives each copy its own heading ID and updates the group’s accessible label. Namespacing IDs and their local references when VBP attaches the preview would provide the same fix for other books. At 390 px the linked badge also cut off “reviewed against Lean” in both prose choices. The book lets those two badges wrap. [Consumer display adjustments](GRHBlueprint/Site.lean) · [Preview hydrator](GRHBlueprint/comparison-preview.mjs)
+Two details surfaced in Chromium with the original 21 Readers. Opening the chain datum’s Lean implementation copied its “Extends” and “Fields” heading IDs into the comparison. The chapter and comparison then had the same two IDs. At that pin the book assigned a fresh heading ID to each copy and updated its accessible label. At 390 px the linked badge also cut off “reviewed against Lean” in both prose choices. The book let those two badges wrap.
+
+## Reader comparisons at `60a33ff3`
+
+VBP’s typed popups now assign distinct heading IDs. With the consumer module disabled, Chromium found exactly one heading per “Extends” and “Fields” group in both the comparison and the standalone Lean implementation for `upper_chain_datum`. Each group pointed to its own heading. We removed the ID rewrite.
+
+The [comparison adapter](GRHBlueprint/comparison-preview.mjs) still gives the Docstring side its rendered Markdown. Without it, the chain datum showed literal backticks. At 390 px, removing the [inline code wrapping rules](GRHBlueprint/Site.lean) made `prime_remainder`, `filling_data` and `exchange_square` need 440, 521 and 555 px respectively inside a 356 px card.

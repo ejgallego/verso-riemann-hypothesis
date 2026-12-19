@@ -390,8 +390,53 @@ def alter_chapter_body(case_file):
     page.write_text(text[:at] + "s = 0" + text[at + 5:], encoding="utf-8")
 
 
-def alter_cached_body(case_file):
-    edit_cached_statement(case_file, "public_half_plane", lambda body: body.replace("s = 1", "s = 0", 1))
+def edit_typed_record(case_file, store, key, change):
+    """Mutate a private chunk. Each semantic control must trip even beyond the revision mismatch."""
+    for path in (FIXTURE.html / "-verso-data" / store).glob("*.json"):
+        chunk = audit.load_json(path)
+        for row in chunk["records"]:
+            if row["fst"] == key:
+                change(row["snd"])
+                case_file(path.relative_to(FIXTURE.html)).write_text(json.dumps(chunk), encoding="utf-8")
+                return
+    raise AssertionError(f"missing {store} record {key}")
+
+
+def alter_typed_body(case_file):
+    def change(blocks):
+        blocks[:] = json.loads(json.dumps(blocks).replace("s = 1", "s = 0", 1))
+
+    edit_typed_record(case_file, "bodies", "public_half_plane--statement", change)
+
+
+def change_typed_signature(case_file):
+    def change(snippet):
+        snippet["signatureNarrow?"]["value"] = "0"
+
+    edit_typed_record(case_file, "snippets", "New.star_inequality", change)
+
+
+def change_typed_group(case_file):
+    def change(snippet):
+        snippet["sections"][1]["label"] = "Extends"
+
+    edit_typed_record(case_file, "snippets", "New.Data.IsChainDatum", change)
+
+
+def change_typed_link(case_file):
+    path = case_file("-verso-data/blueprint-manifest.json")
+    data = audit.load_json(path)
+    preview = next(p for p in data["previews"] if p["key"] == "Informal.LeanCodePreview.New.star_inequality")
+    preview["declPopupItems"][0]["fields"]["origin"]["value"]["href?"]["value"] += "0"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def change_adopted_panel(case_file):
+    path = case_file("-verso-data/blueprint-html-cache.json")
+    data = audit.load_json(path)
+    entry = next(row for row in data["entries"] if row["key"] == "public_half_plane--statement")
+    entry["codeOverrides"][0][1] = ""
+    path.write_text(json.dumps(data), encoding="utf-8")
 
 
 def erase_cached_panel(case_file):
@@ -408,36 +453,30 @@ def swap_same_file_document(result):
     realization(result, "markdown")["documents"] = realization(other, "markdown")["documents"]
 
 
-def drop_cached_list_item(case_file):
-    path = case_file("-verso-data/blueprint-html-cache.json")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    for entry in data["entries"]:
-        if entry["key"] == "covolume_add_index_nonneg--statement":
-            entry["html"] = re.sub(r"<li\b.*?</li>", "", entry["html"], count=1, flags=re.S)
-    path.write_text(json.dumps(data), encoding="utf-8")
+def edit_typed_list(case_file, label, change):
+    def edit_blocks(blocks):
+        group = next(block for block in blocks if block["kind"] == "ul")
+        change(group)
+
+    edit_typed_record(case_file, "bodies", f"{label}--statement", edit_blocks)
 
 
-def edit_cached_statement(case_file, label, change):
-    path = case_file("-verso-data/blueprint-html-cache.json")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    for entry in data["entries"]:
-        if entry["key"] == f"{label}--statement":
-            new = change(entry["html"])
-            assert new != entry["html"], label
-            entry["html"] = new
-    path.write_text(json.dumps(data), encoding="utf-8")
+def flatten_typed_list(group):
+    group["kind"] = "concat"
+    group["value"] = [block for item in group["value"] for block in item["contents"]]
+
+
+def move_item_boundary(group):
+    """Move the opening code span of item 2 to item 1, keeping count and text."""
+    first, second = [item["contents"][0]["value"] for item in group["value"][:2]]
+    first.extend([{"kind": "text", "value": " "}, second.pop(0), {"kind": "text", "value": ","}])
+    second[0]["value"] = second[0]["value"].removeprefix(",")
 
 
 def list_items_to_paragraphs(html):
     """Flatten the list: each <li> becomes a <p>, keeping every word."""
     html = re.sub(r"</?ul\b[^>]*>", "", html)
     return re.sub(r"<(/?)li\b", r"<\1p", html)
-
-
-def move_item_boundary(html):
-    """Move the opening code span of item 2 to item 1, keeping count and text."""
-    return re.sub(r";</p></li><li><p>(<code>[^<]+</code>,) ",
-                  r"; \1</p></li><li><p>", html, count=1)
 
 
 def flatten_chapter_list(case_file):
@@ -452,11 +491,18 @@ def unpublished_links(case_file):
     edit(case_file("Zeros-on-the-critical-line/index.html"), audit.PUBLISHED_REV, UNPUBLISHED)
 
 
+def edit_graph(case_file, change):
+    page = case_file("Dependency-Graph/index.html")
+    text = page.read_text(encoding="utf-8")
+    payload = audit.GRAPH_PAYLOAD.search(text)
+    assert payload
+    graph = json.loads(payload[1])
+    change(graph)
+    page.write_text(text[:payload.start(1)] + json.dumps(graph) + text[payload.end(1):], encoding="utf-8")
+
+
 def erase_graph_edge(case_file):
-    path = case_file("-verso-data/blueprint-manifest.json")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    data["graphs"][0]["edges"].pop()
-    path.write_text(json.dumps(data), encoding="utf-8")
+    edit_graph(case_file, lambda graph: graph["edges"].pop())
 
 
 def move_group_member(case_file):
@@ -471,31 +517,20 @@ def move_group_member(case_file):
 
 
 def erase_group_view(case_file):
-    path = case_file("-verso-data/blueprint-manifest.json")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    views = data["graphs"][0]["variants"]
-    count = len(views)
-    data["graphs"][0]["variants"] = [v for v in views if v["key"] != "parent:second_moment"]
-    assert len(data["graphs"][0]["variants"]) == count - 1
-    path.write_text(json.dumps(data), encoding="utf-8")
+    def change(graph):
+        views = graph["variants"]
+        views.remove(next(v for v in views if v["key"] == "parent:second_moment"))
+    edit_graph(case_file, change)
 
 
 def erase_overview_edge(case_file):
-    path = case_file("-verso-data/blueprint-manifest.json")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    graph = data["graphs"][0]
-    overview = next(view for view in graph["variants"] if view["key"] == "group")
-    dot = overview["dot"]
-    edge = audit.DOT_EDGE.search(dot)
-    assert edge is not None
-    overview["dot"] = dot[:edge.start()] + dot[dot.index("\n", edge.end()) + 1:]
-    path.write_text(json.dumps(data), encoding="utf-8")
-
-    page = case_file("Dependency-Graph/index.html")
-    text = page.read_text(encoding="utf-8")
-    payload = re.search(r'<script type="application/json" class="bp-graph-data">(.*?)</script>', text, re.S)
-    assert payload is not None
-    page.write_text(text[:payload.start(1)] + json.dumps(graph) + text[payload.end(1):], encoding="utf-8")
+    def change(graph):
+        overview = next(view for view in graph["variants"] if view["key"] == "group")
+        dot = overview["dot"]
+        edge = audit.DOT_EDGE.search(dot)
+        assert edge is not None
+        overview["dot"] = dot[:edge.start()] + dot[dot.index("\n", edge.end()) + 1:]
+    edit_graph(case_file, change)
 
 
 def misdirect_landing_reference(case_file):
@@ -1367,7 +1402,7 @@ CASES = [
     ("cached structure Fields group points to the Extends heading",
      r"upper_chain_datum: cached Lean preview group must reference its own unique heading before hydration",
      None, mislabel_cached_structure_group),
-    ("captured Markdown changed while chapter and cached statements stay intact",
+    ("captured Markdown changed while chapter and typed statements stay intact",
      r"public_half_plane: captured Markdown text differs from its owning Lean docstring",
      None, alter_captured_markdown),
     ("requirement node changed", r"main_inequality/proof: requirement =",
@@ -1393,21 +1428,21 @@ CASES = [
     ("same-file swap of two TwistedLattice.lean documents",
      r"index_le: adopted Markdown document key",
      on("index_le", "realizations", swap_same_file_document), None),
-    ("cached list item of covolume_add_index_nonneg removed",
-     r"covolume_add_index_nonneg: cache statement list items differ from the source bullets \(3 vs 4\)",
-     None, drop_cached_list_item),
-    ("cached <li> items flattened to <p>, every word kept",
-     r"covolume_add_index_nonneg: cache statement list items differ from the source bullets \(0 vs 4\)",
-     None, lambda d: edit_cached_statement(d, "covolume_add_index_nonneg", list_items_to_paragraphs)),
-    ("cached short_span <li> items flattened to <p>, every word kept",
-     r"short_span: cache statement list items differ from the source bullets \(0 vs 3\)",
-     None, lambda d: edit_cached_statement(d, "short_span", list_items_to_paragraphs)),
+    ("typed list item of covolume_add_index_nonneg removed",
+     r"covolume_add_index_nonneg: typed statement list items differ from the source bullets \(3 vs 4\)",
+     None, lambda d: edit_typed_list(d, "covolume_add_index_nonneg", lambda ul: ul["value"].pop())),
+    ("typed list flattened to paragraphs, every word kept",
+     r"covolume_add_index_nonneg: typed statement list items differ from the source bullets \(0 vs 4\)",
+     None, lambda d: edit_typed_list(d, "covolume_add_index_nonneg", flatten_typed_list)),
+    ("typed short_span list flattened to paragraphs, every word kept",
+     r"short_span: typed statement list items differ from the source bullets \(0 vs 3\)",
+     None, lambda d: edit_typed_list(d, "short_span", flatten_typed_list)),
     ("chapter <li> items flattened to <p>, every word kept",
      r"covolume_add_index_nonneg: Twisted-lattices/index.html statement list items differ "
      r"from the source bullets \(0 vs 4\)", None, flatten_chapter_list),
     ("same-count move of item 2 opening phrase to item 1",
-     r"covolume_add_index_nonneg: cache statement list items differ from the source bullets \(4 vs 4\)",
-     None, lambda d: edit_cached_statement(d, "covolume_add_index_nonneg", move_item_boundary)),
+     r"covolume_add_index_nonneg: typed statement list items differ from the source bullets \(4 vs 4\)",
+     None, lambda d: edit_typed_list(d, "covolume_add_index_nonneg", move_item_boundary)),
     ("Markdown document project changed", r"public_half_plane: invalid realization metadata for docstring",
      on("public_half_plane", "realizations", lambda r: realization(r, "markdown").update(project="Other")), None),
     ("comparison preview adapter omitted", r"missing or changed comparison preview adapter", None,
@@ -1415,8 +1450,20 @@ CASES = [
     ("rendered chapter pole exception s = 1 -> s = 0",
      r"public_half_plane: Zeros-on-the-critical-line/index.html statement body differs",
      None, alter_chapter_body),
-    ("cached pole exception s = 1 -> s = 0", r"public_half_plane: cache statement body differs",
-     None, alter_cached_body),
+    ("typed pole exception s = 1 -> s = 0", r"public_half_plane: typed statement body differs",
+     None, alter_typed_body),
+    ("typed signature points at unrelated code",
+     r"main_inequality: typed Lean preview must contain the exact owning declaration signature",
+     None, change_typed_signature),
+    ("typed Fields group mislabeled as Extends",
+     r"upper_chain_datum: typed declaration groups differ from chapter headings", None, change_typed_group),
+    ("typed declaration source range changed",
+     r"main_inequality: typed source link differs", None, change_typed_link),
+    ("typed body chunk bytes no longer match the address",
+     r"bodies: content revision mismatch", None,
+     lambda d: edit_typed_record(d, "bodies", "public_half_plane--statement", lambda blocks: None)),
+    ("adopted code override erased", r"public_half_plane: adopted code override differs",
+     None, change_adopted_panel),
     ("cached native panel erased",
      r"public_half_plane: 0 cached panels for LFunction_ne_zero_of_half_lt_re",
      None, erase_cached_panel),

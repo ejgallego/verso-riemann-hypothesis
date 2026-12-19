@@ -24,7 +24,7 @@ require Cli from "./riemann-hypothesis/.lake/packages/Cli"
 require GRH from "./riemann-hypothesis"
 -- Card panels and realization views on Lean v4.37.0-rc2 (VBP #614).
 require VersoBlueprint from git
-  "https://github.com/leanprover/verso-blueprint"@"07359ea57e5a0bc81c824b3005bab5c135448476"
+  "https://github.com/leanprover/verso-blueprint"@"60a33ff3b41a9cc766e0a1b2d4085e3b1c33ab68"
 
 package GRHBlueprint where
   precompileModules := false
