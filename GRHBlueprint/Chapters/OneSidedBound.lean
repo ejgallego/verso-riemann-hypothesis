@@ -6,10 +6,9 @@ import Statements
 import Main
 
 /-
-Statements are adopted from each declaration's own `/-- … -/` docstring
-(`leanDocstring`), except `half_plane_statement`: its declaration has no
-docstring, so its prose is consumer prose written from the formula in
-`Statements.lean`. Proof prose paraphrases the `--` comments inside each
+The bound and criterion lead with reviewed Verso statements. The other
+statements use their declaration’s docstring, except for the undocumented
+`half_plane_statement`, written from `Statements.lean`. Proof prose paraphrases the `--` comments inside each
 Lean proof.
 Chapter intro: leading module docstrings of `New/Reduction/OneSidedBound.lean`
 and `New/Reduction/Zeros/Criterion.lean`.
@@ -115,6 +114,22 @@ are at most $`x^{-2}+2x^{\varepsilon-2}`, which is bounded by $`3x^{-1/2+6\varep
 {grh_figure "remainder-exponents"}
 
 :::theorem "one_sided_bound" (lean := "New.eventually_primeRemainder_le_mul_rpow") (leanDocstring := "New.eventually_primeRemainder_le_mul_rpow") (uses := "prime_remainder") (parent := "analytic_reduction")
+Let $`q_0` be a positive multiple of $`18480`, let $`d` be a prime with
+$`d\equiv q_0/2-1\pmod{q_0}`, and let $`\varepsilon>0`. For a positive modulus
+$`q` coprime to $`d`, set $`\lambda_q(n)=\Lambda(n)(1-(n/d))` when
+$`n\equiv 1\pmod q` and $`\lambda_q(n)=0` otherwise. Here $`\Lambda` is the
+von Mangoldt function and $`(n/d)` is the Legendre symbol.
+
+For real $`y>0` define the signed prime remainder by
+$$`\begin{aligned}
+R_q(y)&=\sum_{1\le n\le y}\lambda_q(n)\left(\frac1n-\frac1y\right)\\
+&\quad-\frac{\log y}{\varphi(q)}-c_q(d).
+\end{aligned}`
+Here $`\varphi` is Euler’s totient and $`c_q(d)` is the constant for which
+$`R_q(y)\to0` as $`y\to\infty`. Both $`\lambda_q` and $`R_q` depend on $`d`.
+
+For $`q=q_0` and all sufficiently large real $`y`,
+$$`R_{q_0}(y)\le (128\varphi(q_0)+32)y^{-1/2+\varepsilon}.`
 :::
 
 :::proof "one_sided_bound" (uses := "integer_bound, prime_remainder_variation")
@@ -128,6 +143,26 @@ the stated exponent for large real $`y`.
 :::
 
 :::theorem "one_sided_criterion" (lean := "New.LFunction_ne_zero_of_primeRemainder_le") (leanDocstring := "New.LFunction_ne_zero_of_primeRemainder_le") (uses := "prime_remainder") (parent := "analytic_reduction")
+Let $`q_0` be a positive multiple of $`8`. Fix a natural number $`d_0` coprime
+to $`q_0` with $`d_0\equiv 7\pmod 8`, and let $`\beta>1/2` be real.
+For each prime $`d\equiv d_0\pmod{q_0}` set $`q=q_0`. Let
+$`\lambda_q(n)=\Lambda(n)(1-(n/d))` when $`n\equiv 1\pmod q`
+and $`\lambda_q(n)=0` otherwise. Here $`\Lambda` is the von Mangoldt function
+and $`(n/d)` is the Legendre symbol.
+
+For real $`y>0` write
+$$`\begin{aligned}
+R_q(y)&=\sum_{1\le n\le y}\lambda_q(n)\left(\frac1n-\frac1y\right)\\
+&\quad-\frac{\log y}{\varphi(q)}-c_q(d).
+\end{aligned}`
+Here $`\varphi` is Euler’s totient and $`c_q(d)` is the constant for which
+$`R_q(y)\to0` as $`y\to\infty`. Both $`\lambda_q` and $`R_q` depend on $`d`.
+
+Suppose that for each such prime $`d` there is a real $`A` with
+$`R_{q_0}(y)\le A y^{\beta-1}` for all sufficiently large real $`y`.
+Both $`A` and the threshold for $`y` may depend on $`d`. Then for every Dirichlet
+character $`\psi` modulo $`q_0` and every $`\rho\in\mathbb C` with
+$`\operatorname{Re}\rho>\beta` and $`\rho\ne 1`, we have $`L(\rho,\psi)\ne0`.
 :::
 
 :::proof "one_sided_criterion" (uses := "zero_orders_eq, quadratic_twist_choice")

@@ -48,6 +48,19 @@ CHAPTER_ROOT = Path("GRHBlueprint/Chapters")
 # omits their text. Capture still checks the full v6 correspondence binding.
 AUTHORED_READERS = {
     "public_half_plane": "41b7509a8df9673f72944c77710e581cbbc12a64819d1e81a858f3b40d6af5fa",
+    "public_dirichlet_zeros": "ff20da881b17c4baa47416eec2b28acf9d2ac5d2dc79f20bf4e9a9a6c87e28ca",
+    "public_primitive_zeros": "2f16226264d1f0f65753845e0dbd3dd35092fbef85320369058424164ae24c41",
+    "public_rh": "f6752fcd6206496ffa918897d1801ead93a2d254f8b5f94748e98cc40d600606",
+    "public_zeta_zeros": "7628e0f0355d393211c99d4cbc63ef3f942c9b016670ecf06c49a1e31cc43e11",
+    "one_sided_bound": "4a885e2e65f0635123c74eb382e60468faa6da04305157949ba721e429e2593f",
+    "one_sided_criterion": "c7a9f5a96084f5e2826f054500992d2a99958cc7ad81925bb80c5c030f58e2b7",
+    "main_inequality": "54c6f08b7e9443419b803b2f092f8046245c44886b3de3bd10758e72eb28f599",
+    "short_span": "93c3729ef2101afb2171819e8ec4e44d632863ae51f906a3b094f04b214cb341",
+    "short_index": "3e2d60a157ba7f6495429fada65b0046357ee113ace4bd8d145a29f1a89233de",
+    "enough_forms": "7103979e9c2a3885b1a022baf56024d220f89dd7b8d07fdeace0eee2b77aca7f",
+    "upper_chain_datum": "7d13bf748cbdb2ae1c4a7e9344a6000809ee48c5d2304b62f9937209068e66a4",
+    "seesaw_identity": "cc593fa95b7bfacccd77e466acd042d3ab3dbfc3df4a39f44faf782b6e0633ef",
+    "good_poincare_spread": "f4c747e55c96d191f030350f50a587005a69059d48f650c0d708c707f93a4375",
 }
 CATALOG = Path(__file__).with_name("wave1_spine.json")
 PROJECT = "GRHBlueprint"
@@ -845,38 +858,54 @@ def check_source_links(label, row, pages, cache, previews, snippets):
 
 
 def check_authored_reader(label, row, pages, bodies):
-    """Compare the reviewed selection, rendered paragraph and typed Verso inlines."""
+    """Match each reviewed selection to chapter HTML and the typed popup body."""
     chapter = CHAPTER_ROOT / f"{row['chapter']}.lean"
     text = chapter.read_bytes().decode("utf-8")
-    match = re.search(rf'^:::theorem "{re.escape(label)}" [^\n]*\n%%%\n.*?\n%%%\n(.*?)\n:::$',
-                      text, re.M | re.S)
+    match = re.search(rf'^:::(?:theorem|definition) "{re.escape(label)}" [^\n]*\n'
+                      r'(?:%%%\n.*?\n%%%\n)?(.*?)\n:::$', text, re.M | re.S)
     if not match or hashlib.sha256(match[1].encode()).hexdigest() != AUTHORED_READERS[label]:
         fail(f"{label}: authored Reader source changed since the bound review")
         return
+
+    # These Readers contain only paragraphs, line breaks and native math.
+    # Reconstruct the exact paragraphs from both independent render paths.
     source = match[1]
-    key = f"{label}--statement"
     page = CHAPTERS[row["chapter"]] + "/index.html"
     content = statement_body(pages.get(page, ""), label) or ""
-    expected = re.sub(r"\$`([^`]+)`", r'<code class="bp_math inline">\1</code>', html.escape(source))
-    if content.partition(">")[2] != f"<p>{expected}</p>":
+
+    def render_math(m):
+        mode = "display" if m[1] == "$$" else "inline"
+        return f'<code class="bp_math {mode}">{m[2]}</code>'
+
+    expected = "".join("<p>" + re.sub(r"(\${1,2})`([^`]+)`", render_math, html.escape(p)) + "</p>"
+                       for p in source.split("\n\n"))
+    if content.partition(">")[2] != expected:
         fail(f"{label}: {page} statement body differs from the reviewed Verso source")
 
-    # Preserve math boundaries and line breaks, including the strict inequality.
-    parts = []
-    blocks = bodies.get(key, [])
-    if len(blocks) == 1 and blocks[0].get("kind") == "para":
-        for inline in blocks[0]["value"]:
+    paragraphs = []
+    for block in bodies.get(f"{label}--statement", []):
+        if block.get("kind") != "para":
+            fail(f"{label}: unexpected authored Reader block")
+            return
+        parts = []
+        for inline in block["value"]:
             if inline["kind"] in ("text", "linebreak"):
+                if "`" in inline["value"] or (inline["kind"] == "linebreak") != (inline["value"] == "\n"):
+                    fail(f"{label}: invalid text or line break in authored Reader")
                 parts.append(inline["value"])
             elif inline["kind"] == "other":
                 container = inline["fields"]["container"]
                 data = container["data"]
-                if get(container, "name", "fields", "str") != "bpMath" or data.get("mode") != "inline":
-                    fail(f"{label}: expected inline Blueprint math")
-                parts.append("$`" + data["source"] + "`")
+                mode = data.get("mode")
+                if get(container, "name", "fields", "str") != "bpMath" or mode not in ("inline", "display"):
+                    fail(f"{label}: expected inline or display Blueprint math")
+                    return
+                parts.append(("$$" if mode == "display" else "$") + "`" + data["source"] + "`")
             else:
                 fail(f"{label}: unexpected authored Reader inline")
-    if "".join(parts) != source or sum(p.startswith("$`") for p in parts) != source.count("$`"):
+                return
+        paragraphs.append("".join(parts))
+    if "\n\n".join(paragraphs) != source:
         fail(f"{label}: typed statement body differs from the reviewed Verso source")
 
 

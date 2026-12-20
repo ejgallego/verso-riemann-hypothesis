@@ -46,6 +46,16 @@ At the chosen scale, $`n\ge 7d_T/8>0`. After canceling $`M` and dividing by $`n/
 the nonnegative error sum gives $`mR\le \tfrac87(E_C+E_{AB})\le 56S\le f a(\log b)^5`.
 
 :::theorem "main_inequality" (lean := "New.star_inequality") (leanDocstring := "New.star_inequality") (uses := "admissible_data, total_remainder") (parent := "central_inequality")
+For any admissible data, let $`R` be the sum over the $`a`-places of the order-$`a`
+prime sum minus its main term. Let $`m` count the lifts and $`f` the infinite places.
+Write $`a=xb` for the long order and $`b` for the weight at the $`b`-places. Then
+$$`mR\le f a(\log b)^5.`
+
+The parameters are a positive multiple $`q_0` of $`18480` and a prime
+$`d\equiv q_0/2-1\pmod{q_0}`. They enter the bound through the admissible data.
+The scales satisfy $`(\log b)^{100}\le x`, $`x^{1000}\le x_1`,
+$`x_1^{100}\le b` and $`\log\log b\ge 100\,C_P`, where $`C_P`
+depends only on these parameters.
 :::
 
 :::proof "main_inequality" (uses := "index_le, norm_sq_at, covolume_le, covolume_le_of_norm_sq_at_le, target_lattice, main_amount, main_amount_nonneg, ramified_source_forms, short_span, short_index, enough_forms, long_forms")

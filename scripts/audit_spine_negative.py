@@ -74,7 +74,9 @@ class Fixture:
         self.catalog = catalog
         self.work = work
         self.html = site / "html-multi"
-        self.nodes = audit.load_json(catalog)["nodes"]
+        source = audit.load_json(catalog)
+        self.nodes = source["nodes"]
+        self.chapters = source["chapters"]
         self.answers = batch_answers(site, self.nodes)
         self.dirs = []
         self.files = set()
@@ -162,9 +164,8 @@ def run(index):
         chapters = audit.CHAPTER_ROOT
         if case.chapter_change:
             chapters = root / "Chapters"
-            chapters.mkdir()
-            shutil.copyfile(audit.CHAPTER_ROOT / "CriticalLine.lean", chapters / "CriticalLine.lean")
-            case.chapter_change(chapters / "CriticalLine.lean")
+            shutil.copytree(audit.CHAPTER_ROOT, chapters)
+            case.chapter_change(chapters)
 
         def query(*args):
             row = answer(*args)
@@ -250,7 +251,7 @@ def stale_reader_evidence(result):
 def restore_reader_explanation(result):
     explanation = next(e for e in result["explanations"] if e["name"] == "verso.proof")
     assert explanation["name"] == "verso.proof"
-    result["explanations"].insert(0, explanation | {"name": "reader.statement"})
+    result["explanations"].insert(0, explanation | {"name": "verso.statement"})
 
 
 def redirect_comparison_address(case_file):
@@ -302,7 +303,7 @@ def redirect_lean_comparison_slot(case_file):
 
 
 def corrupt_reader_file(case_file):
-    name = audit.document_file((audit.READER_ROOT / "main_inequality.txt").read_text())
+    name = audit.document_file((audit.READER_ROOT / "long_forms.txt").read_text())
     path = case_file("-verso-data/documents/" + name)
     path.write_text(path.read_text().replace("log", "lag", 1))
 
@@ -319,8 +320,10 @@ def redirect_colength_comparison_markdown(case_file):
 
 
 def unwrap_reader_comparison(case_file):
-    edit_main_comparison(case_file, lambda text: re.subn(
-        r'class="bp_comparison_document bp_comparison_document_prose"', 'class="bp_comparison_document"', text))
+    edit_template(case_file("Integral-forms-are-long/index.html"),
+                  'id="bp-compare=long_forms/long_forms-readerCorrespondence"',
+                  lambda text: re.subn(r'class="bp_comparison_document bp_comparison_document_prose"',
+                                       'class="bp_comparison_document"', text))
 
 
 def alter_cached_lean_signature(case_file):
@@ -389,13 +392,14 @@ def alter_captured_markdown(case_file):
     path.write_text(json.dumps(manifest), encoding="utf-8")
 
 
-def swap_docstring_layer(case_file):
-    page = case_file("Zeros-on-the-critical-line/index.html")
+def swap_docstring_layer(label, case_file):
+    page = case_file(FIXTURE.chapters[FIXTURE.nodes[label]["chapter"]] + "/index.html")
     text = page.read_text(encoding="utf-8")
-    start = text.index('data-bp-layer="docstring"', text.index('id="--informal-preview-public_half_plane--statement"'))
+    owner = text.index(f'id="--informal-preview-{label}--statement"')
+    start = text.index('data-bp-layer="docstring"', owner)
     end = text.index("</section>", start)
     layer, count = re.subn(r'<pre data-bp-document-file="[^"]+"></pre>',
-                           '<div data-bp-preview-slot="public_half_plane--statement"></div>', text[start:end])
+                           f'<div data-bp-preview-slot="{label}--statement"></div>', text[start:end])
     assert count == 1
     page.write_text(text[:start] + layer + text[end:], encoding="utf-8")
 
@@ -453,7 +457,7 @@ def change_typed_link(case_file):
 def change_adopted_panel(case_file):
     path = case_file("-verso-data/blueprint-html-cache.json")
     data = audit.load_json(path)
-    entry = next(row for row in data["entries"] if row["key"] == "public_rh--statement")
+    entry = next(row for row in data["entries"] if row["key"] == "long_forms--statement")
     entry["codeOverrides"][0][1] = ""
     path.write_text(json.dumps(data), encoding="utf-8")
 
@@ -478,6 +482,12 @@ def edit_typed_list(case_file, label, change):
         change(group)
 
     edit_typed_record(case_file, "bodies", f"{label}--statement", edit_blocks)
+
+
+def demote_display(blocks):
+    math = next(i["fields"]["container"]["data"] for b in blocks for i in b["value"]
+                if i["kind"] == "other" and i["fields"]["container"]["data"]["mode"] == "display")
+    math["mode"] = "inline"
 
 
 def flatten_typed_list(group):
@@ -1377,7 +1387,7 @@ CASES = [
      r"main_inequality: attached Lean comparison preview must contain the exact owning declaration signature",
      None, alter_cached_lean_signature),
     ("per-document Reader file altered independently of manifest",
-     r"main_inequality: missing or changed document file for reader.statement",
+     r"long_forms: missing or changed document file for reader.statement",
      None, corrupt_reader_file),
     ("colength comparison loads another valid rendered Markdown statement",
      r"colength_of_det: comparison must open its own Lean signature and rendered Markdown previews",
@@ -1390,7 +1400,7 @@ CASES = [
      r"height_volume_div: Reader correspondence lacks current passing Astra evidence",
      on("height_volume_div", "realizations", stale_reader_evidence), None),
     ("Reader comparison loses its prose class",
-     r"main_inequality: comparison Reader text must occupy a wrapped prose document",
+     r"long_forms: comparison Reader text must occupy a wrapped prose document",
      None, unwrap_reader_comparison),
     ("prose style retains the code font",
      r"The-main-inequality/index.html: comparison prose must wrap in the proportional text font",
@@ -1398,8 +1408,8 @@ CASES = [
                           "font-family: var(--verso-text-font-family, inherit);",
                           "font-family: monospace;", count=-1)),
     ("Reader inventory button loses its accessible dialog type",
-     r"main_inequality: inventory button must expose its closed dialog", None,
-     lambda d: edit(d("The-main-inequality/index.html"),
+     r"long_forms: inventory button must expose its closed dialog", None,
+     lambda d: edit(d("Integral-forms-are-long/index.html"),
                     'reader.statement" aria-haspopup="dialog"', 'reader.statement" aria-haspopup="menu"')),
     ("direct popup hash no longer mounts the VIR controller",
      r"VIR popup bridge lacks target.matches", None,
@@ -1453,9 +1463,12 @@ CASES = [
     ("typed list flattened to paragraphs, every word kept",
      r"covolume_add_index_nonneg: typed statement list items differ from the source bullets \(0 vs 4\)",
      None, lambda d: edit_typed_list(d, "covolume_add_index_nonneg", flatten_typed_list)),
-    ("typed short_span list flattened to paragraphs, every word kept",
-     r"short_span: typed statement list items differ from the source bullets \(0 vs 3\)",
-     None, lambda d: edit_typed_list(d, "short_span", flatten_typed_list)),
+    ("typed chain_gram list flattened to paragraphs, every word kept",
+     r"chain_gram: typed statement list items differ from the source bullets \(0 vs 2\)",
+     None, lambda d: edit_typed_list(d, "chain_gram", flatten_typed_list)),
+    ("typed short_span display changed to inline math",
+     r"short_span: typed statement body differs from the reviewed Verso source",
+     None, lambda d: edit_typed_record(d, "bodies", "short_span--statement", demote_display)),
     ("chapter <li> items flattened to <p>, every word kept",
      r"covolume_add_index_nonneg: Twisted-lattices/index.html statement list items differ "
      r"from the source bullets \(0 vs 4\)", None, flatten_chapter_list),
@@ -1466,8 +1479,6 @@ CASES = [
      on("public_half_plane", "realizations", lambda r: realization(r, "markdown").update(project="Other")), None),
     ("comparison preview adapter omitted", r"missing or changed comparison preview adapter", None,
      lambda d: d("-verso-data/grh-comparison-preview.mjs").write_text("")),
-    ("Docstring layer replaced by the authored Verso headline",
-     r"public_half_plane: Docstring layer must show the owning Lean docstring", None, swap_docstring_layer),
     ("rendered chapter pole exception s = 1 -> s = 0",
      r"public_half_plane: Zeros-on-the-critical-line/index.html statement body differs",
      None, alter_chapter_body),
@@ -1483,7 +1494,7 @@ CASES = [
     ("typed body chunk bytes no longer match the address",
      r"bodies: content revision mismatch", None,
      lambda d: edit_typed_record(d, "bodies", "public_half_plane--statement", lambda blocks: None)),
-    ("adopted code override erased", r"public_rh: adopted code override differs",
+    ("adopted code override erased", r"long_forms: adopted code override differs",
      None, change_adopted_panel),
     ("cached native panel erased",
      r"public_half_plane: 0 cached panels for LFunction_ne_zero_of_half_lt_re",
@@ -1696,6 +1707,16 @@ FIGURE_CASES = [
 ]
 
 
+def edit_authored_reader(label, old, new, chapters):
+    path = chapters / (FIXTURE.nodes[label]["chapter"] + ".lean")
+    text = path.read_text(encoding="utf-8")
+    start = re.search(rf'^:::(?:theorem|definition) "{label}" .*$', text, re.M).end()
+    end = text.index("\n:::", start)
+    body = text[start:end]
+    assert old in body, (label, old)
+    path.write_text(text[:start] + body.replace(old, new, 1) + text[end:], encoding="utf-8")
+
+
 def cases(nodes):
     yield Case("baseline", figures=True)
     for key, name, expect, change in WAVE3_CASES:
@@ -1713,10 +1734,33 @@ def cases(nodes):
                    files=wrong_tau_source)
     for name, expect, change in CATALOG_CASES:
         yield Case(name, expect, catalog_change=change)
-    for old, new in [("s = 1", "s = 0"), ("s > 1/2", "s ≥ 1/2")]:
-        yield Case(f"Verso Reader {old} -> {new} without rebinding",
-                   r"public_half_plane: authored Reader source changed since the bound review",
-                   chapter_change=lambda path, old=old, new=new: edit(path, old, new))
+    stale_edits = {
+        "public_half_plane": ("s = 1", "s = 0"),
+        "public_dirichlet_zeros": ("0<\\operatorname{Re}s<1", "0\\le\\operatorname{Re}s<1"),
+        "public_primitive_zeros": ("primitive Dirichlet", "Dirichlet"),
+        "public_rh": ("-2,-4,-6", "-3,-4,-6"),
+        "public_zeta_zeros": ("s=1", "s=0"),
+        "one_sided_bound": ("128", "129"),
+        "one_sided_criterion": ("\\rho\\ne 1", "\\rho\\ne 0"),
+        "main_inequality": ("(\\log b)^5", "(\\log b)^6"),
+        "short_span": ("(\\log b)^4", "(\\log b)^5"),
+        "short_index": ("(\\log b)^3", "(\\log b)^2"),
+        "enough_forms": ("1-4/b^2", "1-3/b^2"),
+        "upper_chain_datum": ("3 f m n_m^2", "2 f m n_m^2"),
+        "seesaw_identity": ("c\\in\\mathbb C^\\times", "c\\in\\mathbb C"),
+        "good_poincare_spread": ("16b^2", "17b^2"),
+    }
+    assert stale_edits.keys() == audit.AUTHORED_READERS.keys()
+    for label, (old, new) in stale_edits.items():
+        yield Case(f"{label} Docstring layer replaced by the authored Verso headline",
+                   rf"{label}: Docstring layer must show the owning Lean docstring",
+                   files=partial(swap_docstring_layer, label))
+        yield Case(f"{label} Verso Reader {old} -> {new} without rebinding",
+                   rf"{label}: authored Reader source changed since the bound review",
+                   chapter_change=partial(edit_authored_reader, label, old, new))
+    yield Case("Verso Reader strict half-plane weakened without rebinding",
+               r"public_half_plane: authored Reader source changed since the bound review",
+               chapter_change=partial(edit_authored_reader, "public_half_plane", "s > 1/2", "s ≥ 1/2"))
     yield Case("Reader remainder window excludes its endpoint without rebinding",
                r"prime_remainder_window: captured Reader text differs",
                reader_change=lambda d: edit(d / "prime_remainder_window.txt", "0 < y ≤ A", "0 < y < A"))

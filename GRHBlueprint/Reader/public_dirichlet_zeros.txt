@@ -1,2 +1,0 @@
-For every positive modulus N and every Dirichlet character χ modulo N,
-each zero s of L(s, χ) with 0 < Re(s) < 1 has Re(s) = 1/2.

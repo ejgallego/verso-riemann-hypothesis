@@ -4,7 +4,7 @@ A reader can now start at the five public conclusions and follow prose links thr
 
 ## 2.A · A textbook statement beside the adopted docstring
 
-The half-plane pilot on `60a33ff3` puts the reviewed Verso statement on the card. Compare renders its math and keeps the Lean signature and original docstring separate. The Lean mark offers Docstring as the extra layer. The other 113 adopted headlines still supply their rendered Markdown to their Docstring panels. The adapter checks VBP’s headline adoption marker before copying anything.
+Following the half-plane pilot on `60a33ff3`, all 14 Readers in Chapters 1–6 put the reviewed Verso statement on the card. Compare renders its math and keeps the Lean signature and original docstring separate. The Lean mark offers Docstring as the extra layer. The 100 adopted headlines still supply their rendered Markdown to their Docstring panels. The adapter checks VBP’s headline adoption marker before copying anything.
 
 At the earlier pin, 114 statements used the declaration’s own Lean docstring and two used explicit Verso prose. In a disposable copy of the real `upper_chain_datum` block, adding a sentence inside the block while keeping `leanDocstring` made elaboration fail with “An adopted docstring and an explicit Verso body compete for the default statement”. A paragraph before the block works on the chapter page. Following a reference from another chapter opens the adopted statement without that paragraph. [VBP elaborator](https://github.com/leanprover/verso-blueprint/blob/7b227808f481e9766884c701e6f9a0481dfe32f8/src/VersoBlueprint/Informal/Block.lean#L266-L274)
 

@@ -11,17 +11,17 @@ Inline references open the corresponding statements.
 - **GitHub Pages mirror**: <https://ejgallego.github.io/rh-bp/> ([`ejgallego/rh-bp`](https://github.com/ejgallego/rh-bp))
 - **Upstream formalization**: [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis/tree/9b603cc61730eda8ae8ffdc9e7360f7f80b59931) at `9b603cc6173` (carried as the [`riemann-hypothesis`](riemann-hypothesis/) submodule)
 
-The Blueprint captures 114 Lean docstrings. Of these, 113 supply the headline statement.
-The [public half-plane theorem](GRHBlueprint/Chapters/CriticalLine.lean) leads with its
-reviewed Verso statement and keeps the docstring for comparison. Two declarations without
+The Blueprint captures 114 Lean docstrings. Of these, 100 supply the headline statement.
+The 14 reviewed Readers in Chapters 1–6 lead with Verso math and keep the original
+docstring for comparison. Two declarations without
 a docstring, `DirichletLNonvanishingRightOfHalf` and `New.Data.targetDim_pos`, also use Verso
 statements. Proof blocks explain the formal argument. Each source link goes to the owning
 repository at its pinned revision, including TauCeti’s definition of height.
 
 The 26 Readers cover all 13 chapters, from the five public conclusions to Theorems A–C,
-the prime remainder’s poles and the determinant bound on colength. On the public half-plane
-card the Reader appears as **Prose statement**. The Lean mark offers **Docstring** as
-an extra layer. On the other 25 cards, open the Lean mark and choose **Show** or
+the prime remainder’s poles and the determinant bound on colength. In Chapters 1–6 the Reader
+appears as **Prose statement**. The Lean mark offers **Docstring** as an extra layer.
+On the 12 file-backed Reader cards in Chapters 7–13, open the Lean mark and choose **Show** or
 **Side by side** in the Reader row. Use **Back to Lean** to return.
 The ↔ link under the statement opens a review with a comparison of the Reader,
 the Lean signature and the adopted docstring. The comparison records what the reviewer checked.

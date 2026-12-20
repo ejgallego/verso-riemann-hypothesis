@@ -8,9 +8,8 @@ import Main
 
 /-
 Every statement retains its declaration’s own docstring via `leanDocstring`.
-The half-plane theorem leads with a separately reviewed Verso statement. The docstrings of `public_primitive_zeros` and
-`public_rh` are brief, so the paragraph before each states the full
-quantifiers. Proof prose paraphrases the `--` comments inside each Lean
+Five public conclusions lead with separately reviewed Verso statements.
+Proof prose paraphrases the `--` comments inside each Lean
 proof.
 Chapter intro: leading module docstring of `New/Main.lean`.
 -/
@@ -128,6 +127,9 @@ Use {bpref "grh_half_plane"}[the unconditional half-plane theorem].
 :::
 
 :::theorem "public_dirichlet_zeros" (parent := "public_conclusions") (lean := "LFunction_eq_zero_re") (leanDocstring := "LFunction_eq_zero_re")
+For every positive modulus $`N` and every Dirichlet character $`\chi` modulo $`N`,
+each zero $`s` of $`L(s,\chi)` in the strip $`0<\operatorname{Re}s<1`
+lies on the line $`\operatorname{Re}s=1/2`.
 :::
 
 :::proof "public_dirichlet_zeros" (uses := "grh_half_plane, dirichlet_reflection")
@@ -136,11 +138,12 @@ Apply the {bpref "dirichlet_reflection"}[Dirichlet reflection lemma] to
 :::
 
 The {bpref "public_dirichlet_zeros"}[strip assertion for all characters] specializes to
-primitive characters. For every $`N \ge 1` and every
-*primitive* Dirichlet character $`\chi` modulo $`N`, every zero $`s` of $`L(s, \chi)` with
-$`0 < \operatorname{Re} s < 1` has $`\operatorname{Re} s = 1/2`.
+primitive characters.
 
 :::theorem "public_primitive_zeros" (parent := "public_conclusions") (lean := "LFunction_eq_zero_re_of_isPrimitive") (leanDocstring := "LFunction_eq_zero_re_of_isPrimitive")
+For every positive modulus $`N` and every primitive Dirichlet character $`\chi`
+modulo $`N`, each complex zero $`s` of $`L(s,\chi)` with $`0<\operatorname{Re}s<1`
+has $`\operatorname{Re}s=1/2`.
 :::
 
 :::proof "public_primitive_zeros" (uses := "public_dirichlet_zeros")
@@ -148,10 +151,11 @@ Apply the {bpref "public_dirichlet_zeros"}[strip theorem for every Dirichlet cha
 given primitive character.
 :::
 
-In Mathlib's statement of the Riemann Hypothesis, every zero $`s` of $`\zeta` outside
-$`\{1\}\cup\{-2(n+1):n\in\mathbb{N}\}` has $`\operatorname{Re}s=1/2`.
-
 :::theorem "public_rh" (parent := "public_conclusions") (lean := "riemannHypothesis") (leanDocstring := "riemannHypothesis")
+The Riemann hypothesis holds in Mathlib’s formulation. Every zero $`s` of $`\zeta`
+other than $`s=1` and the negative even integers $`-2,-4,-6,\ldots`
+has $`\operatorname{Re}s=1/2`. Mathlib defines $`\zeta` on all of $`\mathbb C`
+and explicitly excludes $`s=1`, where the classical function has its pole.
 :::
 
 :::proof "public_rh" (uses := "grh_half_plane, zeta_reflection")
@@ -160,6 +164,8 @@ Apply the {bpref "zeta_reflection"}[zeta reflection lemma] to
 :::
 
 :::theorem "public_zeta_zeros" (parent := "public_conclusions") (lean := "riemannZeta_eq_zero_re") (leanDocstring := "riemannZeta_eq_zero_re")
+Every zero $`s` of the Riemann zeta function $`\zeta` other than $`s=1` and the
+trivial zeros $`-2,-4,-6,\ldots` has $`\operatorname{Re}s=1/2`.
 :::
 
 :::proof "public_zeta_zeros" (uses := "public_rh")

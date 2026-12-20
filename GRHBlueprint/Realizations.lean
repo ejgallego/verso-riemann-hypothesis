@@ -4,15 +4,20 @@ namespace GRHBlueprint.Realizations
 
 open Lean Elab Command Informal.Realizations
 
-/-- Nodes with a Reader correspondence, including the authored half-plane statement. -/
-def readerLabels : Array Name := #[
+/-- Nodes with a Reader correspondence, authored in their chapter blocks. -/
+private def authoredReaders : Array Name := #[
   `public_half_plane, `public_dirichlet_zeros, `public_primitive_zeros, `public_rh,
   `public_zeta_zeros, `main_inequality, `short_span, `upper_chain_datum, `one_sided_bound,
-  `one_sided_criterion, `short_index, `seesaw_identity, `enough_forms, `good_poincare_spread,
+  `one_sided_criterion, `short_index, `seesaw_identity, `enough_forms, `good_poincare_spread]
+
+private def fileReaders : Array Name := #[
   `long_forms, `chain_determinant_factorization, `exchange_identity, `one_lift_height,
   `eventually_exists_data, `total_remainder_eq, `covolume_add_index_nonneg,
   `integral_prime_remainder, `polar_prime_remainder, `prime_remainder_window,
   `height_volume_div, `colength_of_det]
+
+/-- All Reader correspondences, in registration order. -/
+def readerLabels : Array Name := authoredReaders ++ fileReaders
 
 private def project : Name := `GRHBlueprint
 
@@ -51,58 +56,59 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "Unfolded the Lean proposition. The Verso statement covers every positive modulus, character " ++
     "and complex argument in the strict half-plane. It excludes exactly the principal character at one."),
   (`public_dirichlet_zeros,
-    "vbp-binding-sha256-v6:60bbc5c2ab95506461e3f882715194be5cd9132604085335ca0ed930be50e64c",
+    "vbp-binding-sha256-v6:222fdaabcc0a2a8f423bca3ce55221e6335c5226f9d396e91feed9736c4ef3cd",
     "Unfolded the named proposition and checked all positive moduli, all Dirichlet characters, both " ++
     "strict strip bounds, and the critical-line conclusion."),
   (`public_primitive_zeros,
-    "vbp-binding-sha256-v6:6941eb282908e8a971a3df9c5ec47df647ebeb272aa025b2c8b89d2e75a84e5e",
+    "vbp-binding-sha256-v6:4c56942fa8764d65f9a49d34fadf8621777ae3559182682ab976e741865990d6",
     "Unfolded the named proposition and checked that primitivity restricts the characters while both " ++
     "strip bounds remain strict."),
   (`public_rh,
-    "vbp-binding-sha256-v6:bd6d88b01b904769a293d522ee8f2fae059c2a2545ca2c6f8d97a27c8121cb29",
+    "vbp-binding-sha256-v6:132f5ae140fe61820e1d9177e244bf6a4b91a1d262d4f7a4c1279f80014c9d36",
     "Unfolded Mathlib's Riemann hypothesis and checked its exclusions of one and −2(n + 1) and the " ++
     "critical-line conclusion for all remaining zeros."),
   (`public_zeta_zeros,
-    "vbp-binding-sha256-v6:de882c4aa6892d937e24e9c4631cdf028059f650ccdfff83ce3ee1431367d737",
+    "vbp-binding-sha256-v6:911749a4f91d05eb46fbe5f9b53c64d2227597866c680307d427b061096774fd",
     "Unfolded the explicit zeta-zero proposition and checked its exclusions of one and −2(n + 1) and " ++
     "its real-part conclusion."),
   (`main_inequality,
-    "vbp-binding-sha256-v6:114b2015796d7304dbec562b18d1285dac7b6e00b28dc9f40ed3596299afd3b1",
+    "vbp-binding-sha256-v6:90e84b92e27d4686ae04f18bb5f5d118877a8f55730fcb79f9ec39687e145ba6",
     "Checked the admissible parameters and four scale inequalities, the signed prime-sum remainder, " ++
     "and the fifth power of the logarithm in the bound."),
   (`short_span,
-    "vbp-binding-sha256-v6:2b32da418598c552528434482cd31ba08166bbe0db5c86b73d803fbf9ae8fef9",
+    "vbp-binding-sha256-v6:3c16eebc2caa7f6862ef11e43db44bca4e43a3b386db679b6f02d3b26e43f7bb",
     "Checked the complex span, integrality at every prime and place, all elements of the chosen group, " ++
     "and the squared lift-coordinate norm after each field automorphism with its fourth-power error."),
   (`upper_chain_datum,
-    "vbp-binding-sha256-v6:123e6a4b2aca4720d07c8e9cd0c9795b02771d108b595d70d15848ea520c3859",
-    "Checked the principal level p₀p₁, vanishing away from Mq, cleared integrality away from q, " ++
+    "vbp-binding-sha256-v6:bbd581ba786e9759a3b793ca8fa2a04dfd0a477d2794ebaf243902fde6600963",
+    "Checked the structure and its inherited conditions for the principal level M = p₀p₁. " ++
+    "Verified vanishing away from Mq, cleared integrality away from q, " ++
     "denominator one, the empty-Q bound for every field automorphism, and joint twisted invariance."),
   (`one_sided_bound,
-    "vbp-binding-sha256-v6:8348483e365174edcddaf0a9489f9d440d990098ccfd060c56119d7189e5e9be",
+    "vbp-binding-sha256-v6:902ab6fd221407d34d2b94c1057658220f2036681ff244e8698ed8db428d83fc",
     "Checked the congruence for the prime d, the centering at c_q(d), and the coefficient " ++
     "128φ(q₀) + 32 and exponent −1/2 + ε on the real tail."),
   (`one_sided_criterion,
-    "vbp-binding-sha256-v6:92b949eedf4fa6fcd22e00f69c20e091ee976cd1a1b8c03fc0e31705652a8ada",
+    "vbp-binding-sha256-v6:2b19097775269bf76e36d25f0bc488a02ad63111503386a04129ababc6ccb4eb",
     "Checked that both A and the real-tail threshold may depend on the prime d. The conclusion " ++
     "covers every character modulo q₀ and excludes ρ = 1 throughout the strict half-plane Re ρ > " ++
     "β."),
   (`short_index,
-    "vbp-binding-sha256-v6:cb6f009de28ed56a0337298af853992109e8d8c23de9bcfff79e230164729288",
+    "vbp-binding-sha256-v6:ba68b3f13c90b3251d160a9f5d836d3d8076c1d7664586958e44b3c028309f64",
     "Checked the integral ramified source at every prime and place, the freedom to choose a " ++
     "translate for each family member, and the exact logarithmic index budget with a common " ++
     "carrying matrix for all twists allowed at each place."),
   (`seesaw_identity,
-    "vbp-binding-sha256-v6:ad04b48ef404904bcf121c763b3ac92a9ab9f89d62d17d6b5327f91f07191543",
+    "vbp-binding-sha256-v6:2964176798972a9a47efd9b719bf4d2a8e1e0c642dee1291e5ab492b26a8ff41",
     "Checked the Poincaré choices, allowable twists, one scalar shared across twists, and the " ++
     "twist-dependent chain datum and equality for every ramified source form."),
   (`enough_forms,
-    "vbp-binding-sha256-v6:58f512104d0c21f276e05faae1df2332757e03da38568fcd23e3dcf991181d70",
+    "vbp-binding-sha256-v6:9feadd8d461140d257b1650c967f754bd2bdfe38362620e60ff3ae61dfe29b3b",
     "Checked positivity of the target dimension, the factor 5 d_T log(1 + 2b²) in the budget, and " ++
     "the (1 − 4/b²)d_T bound for the span of normalized images of the ramified source."),
   (`good_poincare_spread,
-    "vbp-binding-sha256-v6:0d56f38cdd053be0a7df4a9cf16f5b32d5fe3b152ecd8ef618b5a0ab306394d5",
-    "Unfolded the spreading condition and checked the full source, the translate of the scaled " ++
+    "vbp-binding-sha256-v6:a876187a916857b5a4b0d8df7d37f438a6e0586e0a75698023cacd551e606afa",
+    "Unfolded the spreading condition and checked the full source, translation before the scaled " ++
     "good projection, and the exact preimage bound with error 3/(16b²)."),
   (`long_forms,
     "vbp-binding-sha256-v6:fc929a5d938e82bee47fcd4504a635567daad071c49dedd10c7fbd570c2e1b54",
@@ -169,7 +175,6 @@ private def readerReviewId (label : Name) : Name :=
 
 run_cmd liftCoreM do
   Authoring.configureProject project
-  let fileReaders := readerLabels.filter (· != `public_half_plane)
   Authoring.stage `readerStatements {
     sources := fileReaders.map fun label => { key := readerDocument label, format := `reader }
     realizations := fileReaders.map fun label =>
@@ -177,7 +182,7 @@ run_cmd liftCoreM do
       { key := statement label project `reader, context := doc.context,
         body := .materialized #[] #[doc] }
     translations := readerLabels.map fun label =>
-      let format := if label == `public_half_plane then `verso else `reader
+      let format := if authoredReaders.contains label then `verso else `reader
       { key := readerLink label, kind := .correspondence,
         source := #[{ realization := statement label project format }],
         target := #[{ realization := nativeRealization label },

@@ -135,6 +135,16 @@ projection gives the claimed error $`5b^{-4}D_X`.
 :::
 
 :::theorem "good_poincare_spread" (lean := "New.Data.isSpread_goodPoincare") (leanDocstring := "New.Data.isSpread_goodPoincare") (uses := "admissible_data") (parent := "second_moment")
+For admissible data, let $`\bar G` be the chosen finite group and $`\mathcal P`
+the unscaled Poincaré map from the full source space to forms on $`Y_0`.
+For $`s\in\bar G`, form $`B_s` by applying $`\mathcal P`, translating by $`s`,
+projecting onto the good forms in the target and multiplying by $`|\bar G|`.
+Let $`D_X` be the dimension of the full source, $`d_T` the dimension of the
+target and $`b` the weight at the $`b`-places. All dimensions are over $`\mathbb C`.
+
+For every target subspace $`F`, write $`\alpha=\dim F/d_T`. There is an element
+$`s\in\bar G` for which
+$$`\dim B_s^{-1}(F)\le\left(\frac{1+\alpha}{2}+\frac{3}{16b^2}\right)D_X.`
 :::
 
 :::proof "good_poincare_spread" (uses := "filling_data, target_weighted_second_moment, good_poincare_near_isometry")

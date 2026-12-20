@@ -4,8 +4,8 @@ import VersoBlueprint
 import Main
 
 /-
-Statements are adopted from each declaration's own `/-- … -/` docstring
-(`leanDocstring`). Proof prose paraphrases the `--` comments inside each
+Theorems A and B lead with reviewed Verso statements and retain their
+declarations’ docstrings. Proof prose paraphrases the `--` comments inside each
 Lean proof.
 Chapter intro: leading module docstring of `New/Reduction/ShortAndEnough.lean`.
 -/
@@ -49,6 +49,21 @@ so the local lift estimate seeks valuation at least $`g_p-e_p`. The budget for t
 losses is $`S_3=f a(\log b)^3`.
 
 :::theorem "short_span" (lean := "New.Data.span_short_integralRamified_eq_top") (leanDocstring := "New.Data.span_short_integralRamified_eq_top") (uses := "admissible_data, main_amount, total_remainder, ramified_source_forms") (parent := "upper_bound")
+For any admissible data, the complex space of ramified source forms is spanned
+by forms $`\phi` satisfying two conditions. First, $`\phi` is integral at every
+$`\ell`-adic place of $`\mathbb C` for every prime $`\ell`. Second, for every
+element $`s` of the chosen finite group $`\bar G` and every field automorphism
+$`\sigma` of $`\mathbb C`,
+$$`\begin{aligned}
+&\|\Theta_1(P_s\phi)\|_\sigma^2\\
+&\quad\le\exp\bigl(M-mR+f a(\log b)^4\bigr).
+\end{aligned}`
+
+Here $`P_s=s\mathfrak p` is the normalized Poincaré map and $`\Theta_1` is the
+chain of $`m` untwisted lifts. Compute the norm from the lift coordinates after
+applying $`\sigma`. The main amount is $`M` and $`R` is the total prime-sum
+remainder at the $`a`-places. The number of infinite places is $`f`,
+the long order is $`a=xb` and the weight at the $`b`-places is $`b`.
 :::
 
 :::proof "short_span" (uses := "short_ramified_span, upper_chain_datum, composite_lift, composite_lift_archimedean_size, good_projection_size, seesaw_identity, allowed_loss_budget")
@@ -82,6 +97,25 @@ the next estimate starts with their integral source preimages and bounds the fin
 of making the images integral.
 
 :::theorem "short_index" (lean := "New.Data.indexLe_normalizedPoincare") (leanDocstring := "New.Data.indexLe_normalizedPoincare") (uses := "index_le, admissible_data, target_lattice, ramified_source_forms") (parent := "upper_bound")
+For admissible data, let $`T` be any finite subset of the chosen group $`\bar G`
+and $`y` a finite family of target forms. For each $`y_i` suppose there are
+$`s\in T` and a ramified source form $`\phi`, integral at every $`\ell`-adic place
+of $`\mathbb C` for every prime $`\ell`, such that $`y_i=P_s\phi`.
+Here $`P_s=s\mathfrak p` is the normalized Poincaré map. Both $`s` and $`\phi`
+may vary with $`i`.
+
+Then the logarithmic index of $`y` in the target lattice is at most
+$$`|T|\cdot\dim_{\mathbb C}(\mathrm{src})\cdot 2 f a(\log b)^3.`
+Here $`\mathrm{src}` is the ramified source space, $`f` counts the infinite
+places, $`a=xb` is the long order and $`b` is the weight at the $`b`-places.
+
+This means that we can choose nonnegative losses $`e(\ell)` so that
+$`\sum_{\ell\in S}e(\ell)\log\ell` is at most this bound for every finite set
+$`S` of primes. At each $`\ell`-adic place, some square matrix over the local
+integer ring has determinant of valuation at most $`e(\ell)` and combines the
+family into forms whose lifted images are integral there for every $`m`-fold
+twist with modulus norm prime to $`\ell`. The same matrix works for all those
+twists, where $`m` is the number of lifts.
 :::
 
 :::proof "short_index" (uses := "index_le_card_mul, composite_lift_local_divisibility, allowed_loss_budget, index_le_of_colength, good_projection_integral, seesaw_identity")
@@ -107,6 +141,14 @@ member of the family to a translate whose image contains it and
 :::
 
 :::theorem "enough_forms" (lean := "New.Data.enough_forms") (leanDocstring := "New.Data.enough_forms") (uses := "admissible_data, ramified_source_forms") (parent := "second_moment")
+For admissible data, the complex target space has dimension $`d_T>0`.
+Write $`d_{\mathrm{src}}` for the complex dimension of the ramified source
+and $`P_s=s\mathfrak p` for the normalized Poincaré map for $`s` in the
+chosen finite group $`\bar G`. There is a finite subset $`T\subseteq\bar G` with
+$$`|T|\,d_{\mathrm{src}}\le 5d_T\log(1+2b^2)`
+such that the complex span of the images of the ramified source under the
+maps $`P_s` for $`s\in T` has dimension at least $`(1-4/b^2)d_T`.
+Here $`b` is the weight at the $`b`-places.
 :::
 
 :::proof "enough_forms" (uses := "spanning_target_positive, few_normalized_translates")

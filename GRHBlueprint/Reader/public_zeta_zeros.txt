@@ -1,2 +1,0 @@
-Every zero s of the Riemann zeta function ζ other than s = 1 and the
-trivial zeros −2, −4, −6, … has Re(s) = 1/2.

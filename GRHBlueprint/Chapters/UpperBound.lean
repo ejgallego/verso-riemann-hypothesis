@@ -64,6 +64,25 @@ modulus. When the twist has empty ramification set, the sum of their absolute va
 after every field automorphism of the complex numbers.
 
 :::definition "upper_chain_datum" (lean := "New.Data.IsChainDatum") (leanDocstring := "New.Data.IsChainDatum") (uses := "admissible_data") (parent := "upper_bound")
+Fix admissible data and a weight-zero twist. Let $`Q` be its set of tame
+ramification places, $`q` the product of their norms and $`M=p_0p_1` the
+principal level. In the main inequality $`M` denotes the main amount instead.
+A finitely supported family of complex coefficients $`\Psi` on tuples of
+translations is a chain datum precisely when the following conditions hold.
+
+Every tuple in its support vanishes at finite places away from $`Mq`.
+Multiplying its coordinates by $`\overline{\pi_M}`, the conjugate of the
+chosen level element, makes them integral at every finite place away from $`q`.
+The coefficients themselves are integral away from $`q`, with denominator $`1`.
+
+If $`Q=\varnothing`, every field automorphism $`\sigma` of $`\mathbb C` satisfies
+$$`\sum_t|\sigma(\Psi(t))|\le M^{3 f m n_m^2},`
+where $`f` counts the infinite places, $`m` is the number of lifts and $`n_m`
+is the final rank.
+
+Finally, form the sum of the translated and glued vacuum tensors with
+coefficients $`\Psi(t)`. The levels on $`X_0` through $`X_{m-1}` must jointly
+fix this tensor under the twist’s Weil actions, with the identity acting on $`X_m`.
 :::
 
 :::definition "composite_lift" (lean := "New.Data.compositeLift") (leanDocstring := "New.Data.compositeLift") (uses := "admissible_data") (parent := "upper_bound")
@@ -72,6 +91,31 @@ after every field automorphism of the complex numbers.
 {grh_figure "seesaw"}
 
 :::theorem "seesaw_identity" (lean := "New.Data.seesaw_identity") (leanDocstring := "New.Data.seesaw_identity") (uses := "admissible_data, ramified_source_forms, upper_chain_datum, composite_lift") (parent := "upper_bound")
+Fix admissible data with $`m` lifts. Choose a complex-linear functional $`t`
+on the Weyl coefficient space of forms on $`X_0` and an archimedean point
+$`g` of $`U(Y_0)`. Write $`\mathcal P` for the Poincaré map from forms on
+$`X_0` to forms on $`Y_0` defined by these choices.
+
+A twist $`\xi` is a weight-zero character of the automorphic quotient of
+$`U(1)` with tame part nontrivial exactly at a finite set $`Q` of finite
+places of the CM field $`E` specified by the data. The set $`Q` is disjoint
+from its conjugate. The product of its residue-field sizes is prime to
+$`p_0p_1N`, where $`p_0p_1` is the principal level and $`N` is the source level prime.
+
+There is a scalar $`c\in\mathbb C^\times`, fixed once the data, $`t` and $`g`
+are chosen, such that for every twist $`\xi` there is an admissible chain
+datum $`\Psi` for which every ramified source form $`\phi` satisfies
+$$`\Theta_\xi(\mathcal P\phi)=c\,U_{\xi,\Psi}(\phi).`
+Here $`\Theta_\xi` is the lower chain from $`Y_0` to $`Y_m`.
+The upper composite lift $`U_{\xi,\Psi}` runs from $`X_0` to $`X_m` using
+the sum of the translated vacuum tensors with coefficients $`\Psi`,
+then restricts the result to $`Y_m`.
+
+The datum $`\Psi` is a finitely supported function on tuples of finite
+adelic matrices, one matrix for each lift. The principal level and twist
+modulus constrain its support. Its coefficients must be integral away from
+the twist modulus and satisfy a size bound if $`Q=\varnothing`. The glued
+tensor must be invariant under the upper levels.
 :::
 
 :::proof "seesaw_identity"
