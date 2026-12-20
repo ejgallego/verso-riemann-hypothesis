@@ -80,7 +80,7 @@ The space character of a splitting character is its base change divided
 by the fixed Weil splitting character raised to the rank of the space.
 For every choice of splitting characters whose space characters on
 $`V` and $`V'` multiply to the inverse base change of $`\nu`, the same $`c`
-works for every matched pair $`\Phi,\Psi`.
+works for every matched pair $`\Phi,\Psi.`
 
 The integrals $`I_V` and $`I_{V'}` integrate the theta kernels for
 $`(u,\Phi)` and $`(v,\Psi)` over the automorphic quotients of $`U(V)` and

@@ -190,7 +190,7 @@ $$`\begin{aligned}
 &\quad=\sum_\psi\bigl(D_{\psi\chi_d}(s)-D_\psi(s)\bigr)-1
 \end{aligned}`
 and the sum runs over all characters $`\psi` modulo $`q`.
-With this centering constant, $`R_q(y)\to0` as $`y\to\infty`.
+With this centering constant, $`R_q(y)\to0` as $`y\to\infty.`
 :::
 
 :::proof "polar_prime_remainder" (uses := "lambda_k_residue_class, log_deriv_mean, integral_prime_remainder")

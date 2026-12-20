@@ -113,7 +113,7 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "twist ξʲ, the common integer exponent with real half-power, the pairwise factors inside the " ++
     "target-dimension power, and the single-lift ratios outside it."),
   (`exchange_identity,
-    "vbp-binding-sha256-v6:858bf4ced7ea48088b3a75f230c436dc6ffd21990a6d40e357c061113efede45",
+    "vbp-binding-sha256-v6:f7700ca60b806c9497b754420e5a195a6345a5ec6e20dacfbd0beef2e97f5148",
     "Checked the signed ranks and weights, the Schwartz vectors chosen before the modulus, and " ++
     "the nonzero scalar shared by all matched residue functions for that modulus and character. " ++
     "Its squared magnitude uses the distinct residue-field sizes and the partial Hecke factors."),
@@ -141,7 +141,7 @@ private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding 
     "Laplace kernel with its shift. Unfolded the signed remainder and logarithmic-derivative mean " ++
     "to verify the divisions by s and s − 1 and the placement of the centering term."),
   (`polar_prime_remainder,
-    "vbp-binding-sha256-v6:d09b440680d57afeaa883980fe18fc6bce3adcb7f064ce37fc0eda2106961a7a",
+    "vbp-binding-sha256-v6:65800f16dcd847d194cb88b9d4a77d4e583c54e40699bea93cc84938364934ee",
     "Checked the odd prime and coprimality hypotheses. Unfolded the polar-function predicate " ++
     "to check absolute convergence to the right of two, " ++
     "meromorphic continuation to the right of zero, and at most simple poles. Checked removal at " ++
