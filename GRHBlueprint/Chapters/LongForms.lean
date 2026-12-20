@@ -51,6 +51,30 @@ estimate controls the determinant ratio. Both enter the
 {grh_figure "long-forms"}
 
 :::theorem "long_forms" (parent := "determinant_bound") (lean := "New.Data.integral_forms_long") (leanDocstring := "New.Data.integral_forms_long") (uses := "index_le, covolume_le, admissible_data, target_lattice, main_amount")
+Fix admissible data with $`m` lifts. Write $`d_T` for the complex dimension of
+the target space of good forms on $`Y_0`, $`r` for the rank of $`Y_0` and
+$`k=r+1-m`. Let $`f` count the infinite places, $`b` be the weight at the
+chosen $`b`-places and $`x` the first cut-off. Put $`a=xb`. At each infinite
+place subtract the prime sum from the logarithmic size of the derivative,
+using that place’s weight as the order for both. Let $`h` be the sum of these
+differences. Set $`M=mkh`, the main amount, and $`S=f a(\log b)^4`.
+
+Take $`n` linearly independent target forms with $`n\ge (1-4/b^2)d_T`.
+Suppose $`c` bounds the logarithm of the squared covolume of their untwisted
+lifts after each field automorphism of $`\mathbb C` acts on the coordinates.
+In the rational Gram metric, the resulting Gram determinant has absolute
+value at most $`\exp(c)`.
+
+Suppose $`\delta` bounds the logarithmic index of these forms. Thus there are
+nonnegative losses $`e(\ell)`, one per prime, with
+$`\sum_{\ell\in F} e(\ell)\log\ell\le\delta` for every finite set $`F` of
+primes. For each prime $`\ell` and field isomorphism
+$`\iota:\mathbb C\to\overline{\mathbb Q_\ell}` there is a square matrix $`u`
+over the valuation ring with $`\|\iota(\det u)\|_\ell\ge\ell^{-e(\ell)}`.
+Its row combinations of the family lift integrally at $`\iota` under every
+$`m`-fold twist whose modulus norm is prime to $`\ell`. The matrix may depend
+on $`\iota`, but the same matrix serves all these twists. Then
+$$`d_T(M-3S)\le c+2\delta.`
 :::
 
 :::proof "long_forms" (uses := "long_forms_completion_cost")

@@ -5,9 +5,8 @@ import GRHBlueprint.Diagrams
 import Main
 
 /-
-Statements are adopted from each declaration's own `/-- … -/` docstring
-(`leanDocstring`). Proof prose paraphrases the `--` comments inside each
-Lean proof.
+Each declaration retains its docstring. The existence theorem leads with
+a reviewed Verso statement. Proof prose follows comments in the Lean proofs.
 Chapter intro: leading module docstrings of `New/Reduction/Data/AdmissibleData.lean`
 and `New/Reduction/IntegralTargetForms.lean`.
 -/
@@ -106,6 +105,34 @@ for large $`X`.
 :::
 
 :::theorem "eventually_exists_data" (lean := "New.eventually_exists_data") (leanDocstring := "New.eventually_exists_data") (uses := "admissible_data") (parent := "data_and_prime_sums")
+Fix a positive multiple $`q_0` of $`18480`, a prime $`d\equiv q_0/2-1\pmod{q_0}`
+and a real $`0<\varepsilon<1/100`. For every sufficiently large natural number
+$`x` there are admissible data with first cut-off $`x` and the following choices.
+
+The second cut-off is $`x_1=\lfloor\exp(x^{\varepsilon/6})\rfloor`.
+The weight $`b` is the least multiple of $`q_1x_1` strictly above
+$`\exp(x^\varepsilon)`. The number $`m` of lifts is the least power of $`2`
+at least $`\sqrt x`, and the target Hermitian rank $`r` is the least power
+of $`3` at least $`x^5`.
+
+Here $`q_1` is the order of the chosen root of unity $`\zeta_{q_1}`.
+The tower exponent $`s` satisfies $`2^s=m^{22}` and
+$$`q_1=q_0\cdot 3^{\lfloor\log_3 s\rfloor+5}\cdot 2^s.`
+The cut-offs and weight satisfy
+$$`\begin{aligned}
+\log x_1&\ge x^{\varepsilon/6}-1,\\
+x^\varepsilon&\le\log b\le x^\varepsilon+1,\\
+(\log b)^{100}&\le x,\\
+x^{1000}&\le x_1,\qquad x_1^{100}\le b.
+\end{aligned}`
+
+The data include a sparse set of infinite places in class $`-1` modulo
+$`q_0` with at least $`(q_1/q_0)/\log b` places. The principal level primes
+$`p_0\ne p_1` lie in $`[b^{10},b^{11}]` and the source level prime $`N` lies
+in its prescribed logarithmic interval. All three are $`1` modulo $`q_2^2`,
+where $`q_2=(q_0d)^{s+6}`. We have $`p_0p_1=\alpha\bar\alpha` for an algebraic
+integer $`\alpha` in $`K=\mathbb Q(\sqrt{-d})` and $`N=\beta\bar\beta` for
+an algebraic integer $`\beta` in $`E=K(\zeta_{q_1})`.
 :::
 
 :::proof "eventually_exists_data" (uses := "construct_admissible_choices, prime_windows")

@@ -73,6 +73,37 @@ Subtracting the latter removes the constant $`c_{q_0}`.
 :::
 
 :::lemma_ "total_remainder_eq" (lean := "New.Data.totalRemainder_eq") (leanDocstring := "New.Data.totalRemainder_eq") (uses := "admissible_data, prime_remainder, total_remainder") (parent := "data_and_prime_sums")
+Fix admissible data with quadratic prime $`d`, base modulus $`q_0`, cut-offs
+$`x,x_1` and $`a=xb`. Let $`\Phi_a` be the infinite places in class $`1`
+modulo $`q_0` and $`\Phi_b` the chosen sparse subset of those in class
+$`-1` modulo $`q_0`. The weight $`\kappa(\tau)` at an infinite place $`\tau`
+is $`b` on $`\Phi_b` and $`a/x_1` elsewhere.
+
+For a positive modulus $`q` coprime to $`d` let
+$`\lambda_q(n)=\Lambda(n)(1-(n/d))` when $`n\equiv1\pmod q` and zero
+otherwise. Here $`\Lambda` is the von Mangoldt function and $`(n/d)` is the
+Legendre symbol. For real $`y>0` write
+$$`\begin{aligned}
+R_q(y)&=\sum_{1\le n\le y}\lambda_q(n)\left(\frac1n-\frac1y\right)\\
+&\quad-\frac{\log y}{\varphi(q)}-c_q(d).
+\end{aligned}`
+Here $`\varphi` is Euler’s totient and $`c_q(d)` is the constant for which
+$`R_q(y)\to0` as $`y\to\infty`. Both $`\lambda_q` and $`R_q` use the same
+prime $`d`, including at $`q=q_0` and $`q=1`.
+
+For each $`\tau\in\Phi_a` subtract $`a(\log(a/\bar\kappa)+c_1(d))`
+from its order-$`a` prime sum
+$$`\sum_{1\le n\le a}\lambda_1(n)\left(\frac an-\kappa(-n\cdot\tau)\right)^+.`
+Here $`t^+=\max(t,0)` and $`\bar\kappa` is the geometric mean of the weights
+at all infinite places. Translate $`\tau` by the class of $`-n` modulo
+$`q_1`, the order of the chosen root of unity, to obtain $`-n\cdot\tau`.
+For a nonunit class use the identity, leaving $`\tau` unchanged.
+
+The sum $`R` of these signed differences over $`\Phi_a` is given by
+$$`\begin{aligned}
+R&=a|\Phi_b|\bigl(R_{q_0}(x)-R_{q_0}(x_1)\bigr)\\
+ &\quad+a|\Phi_a|R_1(x_1).
+\end{aligned}`
 :::
 
 :::proof "total_remainder_eq" (uses := "log_deriv_mean, prime_sum, main_prime_sum, sum_a_places_prime_sum")

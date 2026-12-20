@@ -5,11 +5,9 @@ import GRHBlueprint.Diagrams
 import Main
 
 /-
-Statements are adopted from each declaration's own `/-- … -/` docstring
-(`leanDocstring`). The paragraphs before `index_le` and
-`covolume_add_index_nonneg` are consumer prose stating the exact index
-convention and lower-bound hypotheses (astra-006), which the docstrings leave
-implicit. Proof prose follows astra-006's proof notes.
+All declarations retain their own docstrings. The two volume estimates
+lead with reviewed Verso statements. The paragraph before `index_le`
+states its index convention. Proof prose follows astra-006's notes.
 Chapter intro: leading module docstrings of
 `New/Reduction/Lattices/TwistedLattice.lean` and `New/Reduction/Lattices/Heights.lean`.
 -/
@@ -139,6 +137,45 @@ the height estimate.
 :::
 
 :::lemma_ "height_volume_div" (lean := "New.TwistedLattice.heightLe_volume_div") (leanDocstring := "New.TwistedLattice.heightLe_volume_div") (uses := "height_le, twisted_lattice, index_le, covolume_le, twisted_lattice_volume") (parent := "lattices_and_heights")
+Let $`y` and $`z` together form a basis of a finite-dimensional complex inner
+product space $`V` with a twisted lattice. Write $`n'` for the number of
+vectors in $`z`. Under the hypotheses below, the family of forward ratios
+$`Z(\xi_\iota)/Z(1)` has height at most
+$$`c+2\delta+n'b_{\mathrm{denom}}.`
+
+The lattice gives complex linear lifts $`\Theta_\xi` from $`V` to inner
+product spaces, allowed twists at each prime and integral submodules
+in the lift spaces at each $`\iota`. For every prime $`\ell` and field
+isomorphism $`\iota:\mathbb C\to\overline{\mathbb Q_\ell}` choose a twist
+$`\xi_\iota` allowed at $`\ell`. Write $`Z(\xi)` for the Gram determinant of
+the images of an orthonormal basis of $`V` under $`\Theta_\xi`, and $`1`
+for the trivial twist. The ratio is defined even for noninjective lifts,
+with $`x/0=0` when $`Z(1)=0`.
+
+For every field automorphism $`\sigma` of $`\mathbb C` apply $`\sigma` to the
+untwisted lift coordinates of the whole basis $`y,z`. Assume that the Gram
+matrix in the rational metric satisfies $`|\det\mathrm{Gram}|\le\exp(c)`.
+When the determinant is nonzero, $`c` bounds the logarithm of the squared
+covolume of the resulting family.
+
+Assume $`y` has logarithmic index at most $`\delta`. Thus there are
+nonnegative losses $`e(\ell)` with $`\sum_{\ell\in F} e(\ell)\log\ell\le\delta`
+for every finite set $`F` of primes. At each $`\iota` over $`\ell` a square
+matrix $`u` over the valuation ring satisfies
+$`\|\iota(\det u)\|_\ell\ge\ell^{-e(\ell)}`. Its row combinations of $`y`
+lift integrally at $`\iota` under every twist allowed at $`\ell`.
+
+For each $`\iota` suppose there is a nonzero complex number $`\gamma_\iota`
+such that every $`\gamma_\iota\Theta_{\xi_\iota}z_i` is integral both at
+$`\iota` and at $`\iota` composed with complex conjugation. The family
+$`|\gamma_\iota|^{-2}` must have height at most $`b_{\mathrm{denom}}`.
+
+A family $`v_\iota` has height at most $`H` if there are a nonzero complex
+multiplier $`A`, a real $`\alpha` and nonnegative reals $`h_\ell` with
+$`|\sigma(A)|\le\exp(\alpha)` for every field automorphism $`\sigma` of
+$`\mathbb C`, $`\|\iota(Av_\iota)\|_\ell\le\ell^{h_\ell}` for every $`\iota`
+over $`\ell` and $`\alpha+\sum_{\ell\in F}h_\ell\log\ell\le H` for every
+finite set $`F` of primes.
 :::
 
 :::proof "height_volume_div" (uses := "height_scaled_gram")
@@ -151,14 +188,48 @@ The clearing scalars cancel. Each $`G(\xi)` is $`Z(\xi)` times the Gram determin
 the basis in $`V`, so their ratio is the forward volume ratio.
 :::
 
-For the nonnegativity theorem below, the concatenation of the families $`y` and $`z`, of lengths
-$`n` and $`n'`, is a basis of $`V`. The untwisted lift $`\Theta_1` is injective, and every selected volume
-$`Z(\xi_\iota)` is nonzero. The twist $`\xi_\iota` is allowed at the prime of $`\iota`.
-At each pair $`\iota` a scalar $`\gamma_\iota\ne0` makes each $`\gamma_\iota \Theta_{\xi_\iota}z_i` integral at both $`\iota` and $`\bar\iota`.
-The trivial lifts of $`z_i` have squared norms at most $`e^{b_{\mathrm{short}}}` after applying
-any field automorphism of $`\mathbb{C}` to their coordinates.
-
 :::theorem "covolume_add_index_nonneg" (lean := "New.TwistedLattice.covolume_add_index_nonneg") (leanDocstring := "New.TwistedLattice.covolume_add_index_nonneg") (uses := "height_le, twisted_lattice, index_le, norm_sq_at, covolume_le, twisted_lattice_volume") (parent := "lattices_and_heights")
+Let a twisted lattice on a finite-dimensional complex inner product space
+have injective untwisted lift. Write $`\Theta_\xi` for the lift at twist
+$`\xi` and $`1` for the trivial twist. Let $`y` and $`z` together form a basis
+with $`n'` vectors in $`z`. For every prime $`\ell` and field isomorphism
+$`\iota:\mathbb C\to\overline{\mathbb Q_\ell}` choose a twist $`\xi_\iota`
+allowed at $`\ell`. Let $`Z(\xi)` be the Gram determinant of the images of an
+orthonormal basis under $`\Theta_\xi`. Assume $`Z(\xi_\iota)\ne0` for each $`\iota`.
+
+Suppose $`c` bounds the logarithm of the squared covolume of the untwisted
+lifts of $`y` after each field automorphism of $`\mathbb C` acts on their
+coordinates. In the rational Gram metric the resulting Gram determinant
+has absolute value at most $`\exp(c)`.
+
+Assume $`y` has logarithmic index at most $`\delta`. Thus there are
+nonnegative losses $`e(\ell)` with $`\sum_{\ell\in F} e(\ell)\log\ell\le\delta`
+for every finite set $`F` of primes. At each $`\iota` over $`\ell` a square
+matrix $`u` over the valuation ring satisfies
+$`\|\iota(\det u)\|_\ell\ge\ell^{-e(\ell)}`. Its row combinations of $`y`
+lift integrally at $`\iota` under every twist allowed at $`\ell`.
+
+At each $`\iota` assume a nonzero complex $`\gamma_\iota` clears the
+denominators of every $`\Theta_{\xi_\iota}z_i` both at $`\iota` and at
+$`\iota` composed with complex conjugation. After any field automorphism
+acts on the coordinates of any untwisted lift $`\Theta_1 z_i`, its squared
+norm in the rational Gram metric is at most $`\exp(b_{\mathrm{short}})`.
+
+Suppose the families $`|\gamma_\iota|^{-2}` and $`Z(1)/Z(\xi_\iota)` have
+height at most $`b_{\mathrm{denom}}` and $`b_{\mathrm{volume}}` respectively.
+
+A family $`v_\iota` has height at most $`H` if there are a nonzero complex
+multiplier $`A`, a real $`\alpha` and nonnegative reals $`h_\ell` with
+$`|\sigma(A)|\le\exp(\alpha)` for every field automorphism $`\sigma` of
+$`\mathbb C`, $`\|\iota(Av_\iota)\|_\ell\le\ell^{h_\ell}` for every $`\iota`
+over $`\ell` and $`\alpha+\sum_{\ell\in F}h_\ell\log\ell\le H` for every
+finite set $`F` of primes.
+
+Then
+$$`\begin{aligned}
+0&\le c+2\delta+b_{\mathrm{volume}}\\
+&\quad+n'(b_{\mathrm{short}}+b_{\mathrm{denom}}).
+\end{aligned}`
 :::
 
 :::proof "covolume_add_index_nonneg" (uses := "height_nonneg_one, covolume_le_of_norm_sq_at_le, height_volume_div")

@@ -71,6 +71,16 @@ so their exponents add.
 :::
 
 :::lemma_ "colength_of_det" (lean := "New.ColengthDvd.of_det_dvd") (leanDocstring := "New.ColengthDvd.of_det_dvd") (uses := "colength_dvd") (parent := "lattices_and_heights")
+Let $`O` be a commutative ring with total divisibility, so for any two
+elements of $`O` one divides the other. Let $`A` be a square matrix indexed
+by a finite set $`I`. Suppose $`\det A\mid z` in $`O` and the image of $`A`
+acting on column vectors lies in an $`O`-submodule $`L` of $`O^I`.
+Then $`L` has colength dividing $`z` in $`O^I`.
+
+This means that for every finite family $`v_1,\ldots,v_n` in $`O^I`
+there is an $`n\times n` matrix $`B` over $`O` with $`\det B\mid z` such
+that for every $`1\le i\le n`,
+$$`\sum_{j=1}^n B_{ij}v_j\in L.`
 :::
 
 :::proof "colength_of_det" (uses := "colength_trans")

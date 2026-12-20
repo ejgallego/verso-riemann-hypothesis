@@ -61,7 +61,6 @@ class Case:
     mutate: Callable | None = None
     files: Callable | None = None
     catalog_change: Callable | None = None
-    reader_change: Callable | None = None
     chapter_change: Callable | None = None
     figures: bool = False
 
@@ -145,7 +144,7 @@ def run(index):
     case = CASE_LIST[index]
     with tempfile.TemporaryDirectory(dir=FIXTURE.work) as tmp:
         root = Path(tmp)
-        site, catalog, reader = FIXTURE.site, FIXTURE.catalog, audit.READER_ROOT
+        site, catalog = FIXTURE.site, FIXTURE.catalog
         if case.files:
             site = root / "site"
             overlay = CaseFiles(site / "html-multi")
@@ -156,11 +155,6 @@ def run(index):
             case.catalog_change(data)
             catalog = root / "catalog.json"
             catalog.write_text(json.dumps(data), encoding="utf-8")
-        if case.reader_change:
-            reader = root / "Reader"
-            shutil.copytree(audit.READER_ROOT, reader)
-            case.reader_change(reader)
-
         chapters = audit.CHAPTER_ROOT
         if case.chapter_change:
             chapters = root / "Chapters"
@@ -171,7 +165,7 @@ def run(index):
             row = answer(*args)
             return case.mutate(args, row) if case.mutate else row
 
-        with (patch.object(audit, "query", query), patch.object(audit, "READER_ROOT", reader),
+        with (patch.object(audit, "query", query),
               patch.object(audit, "CHAPTER_ROOT", chapters), contextlib.redirect_stdout(io.StringIO())):
             try:
                 audit.main(["--site", str(site), "--catalog", str(catalog)], read_text=FIXTURE.read_text,
@@ -302,10 +296,10 @@ def redirect_lean_comparison_slot(case_file):
         'data-bp-preview-slot="Informal.LeanCodePreview.New.Data.integral_forms_long"', text))
 
 
-def corrupt_reader_file(case_file):
-    name = audit.document_file((audit.READER_ROOT / "long_forms.txt").read_text())
+def corrupt_docstring_file(case_file):
+    name = audit.document_file(audit.source_docstring(FIXTURE.nodes["long_forms"]["source"], "GRH"))
     path = case_file("-verso-data/documents/" + name)
-    path.write_text(path.read_text().replace("log", "lag", 1))
+    path.write_bytes(path.read_bytes() + b"!")
 
 
 def redirect_colength_comparison_markdown(case_file):
@@ -319,11 +313,11 @@ def redirect_colength_comparison_markdown(case_file):
                   lambda text: re.subn(re.escape(address("colength_of_det")), address("colength_trans"), text))
 
 
-def unwrap_reader_comparison(case_file):
+def redirect_reader_comparison(case_file):
     edit_template(case_file("Integral-forms-are-long/index.html"),
                   'id="bp-compare=long_forms/long_forms-readerCorrespondence"',
-                  lambda text: re.subn(r'class="bp_comparison_document bp_comparison_document_prose"',
-                                       'class="bp_comparison_document"', text))
+                  lambda text: re.subn('data-bp-preview-slot="long_forms--statement"',
+                                       'data-bp-preview-slot="main_inequality--statement"', text))
 
 
 def alter_cached_lean_signature(case_file):
@@ -457,7 +451,7 @@ def change_typed_link(case_file):
 def change_adopted_panel(case_file):
     path = case_file("-verso-data/blueprint-html-cache.json")
     data = audit.load_json(path)
-    entry = next(row for row in data["entries"] if row["key"] == "long_forms--statement")
+    entry = next(row for row in data["entries"] if row["key"] == "chain_gram--statement")
     entry["codeOverrides"][0][1] = ""
     path.write_text(json.dumps(data), encoding="utf-8")
 
@@ -481,7 +475,12 @@ def edit_typed_list(case_file, label, change):
         group = next(block for block in blocks if block["kind"] == "ul")
         change(group)
 
-    edit_typed_record(case_file, "bodies", f"{label}--statement", edit_blocks)
+    if label == "covolume_add_index_nonneg":
+        # Its four bullets now belong to the Lean docstring, behind the Verso headline.
+        edit_typed_record(case_file, "snippets", FIXTURE.nodes[label]["decl"],
+                          lambda snippet: edit_blocks(snippet["docstring?"]["value"]))
+    else:
+        edit_typed_record(case_file, "bodies", f"{label}--statement", edit_blocks)
 
 
 def demote_display(blocks):
@@ -509,9 +508,9 @@ def list_items_to_paragraphs(html):
 
 
 def flatten_chapter_list(case_file):
-    page = case_file("Twisted-lattices/index.html")
+    page = case_file("The-determinant-lower-bound/index.html")
     text = page.read_text(encoding="utf-8")
-    body = audit.statement_body(text, "covolume_add_index_nonneg")
+    body = audit.statement_body(text, "chain_gram")
     assert body and "<li" in body
     page.write_text(text.replace(body, list_items_to_paragraphs(body), 1), encoding="utf-8")
 
@@ -1386,22 +1385,25 @@ CASES = [
     ("both cached Lean signature layouts change the power of log b",
      r"main_inequality: attached Lean comparison preview must contain the exact owning declaration signature",
      None, alter_cached_lean_signature),
-    ("per-document Reader file altered independently of manifest",
-     r"long_forms: missing or changed document file for reader.statement",
-     None, corrupt_reader_file),
+    ("retired Reader file remains in generated documents",
+     r"captured document files: extra .*retired-reader.txt", None,
+     lambda d: d("-verso-data/documents/retired-reader.txt").write_text("Obsolete Reader")),
+    ("per-document Docstring file altered independently of manifest",
+     r"long_forms: missing or changed document file for docstring.statement",
+     None, corrupt_docstring_file),
     ("colength comparison loads another valid rendered Markdown statement",
      r"colength_of_det: comparison must open its own Lean signature and rendered Markdown previews",
      None, redirect_colength_comparison_markdown),
-    ("Chapter 11 polar remainder loses its Reader menu",
-     r"polar_prime_remainder inventory realizations: .*missing.*reader.statement",
+    ("Chapter 11 polar remainder loses its Docstring menu",
+     r"polar_prime_remainder inventory realizations: .*missing.*docstring.statement",
      None, lambda d: edit(d("Weighted-prime-remainders-and-their-poles/index.html"),
-                          'data-bp-popup-opens="bp-realization=polar_prime_remainder/reader.statement"', 'data-bp-inert-switcher')),
+                          'data-bp-popup-opens="bp-realization=polar_prime_remainder/docstring.statement"', 'data-bp-inert-switcher')),
     ("forward volume-ratio Reader evidence marked stale",
      r"height_volume_div: Reader correspondence lacks current passing Astra evidence",
      on("height_volume_div", "realizations", stale_reader_evidence), None),
-    ("Reader comparison loses its prose class",
-     r"long_forms: comparison Reader text must occupy a wrapped prose document",
-     None, unwrap_reader_comparison),
+    ("Reader comparison opens another Reader",
+     r"long_forms: comparison must open its own Lean signature and rendered Markdown previews",
+     None, redirect_reader_comparison),
     ("prose style retains the code font",
      r"The-main-inequality/index.html: comparison prose must wrap in the proportional text font",
      None, lambda d: edit(d("The-main-inequality/index.html"),
@@ -1410,7 +1412,7 @@ CASES = [
     ("Reader inventory button loses its accessible dialog type",
      r"long_forms: inventory button must expose its closed dialog", None,
      lambda d: edit(d("Integral-forms-are-long/index.html"),
-                    'reader.statement" aria-haspopup="dialog"', 'reader.statement" aria-haspopup="menu"')),
+                    'long_forms/docstring.statement" aria-haspopup="dialog"', 'long_forms/docstring.statement" aria-haspopup="menu"')),
     ("direct popup hash no longer mounts the VIR controller",
      r"VIR popup bridge lacks target.matches", None,
      lambda d: edit(d("-verso-data/Commands/page-ui-vir.mjs"), 'target.matches("button[data-bp-popup]")', "false")),
@@ -1458,22 +1460,19 @@ CASES = [
      r"index_le: adopted Markdown document key",
      on("index_le", "realizations", swap_same_file_document), None),
     ("typed list item of covolume_add_index_nonneg removed",
-     r"covolume_add_index_nonneg: typed statement list items differ from the source bullets \(3 vs 4\)",
+     r"covolume_add_index_nonneg: typed Lean panel docstring differs from its owning source",
      None, lambda d: edit_typed_list(d, "covolume_add_index_nonneg", lambda ul: ul["value"].pop())),
     ("typed list flattened to paragraphs, every word kept",
-     r"covolume_add_index_nonneg: typed statement list items differ from the source bullets \(0 vs 4\)",
+     r"covolume_add_index_nonneg: typed Lean panel docstring differs from its owning source",
      None, lambda d: edit_typed_list(d, "covolume_add_index_nonneg", flatten_typed_list)),
     ("typed chain_gram list flattened to paragraphs, every word kept",
      r"chain_gram: typed statement list items differ from the source bullets \(0 vs 2\)",
      None, lambda d: edit_typed_list(d, "chain_gram", flatten_typed_list)),
-    ("typed short_span display changed to inline math",
-     r"short_span: typed statement body differs from the reviewed Verso source",
-     None, lambda d: edit_typed_record(d, "bodies", "short_span--statement", demote_display)),
     ("chapter <li> items flattened to <p>, every word kept",
-     r"covolume_add_index_nonneg: Twisted-lattices/index.html statement list items differ "
-     r"from the source bullets \(0 vs 4\)", None, flatten_chapter_list),
+     r"chain_gram: The-determinant-lower-bound/index.html statement list items differ "
+     r"from the source bullets \(0 vs 2\)", None, flatten_chapter_list),
     ("same-count move of item 2 opening phrase to item 1",
-     r"covolume_add_index_nonneg: typed statement list items differ from the source bullets \(4 vs 4\)",
+     r"covolume_add_index_nonneg: typed Lean panel docstring differs from its owning source",
      None, lambda d: edit_typed_list(d, "covolume_add_index_nonneg", move_item_boundary)),
     ("Markdown document project changed", r"public_half_plane: invalid realization metadata for docstring",
      on("public_half_plane", "realizations", lambda r: realization(r, "markdown").update(project="Other")), None),
@@ -1494,7 +1493,7 @@ CASES = [
     ("typed body chunk bytes no longer match the address",
      r"bodies: content revision mismatch", None,
      lambda d: edit_typed_record(d, "bodies", "public_half_plane--statement", lambda blocks: None)),
-    ("adopted code override erased", r"long_forms: adopted code override differs",
+    ("adopted code override erased", r"chain_gram: adopted code override differs",
      None, change_adopted_panel),
     ("cached native panel erased",
      r"public_half_plane: 0 cached panels for LFunction_ne_zero_of_half_lt_re",
@@ -1710,7 +1709,7 @@ FIGURE_CASES = [
 def edit_authored_reader(label, old, new, chapters):
     path = chapters / (FIXTURE.nodes[label]["chapter"] + ".lean")
     text = path.read_text(encoding="utf-8")
-    start = re.search(rf'^:::(?:theorem|definition) "{label}" .*$', text, re.M).end()
+    start = re.search(rf'^:::(?:theorem|lemma_|definition) "{label}" .*$', text, re.M).end()
     end = text.index("\n:::", start)
     body = text[start:end]
     assert old in body, (label, old)
@@ -1749,6 +1748,18 @@ def cases(nodes):
         "upper_chain_datum": ("3 f m n_m^2", "2 f m n_m^2"),
         "seesaw_identity": ("c\\in\\mathbb C^\\times", "c\\in\\mathbb C"),
         "good_poincare_spread": ("16b^2", "17b^2"),
+        "long_forms": ("M-3S", "M-2S"),
+        "exchange_identity": ("N_S^{e^2}", "N_S^{e}"),
+        "chain_determinant_factorization": ("A(\\xi)^{d_T}", "A(\\xi)^{d_T+1}"),
+        "one_lift_height": ("z\\le 5r", "z<5r"),
+        "eventually_exists_data": ("0<\\varepsilon<1/100", "0<\\varepsilon\\le 1/100"),
+        "total_remainder_eq": ("-R_{q_0}(x_1)", "+R_{q_0}(x_1)"),
+        "prime_remainder_window": ("0<y\\le A", "0<y<A"),
+        "integral_prime_remainder": ("\\operatorname{Re}s>1", "\\operatorname{Re}s>0"),
+        "polar_prime_remainder": ("\\rho(1-\\rho)", "\\rho(\\rho-1)"),
+        "height_volume_div": ("Z(\\xi_\\iota)/Z(1)", "Z(1)/Z(\\xi_\\iota)"),
+        "covolume_add_index_nonneg": ("c+2\\delta", "c+\\delta"),
+        "colength_of_det": ("\\det A\\mid z", "z\\mid\\det A"),
     }
     assert stale_edits.keys() == audit.AUTHORED_READERS.keys()
     for label, (old, new) in stale_edits.items():
@@ -1758,12 +1769,13 @@ def cases(nodes):
         yield Case(f"{label} Verso Reader {old} -> {new} without rebinding",
                    rf"{label}: authored Reader source changed since the bound review",
                    chapter_change=partial(edit_authored_reader, label, old, new))
+        if label not in audit.PUBLIC_CONCLUSIONS:  # The five public Readers use only inline math.
+            yield Case(f"{label} display changed to inline math",
+                       rf"{label}: typed statement body differs from the reviewed Verso source",
+                       files=lambda d, k=label: edit_typed_record(d, "bodies", k + "--statement", demote_display))
     yield Case("Verso Reader strict half-plane weakened without rebinding",
                r"public_half_plane: authored Reader source changed since the bound review",
                chapter_change=partial(edit_authored_reader, "public_half_plane", "s > 1/2", "s ≥ 1/2"))
-    yield Case("Reader remainder window excludes its endpoint without rebinding",
-               r"prime_remainder_window: captured Reader text differs",
-               reader_change=lambda d: edit(d / "prime_remainder_window.txt", "0 < y ≤ A", "0 < y < A"))
 
 
 def run_control(index):

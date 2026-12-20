@@ -46,6 +46,35 @@ Bounds on the transform give the decay needed at the larger cut-off.
 :::
 
 :::lemma_ "prime_remainder_window" (lean := "New.primeRemainder_eq_sum") (leanDocstring := "New.primeRemainder_eq_sum") (uses := "lambda_k_residue_class, log_deriv_mean, prime_remainder") (parent := "analytic_reduction")
+Let $`q` be a positive modulus and $`d` a prime. For a positive integer
+$`A` and a real cut-off $`0<y\le A` the signed remainder satisfies
+$$`\begin{aligned}
+R_q(y)&=\frac1A\sum_{1\le n\le A}\lambda_q(n)
+\left(\frac An-\frac Ay\right)^+\\
+&\quad-\frac{\log y}{\varphi(q)}-c_q(d).
+\end{aligned}`
+Here $`t^+=\max(t,0)`. All terms with $`n>y` vanish.
+
+Let $`\chi_d(n)=(n/d)` be the Legendre symbol. For $`d=2` take
+$`\chi_2(n)=1` for odd $`n` and $`0` for even $`n`.
+Write $`\lambda_q(n)=\Lambda(n)(1-\chi_d(n))` for $`n\equiv1\pmod q`
+and $`\lambda_q(n)=0` otherwise, where $`\Lambda` is the von Mangoldt
+function. With Euler’s totient $`\varphi`, the signed remainder is
+$$`\begin{aligned}
+R_q(y)&=\sum_{1\le n\le y}\lambda_q(n)\left(\frac1n-\frac1y\right)\\
+&\quad-\frac{\log y}{\varphi(q)}-c_q(d).
+\end{aligned}`
+
+For a Dirichlet character $`\chi` let $`E_\chi` be $`L(s,\chi)` for
+nonprincipal $`\chi` and the entire continuation of $`(s-1)L(s,\chi)`
+for principal $`\chi`. Write $`\psi\chi_d` for the quadratic twist of
+$`\psi` at modulus $`qd`. Put $`D_\chi=E'_\chi/E_\chi`.
+The centering constant is $`c_q(d)=\operatorname{Re}G_q(1)`, where
+$$`\begin{aligned}
+&\varphi(q)G_q(s)\\
+&\quad=\sum_\psi\bigl(D_{\psi\chi_d}(s)-D_\psi(s)\bigr)-1
+\end{aligned}`
+and the sum runs over all characters $`\psi` modulo $`q`.
 :::
 
 :::proof "prime_remainder_window"
@@ -68,6 +97,33 @@ the constant subtracted in $`G_q`, this gives the term $`s/(\varphi(q)(s-1))`.
 :::
 
 :::lemma_ "integral_prime_remainder" (lean := "New.integral_primeRemainder") (leanDocstring := "New.integral_primeRemainder") (uses := "log_deriv_mean, prime_remainder") (parent := "analytic_reduction")
+Let $`q` be a positive modulus and $`d` an odd prime coprime to $`q`.
+For every $`s\in\mathbb C` with $`\operatorname{Re}s>1`, the Laplace
+transform of $`v\mapsto R_q(e^v)` at $`s-1` satisfies
+$$`\begin{aligned}
+&\int_0^\infty R_q(e^v)e^{(1-s)v}\,dv\\
+&\qquad=\frac{G_q(s)/s-c_q(d)}{s-1}.
+\end{aligned}`
+
+Let $`\chi_d(n)=(n/d)` be the Legendre symbol.
+Write $`\lambda_q(n)=\Lambda(n)(1-\chi_d(n))` for $`n\equiv1\pmod q`
+and $`\lambda_q(n)=0` otherwise, where $`\Lambda` is the von Mangoldt
+function. With Euler’s totient $`\varphi`, the signed remainder is
+$$`\begin{aligned}
+R_q(y)&=\sum_{1\le n\le y}\lambda_q(n)\left(\frac1n-\frac1y\right)\\
+&\quad-\frac{\log y}{\varphi(q)}-c_q(d).
+\end{aligned}`
+
+For a Dirichlet character $`\chi` let $`E_\chi` be $`L(s,\chi)` for
+nonprincipal $`\chi` and the entire continuation of $`(s-1)L(s,\chi)`
+for principal $`\chi`. Write $`\psi\chi_d` for the quadratic twist of
+$`\psi` at modulus $`qd`. Put $`D_\chi=E'_\chi/E_\chi`.
+The centering constant is $`c_q(d)=\operatorname{Re}G_q(1)`, where
+$$`\begin{aligned}
+&\varphi(q)G_q(s)\\
+&\quad=\sum_\psi\bigl(D_{\psi\chi_d}(s)-D_\psi(s)\bigr)-1
+\end{aligned}`
+and the sum runs over all characters $`\psi` modulo $`q`.
 :::
 
 :::proof "integral_prime_remainder" (uses := "lambda_k_residue_class, prime_remainder_series")
@@ -85,8 +141,8 @@ with at most simple poles. Here their residues compare total orders of zeros bef
 after quadratic twisting.
 
 The continuation and the comparison of zero orders use only the Legendre symbol for an
-odd prime $`d` coprime to $`q`. The interpretation via $`\mathbb Q(\sqrt{-d})` in the pole
-statement applies when $`d\equiv 3\pmod 4`. The later choice of twist uses $`d\equiv 7\pmod 8`.
+odd prime $`d` coprime to $`q`. The interpretation via $`\mathbb Q(\sqrt{-d})` in the Lean
+docstring applies when $`d\equiv 3\pmod 4`. The later choice of twist uses $`d\equiv 7\pmod 8`.
 
 The logarithmic derivative detects a zero by its order of vanishing, which appears as the
 residue of a simple pole. The weighted average therefore compares multiplicities even when
@@ -98,6 +154,43 @@ several characters have a zero at the same point.
 :::
 
 :::lemma_ "polar_prime_remainder" (lean := "New.isPolar_primeRemainder") (leanDocstring := "New.isPolar_primeRemainder") (uses := "prime_remainder, polar_function") (parent := "analytic_reduction")
+Let $`q` be a positive modulus and $`d` any odd prime coprime to $`q`.
+The transform
+$$`\Phi_q(s)=\int_0^\infty R_q(e^v)e^{(1-s)v}\,dv`
+extends meromorphically to $`\operatorname{Re}s>0` with at most simple poles.
+On $`\operatorname{Re}s>1` its value is
+$$`\Phi_q(s)=\frac{G_q(s)/s-c_q(d)}{s-1}.`
+The pole theorem starts the continuation on $`\operatorname{Re}s>2`, where
+the integral converges absolutely. There is no pole at $`1`.
+
+For $`\rho\ne1` with $`\operatorname{Re}\rho>0` the residue is
+$$`\frac{\sum_\psi\bigl(\operatorname{ord}_\rho E_\psi-
+\operatorname{ord}_\rho E_{\psi\chi_d}\bigr)}
+{\varphi(q)\,\rho(1-\rho)}.`
+Here $`\operatorname{ord}_\rho` denotes the order of vanishing at $`\rho`.
+The sum runs over all Dirichlet characters $`\psi` modulo $`q`.
+At a regular point the residue is zero.
+
+Let $`\chi_d(n)=(n/d)` be the Legendre symbol.
+Write $`\lambda_q(n)=\Lambda(n)(1-\chi_d(n))` for $`n\equiv1\pmod q`
+and $`\lambda_q(n)=0` otherwise, where $`\Lambda` is the von Mangoldt
+function. With Euler’s totient $`\varphi`, the signed remainder is
+$$`\begin{aligned}
+R_q(y)&=\sum_{1\le n\le y}\lambda_q(n)\left(\frac1n-\frac1y\right)\\
+&\quad-\frac{\log y}{\varphi(q)}-c_q(d).
+\end{aligned}`
+
+For a Dirichlet character $`\chi` let $`E_\chi` be $`L(s,\chi)` for
+nonprincipal $`\chi` and the entire continuation of $`(s-1)L(s,\chi)`
+for principal $`\chi`. Write $`\psi\chi_d` for the quadratic twist of
+$`\psi` at modulus $`qd`. Put $`D_\chi=E'_\chi/E_\chi`.
+The centering constant is $`c_q(d)=\operatorname{Re}G_q(1)`, where
+$$`\begin{aligned}
+&\varphi(q)G_q(s)\\
+&\quad=\sum_\psi\bigl(D_{\psi\chi_d}(s)-D_\psi(s)\bigr)-1
+\end{aligned}`
+and the sum runs over all characters $`\psi` modulo $`q`.
+With this centering constant, $`R_q(y)\to0` as $`y\to\infty`.
 :::
 
 :::proof "polar_prime_remainder" (uses := "lambda_k_residue_class, log_deriv_mean, integral_prime_remainder")

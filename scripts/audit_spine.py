@@ -42,7 +42,6 @@ SITE_ROOT = Path("_out/site")
 SITE = SITE_ROOT / "html-multi"
 GRH = Path("riemann-hypothesis")
 GRH_SRC = GRH / "src"
-READER_ROOT = Path("GRHBlueprint/Reader")
 CHAPTER_ROOT = Path("GRHBlueprint/Chapters")
 # Independent snapshot of the selected Verso bytes. The display projection
 # omits their text. Capture still checks the full v6 correspondence binding.
@@ -61,6 +60,18 @@ AUTHORED_READERS = {
     "upper_chain_datum": "7d13bf748cbdb2ae1c4a7e9344a6000809ee48c5d2304b62f9937209068e66a4",
     "seesaw_identity": "cc593fa95b7bfacccd77e466acd042d3ab3dbfc3df4a39f44faf782b6e0633ef",
     "good_poincare_spread": "f4c747e55c96d191f030350f50a587005a69059d48f650c0d708c707f93a4375",
+    "long_forms": "d3bb78de4eb27c52f00dec3d62c6fa3f001865e9047e970c9bf84d1cdf22f1a2",
+    "exchange_identity": "ba5528e55ced6e81a3094b525f8a516b1c93e7ba65ea9eb1d59f5049412bc46e",
+    "chain_determinant_factorization": "2cee7c0e0bb66b60c96560742c18d4b405bb8f8bc39b1d610d18a168cecf179e",
+    "one_lift_height": "8aa622102d75e6906d69cf499f8edef40817db34876e57e70540e37d6fac9c09",
+    "eventually_exists_data": "b2cc460cb84a98de9533055cf3006f1946bfbd61f92b62b678f34e0d233b9967",
+    "total_remainder_eq": "fd6620f1a0dc8fc32265141229144ebf994cec634a7efbe5c5192c17f01aff33",
+    "prime_remainder_window": "c6fd4ed6fbd09b8c171c481bbe29312c7bdc6141d02e9403de00e0200c85d0a5",
+    "integral_prime_remainder": "ded3f63f5a4a7e23be04119a064276e7f7fbade97f7cd393af07dee683492a3a",
+    "polar_prime_remainder": "bfd3bbfaa0b60eb581a4aeb74c071909bb84d22cd4d9f742cb44b4bde6a93cc8",
+    "height_volume_div": "01f62ec8fc2e5c98de29e1a37b2258461c1e6aaf38c7bb1b88e5672f4cae36f4",
+    "covolume_add_index_nonneg": "90e3cc7bf6f08c172c709ddae06b7c586d4530a5f55ddaebe8274be99ea69ca7",
+    "colength_of_det": "57062885bfe6ab9b99acd6c49e4c454a3a557b0e93b5608af412e593fc68298d",
 }
 CATALOG = Path(__file__).with_name("wave1_spine.json")
 PROJECT = "GRHBlueprint"
@@ -348,16 +359,8 @@ def display_address(label, language, role, endpoint_role="target"):
             "key": realization_key(label, language, role), "system": "lean" if language == "lean" else None}
 
 
-def reader_format(label):
-    return "verso" if label in AUTHORED_READERS else "reader"
-
-
 def headline(label):
     return "docstring" if NODES[label]["adopted"] and label not in AUTHORED_READERS else "verso"
-
-
-def reader_title(label):
-    return "Prose statement" if label in AUTHORED_READERS else "Reader statement"
 
 
 def reader_native_role(label):
@@ -541,7 +544,7 @@ def check_frontier(manifest):
             requirements.append({"key": review_requirement(label), "status": "complete",
                                  "ordinaryNative": False, "prerequisites": []})
             relations.append({"key": correspondence(label), "standing": "complete", "kind": "correspondence",
-                              "source": [realization_key(label, reader_format(label), "statement")],
+                              "source": [realization_key(label, "verso", "statement")],
                               "target": [realization_key(label, "lean", reader_native_role(label))]})
         if label == "public_half_plane":
             link = {"project": PROJECT, "name": "halfPlaneProof"}
@@ -609,7 +612,7 @@ def check_status(label, row, node, status, display):
     if "proof" in roles:
         expected.append(("verso", "proof"))
     if label in READER_STATEMENTS:
-        expected.append((reader_format(label), "statement"))
+        expected.append(("verso", "statement"))
     got, native_count = [], 0
     for entry in display["realizations"]:
         lang, role = entry["language"], entry["role"]
@@ -861,7 +864,7 @@ def check_authored_reader(label, row, pages, bodies):
     """Match each reviewed selection to chapter HTML and the typed popup body."""
     chapter = CHAPTER_ROOT / f"{row['chapter']}.lean"
     text = chapter.read_bytes().decode("utf-8")
-    match = re.search(rf'^:::(?:theorem|definition) "{re.escape(label)}" [^\n]*\n'
+    match = re.search(rf'^:::(?:theorem|lemma_|definition) "{re.escape(label)}" [^\n]*\n'
                       r'(?:%%%\n.*?\n%%%\n)?(.*?)\n:::$', text, re.M | re.S)
     if not match or hashlib.sha256(match[1].encode()).hexdigest() != AUTHORED_READERS[label]:
         fail(f"{label}: authored Reader source changed since the bound review")
@@ -877,7 +880,8 @@ def check_authored_reader(label, row, pages, bodies):
         mode = "display" if m[1] == "$$" else "inline"
         return f'<code class="bp_math {mode}">{m[2]}</code>'
 
-    expected = "".join("<p>" + re.sub(r"(\${1,2})`([^`]+)`", render_math, html.escape(p)) + "</p>"
+    # Verso escapes element text, so primes in expressions such as n' stay literal.
+    expected = "".join("<p>" + re.sub(r"(\${1,2})`([^`]+)`", render_math, html.escape(p, quote=False)) + "</p>"
                        for p in source.split("\n\n"))
     if content.partition(">")[2] != expected:
         fail(f"{label}: {page} statement body differs from the reviewed Verso source")
@@ -1159,29 +1163,21 @@ def document_file(text):
     return revision_hex(text.encode("utf-8")) + ".txt"
 
 
-def check_document_files(label, rows):
-    for row in rows:
-        for doc in row.get("documents") or []:
-            text = doc.get("text")
-            if text:
-                path = SITE / "-verso-data/documents" / document_file(text)
-                if not path.is_file() or path.read_bytes() != text.encode("utf-8"):
-                    fail(f"{label}: missing or changed document file for {row['slug']}")
-
-
 def check_reader_manifest(manifest):
     """Verify the reviewed Reader text, its native target, and the adopted docstring."""
+    check_keys("reviewed Verso source digests", AUTHORED_READERS.keys(), READER_STATEMENTS)
+    if any(Path("GRHBlueprint/Reader").glob("*.txt")):
+        fail("retired Reader files are still present")
+    document_files = set()
     reader_rows = []
     reader_chapters = set()
     for node in manifest["nodes"]:
         label = node["label"]
         display = node.get("realizations") or {}
         rows = display.get("realizations") or []
-        check_document_files(label, rows)
-        fmt = reader_format(label)
-        slug = f"{fmt}.statement"
-        readers = [r for r in rows if r.get("slug") == slug]
-        reader_rows.extend([label] * len(readers))
+        for row in rows:
+            if row.get("language") == "reader" or row.get("slug") == "reader.statement":
+                fail(f"{label}: unexpected file-backed Reader")
         links = [r for r in display.get("links") or [] if r.get("kind") == "correspondence"]
         source = NODES[label]
         docstring = source_docstring(source["source"], source.get("package", "GRH"))
@@ -1192,33 +1188,29 @@ def check_reader_manifest(manifest):
         if source["adopted"] and (len(adopted) != 1 or not docstring or adopted[0].get("text") != docstring):
             fail(f"{label}: captured Markdown text differs from its owning Lean docstring")
 
+        if source["adopted"] and docstring:
+            # Only the upstream docstrings should have standalone files.
+            name = document_file(docstring)
+            document_files.add(name)
+            path = SITE / "-verso-data/documents" / name
+            if not path.is_file() or path.read_bytes() != docstring.encode("utf-8"):
+                fail(f"{label}: missing or changed document file for docstring.statement")
+
         if label not in READER_STATEMENTS:
             if links:
                 fail(f"{label}: unexpected Reader correspondence display")
             continue
+        readers = [r for r in rows if r.get("slug") == "verso.statement"]
+        reader_rows.extend([label] * len(readers))
         if len(readers) != 1 or len(links) != 1:
             fail(f"{label}: display must have one Reader statement and one correspondence")
             continue
         reader_chapters.add(NODES[label]["chapter"])
 
-        if fmt == "reader":
-            filename = f"{label}.txt"
-            try:
-                text = (READER_ROOT / filename).read_bytes().decode("utf-8")
-            except (OSError, UnicodeError) as exc:
-                fail(f"{label}: cannot read Reader source {filename}: {exc}")
-            else:
-                reader = readers[0]
-                if not text.strip() or reader.get("documents") != [{"name": filename, "text": text, "format": "reader"}]:
-                    fail(f"{label}: captured Reader text differs from {filename}")
-                if (reader.get("slug"), reader.get("role"), reader.get("project")) != (
-                        "reader.statement", "statement", PROJECT):
-                    fail(f"{label}: wrong Reader statement display metadata")
-
         link = links[0]
         expected_link = {"name": f"{label}.readerCorrespondence", "standing": "complete",
                          "key": correspondence(label), "slug": f"{label}-readerCorrespondence",
-                         "source": [display_address(label, fmt, "statement")],
+                         "source": [display_address(label, "verso", "statement")],
                          "target": [display_address(label, "lean", reader_native_role(label)),
                                     display_address(label, "markdown", "statement", "context")]}
         if any(link.get(k) != v for k, v in expected_link.items()):
@@ -1233,7 +1225,7 @@ def check_reader_manifest(manifest):
                 or link.get("correspondenceResult") != "complete"):
             fail(f"{label}: Reader correspondence result is incomplete")
         through = [expected_link["name"]]
-        reader_slug = f"{fmt}.statement"
+        reader_slug = "verso.statement"
         prose_roles = {"docstring.statement", reader_slug}
         for realization in rows:
             slug = realization.get("slug")
@@ -1249,17 +1241,17 @@ def check_reader_manifest(manifest):
         expected_views = [
             ("lean", sorted(f"lean.{role}" for role in source["nativeRoles"]), "complete", "", []),
             ("docstring", ["docstring.statement"], "unassessed", "", []),
-            ((fmt, ["verso.proof", reader_slug], "unassessed", "proof", [])
-             if fmt == "verso" and "proof" in source["nativeRoles"]
-             else (fmt, [reader_slug], "linked", "", through)),
+            (("verso", ["verso.proof", reader_slug], "unassessed", "proof", [])
+             if "proof" in source["nativeRoles"]
+             else ("verso", [reader_slug], "linked", "", through)),
         ]
         got_views = [(v.get("language"), sorted(v.get("realizations") or []), v.get("standing"), v.get("role"),
                       v.get("through"))
                      for v in views]
         if sorted(got_views) != sorted(expected_views):
             fail(f"{label}: expected a checked Lean view, contextual docstring, and linked Reader")
-    check_keys("file-backed Reader sources", [p.stem for p in READER_ROOT.glob("*.txt")],
-               READER_STATEMENTS - AUTHORED_READERS.keys())
+    check_keys("captured document files", [p.name for p in (SITE / "-verso-data/documents").glob("*.txt")],
+               document_files)
     check_keys("Reader statement manifest cohort", reader_rows, READER_STATEMENTS)
     check_keys("Reader chapter coverage", reader_chapters, CHAPTER_ORDER)
     return len(reader_rows), len(reader_chapters)
@@ -1322,23 +1314,20 @@ def check_reader_views(pages):
             # the Lean mark. Their comparison routes still exist.
             check_keys(f"{label} review pills", [k for k, _ in pills], [link])
             for address, pill in pills:
-                ends = f"{reader_title(label)} ↔ Lean {reader_native_role(label)}, Docstring statement"
+                ends = f"Prose statement ↔ Lean {reader_native_role(label)}, Docstring statement"
                 if (f'class="bp_link_pill_ends">{ends}</span>' not in pill
                         or f'data-bp-popup-opens="bp-compare={address}"' not in pill
                         or page_ids(text)[f"bp-review={address}"] != 1
                         or "✓ reviewed" not in pill):
                     fail(f"{label}: incorrect review pill or comparison target for {address}")
             slugs = [f"lean.{r}" for r in NODES[label]["nativeRoles"]] + ["docstring.statement"]
-            if label not in AUTHORED_READERS:
-                slugs.append("reader.statement")
             names = re.findall(r'<button\b[^>]*\bdata-bp-popup-opens="bp-realization=[^"]+"[^>]*>', card)
             addresses = {html_attribute(tag, "data-bp-popup-opens") for tag in names}
             check_keys(f"{label} inventory realizations", addresses, [f"bp-realization={label}/{s}" for s in slugs])
             for tag in names:
                 if html_attribute(tag, "aria-haspopup") != "dialog" or html_attribute(tag, "aria-expanded") != "false":
                     fail(f"{label}: inventory button must expose its closed dialog")
-            if label in AUTHORED_READERS:
-                slugs.append("verso.statement")
+            slugs.append("verso.statement")
             for slug in slugs:
                 if page_ids(text)[f"bp-realization={label}/{slug}"] != 1:
                     fail(f"{label}: missing or duplicate realization popup address for {slug}")
@@ -1346,14 +1335,7 @@ def check_reader_views(pages):
                 fail(f"{label}: Reader inventory must show its linked review")
             if 'bp_realization_status_unassessed">not assessed</span>' not in card:
                 fail(f"{label}: contextual docstring must remain unassessed")
-            if label in AUTHORED_READERS:
-                check_docstring_layer(label, card, link)
-                continue
-            if (page_ids(text)[f"bp-view={label}/reader"] != 1
-                    or f'data-bp-layer-show="bp-view={label}/lean">Back to Lean' not in card
-                    or f'data-bp-link-review="bp-review={link}"' not in card
-                    or card.count(f'data-bp-layer-show="bp-view={label}/reader"') != 2):
-                fail(f"{label}: missing Reader layer controls or review destination")
+            check_docstring_layer(label, card, link)
     adapter = "grh-comparison-preview.mjs"
     deployed = SITE / "-verso-data" / adapter
     if not deployed.is_file() or deployed.read_bytes() != Path("GRHBlueprint/comparison-preview.mjs").read_bytes():
@@ -1458,33 +1440,26 @@ def check_reader_comparison(label, row, popup, rationale, pages, cache, bodies):
     side_names = re.findall(r'<span class="bp_comparison_side_name">([^<]+)</span>', popup)
     documents = [(i, html_attribute(tag, "data-bp-document-file"))
                  for i, side in enumerate(sides) for tag in re.findall(r'<pre\b[^>]+>', side)]
-    authored = label in AUTHORED_READERS
     adopted = document_file(source_docstring(row["source"], row.get("package", "GRH")) or "")
     claim_text = re.findall(r'<p class="bp_comparison_claim_text">(.*?)</p>', popup, re.S)
     review_text = re.findall(r'<p class="bp_comparison_review">(.*?)</p>', popup, re.S)
     code_key = f"Informal.LeanCodePreview.{row['decl']}"
     statement_key = f"{label}--statement"
     expected_documents = [(2, adopted)]
-    if not authored:
-        expected_documents.insert(0, (0, document_file((READER_ROOT / f"{label}.txt").read_text())))
-    if (side_names != [reader_title(label), f"Lean {reader_native_role(label)}", "Docstring statement"]
+    if (side_names != ["Prose statement", f"Lean {reader_native_role(label)}", "Docstring statement"]
             or len(sides) != 3
             or documents != expected_documents
             or [html_text(claim) for claim in claim_text] != [reader_claim(label)]
             or [html_text(review) for review in review_text] != ["✓ reviewed by Astra"]):
         fail(f"{label}: rendered comparison lacks the Reader text, native declaration, adopted docstring, "
              "or Astra review")
-    if (comparison_slots(sides) != [[statement_key] if authored else [], [code_key], []]
+    if (comparison_slots(sides) != [[statement_key], [code_key], []]
             or (2, adopted) not in documents
             or not bodies.get(statement_key)):
         fail(f"{label}: comparison must open its own Lean signature and rendered Markdown previews")
     for i, status in ((0, "linked"), (1, "complete"), (2, "unassessed")):
         if len(sides) > i and f'class="bp_realization_status bp_realization_status_{status}"' not in sides[i]:
             fail(f"{label}: comparison side {i + 1} must be marked {status}")
-    if not authored and (not sides or not re.search(
-            r'<figure class="bp_comparison_document bp_comparison_document_prose"><figcaption>'
-            rf'{re.escape(label)}\.txt</figcaption><pre\b', sides[0])):
-        fail(f"{label}: comparison Reader text must occupy a wrapped prose document")
     chapter = pages.get(f"{CHAPTERS[row['chapter']]}/index.html", "")
     check_reader_signature(label, row["decl"], cache.get(code_key, {}).get("html", ""), chapter)
     approvals = re.findall(r'<li class="bp_evidence bp_evidence_review bp_evidence_selected">(.*?)</li>', popup, re.S)
@@ -2435,7 +2410,7 @@ def main(argv=None, *, read_text=Path.read_text, read_json=load_json, skip_figur
     wanted_prose = dict(zip(keys, [sum(r["adopted"] for r in NODES.values()),
                                   sum(headline(k) == "verso" for k in NODES),
                                   sum("proof" in r["nativeRoles"] for r in NODES.values()),
-                                  len(READER_STATEMENTS) - len(AUTHORED_READERS)]))
+                                  0]))
     if prose != wanted_prose:
         fail(f"prose realizations {prose}, expected {wanted_prose}")
     if failures:

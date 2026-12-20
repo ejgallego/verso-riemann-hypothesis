@@ -44,6 +44,56 @@ grid and enters the $`Y` grid at their common diagonal.
 {grh_figure "exchange"}
 
 :::theorem "exchange_identity" (parent := "determinant_bound") (lean := "New.Exchange.exchange_identity") (leanDocstring := "New.Exchange.exchange_identity")
+Two Hermitian spaces $`V` and $`V'` give theta integrals on a third space
+$`W`. For each tame modulus and character below, one nonzero scalar $`c`
+works for all compatible splitting characters and matching residue data.
+For every adelic point $`g` of $`U(W)` the integrals satisfy
+$$`I_V(g)=c\,I_{V'}(g).`
+The notation here is local to this identity.
+
+Work over a CM field $`E` with fixed Weil data. Let $`W,V,V'` have ranks
+$`n,r_V,r_{V'}` respectively. In the chosen adelic bases each Hermitian
+form has the same diagonal of signs $`\pm1` at all infinite places and
+the identity matrix at finite places. Split the indices of $`W` into those
+of $`V'` followed by those of $`V`, so $`n=r_{V'}+r_V`.
+Assume $`r_V=r_{V'}+2e` for an integer $`e\ge0`. Let $`W` have $`q` negative
+signs, the sum of the negative sign counts of $`V` and $`V'`.
+For an integer-valued weight $`\mu` require
+$$`2q+2\le n\le 2\mu(\tau)+2q`
+at every infinite place $`\tau`. Given an archimedean Schwartz vector $`v`
+for $`(V',W)`, there are a real $`C>0` and a Schwartz vector $`u` for
+$`(W,V)`, chosen before the modulus and character.
+
+For each nonzero ideal $`\mathfrak m` prime to its conjugate and divisible by
+at least one prime, take a character $`\nu` of the automorphic quotient of
+$`U(1)` of weight $`\mu` with tame part nontrivial exactly at the places
+of $`\mathfrak m`. Let $`\chi` be the product of those tame characters on
+$`\mathcal O_E/\mathfrak m`. There is a complex scalar $`c` with
+$$`|c|^2=C\,N_S^{e^2}\prod_{z=1}^e |L^S(z,\nu)|^2\ne0.`
+Here $`S` is the set of places of $`\mathfrak m` and $`N_S` is the product
+of their residue-field sizes. The partial Hecke $`L`-function $`L^S` is that
+of the base change of $`\nu`, omitting Euler factors at $`S` and their conjugates.
+
+Use $`\nu^{-1}\upsilon^{\lfloor n/2\rfloor}` as the character on $`W`, where
+$`\upsilon` is the fixed Weil splitting character restricted to $`U(1)`.
+The space character of a splitting character is its base change divided
+by the fixed Weil splitting character raised to the rank of the space.
+For every choice of splitting characters whose space characters on
+$`V` and $`V'` multiply to the inverse base change of $`\nu`, the same $`c`
+works for every matched pair $`\Phi,\Psi`.
+
+The integrals $`I_V` and $`I_{V'}` integrate the theta kernels for
+$`(u,\Phi)` and $`(v,\Psi)` over the automorphic quotients of $`U(V)` and
+$`U(V')` respectively. They use the residue data at $`\mathfrak m` and the
+vacuum at the other finite places.
+
+For matching, take complex-valued functions $`\Phi` on $`r_V\times n`
+matrices and $`\Psi` on $`n\times r_{V'}` matrices over $`\mathcal O_E/\mathfrak m`.
+For each invertible $`n\times n` matrix $`k` let $`R(k^{-1})` be the last
+$`r_V` rows of its inverse and $`D(k)` the first $`r_{V'}` columns of $`k`,
+using the fixed splitting. The functions vanish outside the respective
+sets of these rows and columns, and for every such $`k`,
+$$`\Phi(R(k^{-1}))=\chi(\det k)\,\Psi(D(k)).`
 :::
 
 :::proof "exchange_identity"
@@ -106,6 +156,33 @@ have dimension zero and the operator identity is immediate.
 :::
 
 :::theorem "chain_determinant_factorization" (parent := "determinant_bound") (lean := "New.Data.exists_chainDeterminant_pos_and_div_chainDeterminant_one_eq") (leanDocstring := "New.Data.exists_chainDeterminant_pos_and_div_chainDeterminant_one_eq") (uses := "admissible_data, chain_determinant, lift_determinant")
+Fix admissible data with $`m` lifts and target dimension $`d_T`. An $`m`-fold
+twist $`\xi` has weight zero. At each place of its finite ramification set
+$`Q` the first $`m` positive powers of the tame part are nontrivial. The set
+$`Q` is disjoint from its conjugate and its norm $`N_Q`, the product of its
+residue-field sizes, is prime to the principal level times the source
+level prime $`N`.
+
+Write $`Z(\xi)` for the Gram determinant of the chain from $`Y_0` to $`Y_m`
+restricted to the target forms. At the actual twist $`\eta` let $`Z_j(\eta)`
+be the Gram determinant of the $`j`-th lift on an orthonormal basis of the
+good forms on $`W_j`. The Gram determinant of a map $`u` is $`\det(u^*u)`,
+where $`u^*` is its adjoint.
+
+There is one integer $`e` such that for every $`m`-fold twist $`\xi`,
+$`Z(\xi)` and all $`Z_j(\xi^j)` for $`1\le j\le m` are positive, and
+$$`\begin{aligned}
+A(\xi)&=N_Q^{e/2}\prod_{1\le i<j\le m}r_{ij}(\xi),\\
+\frac{Z(\xi)}{Z(1)}&=A(\xi)^{d_T}\prod_{j=1}^m\frac{Z_j(\xi^j)}{Z_j(1)}.
+\end{aligned}`
+Here $`1` denotes the trivial twist and $`e/2` is a real exponent.
+
+For $`r_{ij}(\xi)` let $`\chi` be the untwisted lift character at $`j` divided
+by that at $`i`. For each integer $`1\le z\le5r` divide the absolute Hecke
+$`L`-value at $`z` of $`(\chi\xi^{j-i})^{-1}` by that of $`\chi^{-1}`, then
+multiply these ratios. Both values omit the chosen places and their
+conjugates. The numerator also omits $`Q` and its conjugates. Here $`r`
+is the rank of the target Hermitian space $`Y_0`.
 :::
 
 :::proof "chain_determinant_factorization" (uses := "chain_gram")
@@ -151,6 +228,71 @@ over rational primes to obtain the denominator budget, and use the
 :::
 
 :::lemma_ "one_lift_height" (parent := "determinant_bound") (lean := "New.Data.heightLe_liftDeterminant_ratio") (leanDocstring := "New.Data.heightLe_liftDeterminant_ratio") (uses := "height_le, admissible_data, direction_amount, lift_determinant, regular_twist_family")
+Fix admissible data and a regular family of $`m`-fold twists $`\xi_\iota`.
+For every $`1\le j\le m` the family $`Z_j(1)/Z_j(\xi_\iota^j)` has height at most
+$$`d_T k\bigl((\log b)B-h\bigr).`
+
+There are $`m` lifts. The target Hermitian space $`Y_0` has rank $`r` and its
+good forms have complex dimension $`d_T`. Set $`k=r+1-m` and
+$`B=f a(\log b)^3/(mk)`, where $`f` counts the infinite places, $`b` is the
+$`b`-place weight and $`a=xb` for the first cut-off $`x`. The direction
+amount $`h` sums
+$$`\log(\kappa!)+\kappa\log(p_0p_1/\Omega)-S_\tau(\kappa)`
+over the infinite places $`\tau` of weight $`\kappa=\kappa(\tau)`.
+Here $`S_\tau(\kappa)` is the order-$`\kappa` prime sum at $`\tau`,
+$`p_0p_1` is the principal level and $`\Omega` is the period scale.
+At the actual twist $`\eta` let $`Z_j(\eta)` be the Gram determinant of the
+$`j`-th lift on an orthonormal basis of the good forms on $`W_j`. The twist
+$`1` is trivial.
+
+The family has one $`\xi_\iota` for every prime $`\ell` and field isomorphism
+$`\iota:\mathbb C\to\overline{\mathbb Q_\ell}`. An $`m`-fold twist has weight
+zero and tame part supported on its finite modulus $`Q`, disjoint from
+its conjugate. At each place in $`Q` the first $`m` positive powers of the
+tame part are nontrivial. The product of the residue-field sizes at $`Q`
+is prime to the principal level times the source level prime.
+
+A critical pair $`(\nu,z)` consists of an integer $`1\le z\le 5r` and an
+automorphic character $`\nu` of $`U(1)` of weight $`-c`. At every infinite
+place $`\tau` the integer $`c(\tau)` satisfies $`z\le c(\tau)\le 4b`.
+The tame part of $`\nu` is supported on the chosen places. The pair is
+ramified if this part is nontrivial at every chosen place.
+
+Regularity requires the norm of the modulus of $`\xi_\iota` to be prime
+to $`\ell`. For each lift index $`j`, ramified critical pair $`(\nu,z)`
+and fixed sign $`s=\pm1`, the family of ratios
+$$`\frac{|L(z,\nu^{-1})|}{|L(z,(\nu\xi_\iota^{sj})^{-1})|}`
+over $`\iota` has height at most $`x_1`, the second cut-off. Both partial
+Hecke $`L`-values omit the chosen places and their conjugates. The denominator
+also omits the twist modulus and its conjugate.
+
+For each $`j` regularity also gives real numbers $`\gamma_\ell` with
+$`\sum_{\ell\in F}\gamma_\ell\le B` for every finite set $`F` of primes.
+At each $`\iota` let $`G` be the range of the good lift at step $`j` and twist
+$`\xi_\iota^j`. Some endomorphism of $`G` with determinant of $`\ell`-adic norm
+at least $`\exp(-\dim_{\mathbb C}(G)\,r\gamma_\ell)` makes the orthogonal
+projection onto $`G` integral at $`\iota` for every form integral there and
+orthogonal to the false lifts. The false lifts are forms in the chosen
+idempotent component, orthogonal to $`G` and killed by the Hecke polynomial
+at its test value at some split place off the level.
+
+For each main pair $`(\nu,z)` for $`j`, project any two test forms orthogonally
+to the line of the lift of $`\nu\xi_\iota^j`. Their inner product after
+projection has $`\ell`-adic norm at most $`\exp(\gamma_\ell)` at $`\iota`.
+A main pair is a critical pair with $`2\le z` and $`m<z\le r`, with the
+prescribed four-block lift space of rank $`2z` and the tame part of the
+untwisted $`j`-th lift. At each infinite place it satisfies
+$`w_j(\tau)-4r\le c(\tau)\le w_j(\tau)`, where $`-w_j` is the weight of
+the $`j`-th lift character. Test forms are integral at every place above
+$`\ell` and orthogonal to the false lifts in the kernel of the adjoint
+of the associated lift.
+
+A family $`v_\iota` has height at most $`H` if there are a nonzero complex
+multiplier $`A`, a real $`\alpha` and nonnegative reals $`h_\ell` with
+$`|\sigma(A)|\le\exp(\alpha)` for every field automorphism $`\sigma` of
+$`\mathbb C`, $`\|\iota(Av_\iota)\|_\ell\le\ell^{h_\ell}` for every $`\iota`
+over $`\ell` and $`\alpha+\sum_{\ell\in F}h_\ell\log\ell\le H` for every
+finite set $`F` of primes.
 :::
 
 :::proof "one_lift_height" (uses := "height_of_local_bounds")

@@ -11,23 +11,24 @@ Inline references open the corresponding statements.
 - **GitHub Pages mirror**: <https://ejgallego.github.io/rh-bp/> ([`ejgallego/rh-bp`](https://github.com/ejgallego/rh-bp))
 - **Upstream formalization**: [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis/tree/9b603cc61730eda8ae8ffdc9e7360f7f80b59931) at `9b603cc6173` (carried as the [`riemann-hypothesis`](riemann-hypothesis/) submodule)
 
-The Blueprint captures 114 Lean docstrings. Of these, 100 supply the headline statement.
-The 14 reviewed Readers in Chapters 1–6 lead with Verso math and keep the original
-docstring for comparison. Two declarations without
-a docstring, `DirichletLNonvanishingRightOfHalf` and `New.Data.targetDim_pos`, also use Verso
-statements. Proof blocks explain the formal argument. Each source link goes to the owning
-repository at its pinned revision, including TauCeti’s definition of height.
+The Blueprint captures 114 Lean docstrings. Of these, 88 supply the headline statement.
+All 26 reviewed Readers appear directly in their [chapter blocks](GRHBlueprint/Chapters/)
+as Verso prose with typeset math. The two declarations without a docstring,
+`DirichletLNonvanishingRightOfHalf` and `New.Data.targetDim_pos`, also use Verso statements.
+Proof blocks explain the formal argument. Each source link goes to the owning repository
+at its pinned revision, including TauCeti’s definition of height.
 
-The 26 Readers cover all 13 chapters, from the five public conclusions to Theorems A–C,
-the prime remainder’s poles and the determinant bound on colength. In Chapters 1–6 the Reader
-appears as **Prose statement**. The Lean mark offers **Docstring** as an extra layer.
-On the 12 file-backed Reader cards in Chapters 7–13, open the Lean mark and choose **Show** or
-**Side by side** in the Reader row. Use **Back to Lean** to return.
+The Readers cover all 13 chapters, from the five public conclusions to Theorems A–C,
+the prime remainder’s poles and the determinant bound on colength. On these cards the
+Reader appears as **Prose statement**. Open the Lean mark and choose **Show** or
+**Side by side** in the **Docstring** row to inspect the original Markdown.
+Use **Back to Lean** to return.
+
 The ↔ link under the statement opens a review with a comparison of the Reader,
 the Lean signature and the adopted docstring. The comparison records what the reviewer checked.
 Each review binds all three inputs. Twenty-five reviews target theorem or lemma statements,
 including the definitions of named propositions.
-The upper-chain datum review targets the structure definition and its fields. [File-backed Reader texts](GRHBlueprint/Reader/) · [Claims and reviews](GRHBlueprint/Realizations.lean)
+The upper-chain datum review targets the structure definition and its fields. [Claims and reviews](GRHBlueprint/Realizations.lean)
 
 The [spine catalog](scripts/wave1_spine.json) records statement and proof dependencies separately.
 For definitions, statement dependencies include the defining expression or structure fields.
