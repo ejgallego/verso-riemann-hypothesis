@@ -4,7 +4,9 @@ A reader can now start at the five public conclusions and follow prose links thr
 
 ## 2.A · A textbook statement beside the adopted docstring
 
-114 statements use their declaration’s own Lean docstring. Two use explicit Verso prose. In a disposable copy of the real `upper_chain_datum` block, adding a sentence inside the block while keeping `leanDocstring` made elaboration fail with “An adopted docstring and an explicit Verso body compete for the default statement”. A paragraph before the block works on the chapter page. Following a reference from another chapter opens the adopted statement without that paragraph. [VBP elaborator](https://github.com/leanprover/verso-blueprint/blob/7b227808f481e9766884c701e6f9a0481dfe32f8/src/VersoBlueprint/Informal/Block.lean#L266-L274)
+The half-plane pilot on `60a33ff3` puts the reviewed Verso statement on the card. Compare renders its math and keeps the Lean signature and original docstring separate. The Lean mark offers Docstring as the extra layer. The other 113 adopted headlines still supply their rendered Markdown to their Docstring panels. The adapter checks VBP’s headline adoption marker before copying anything.
+
+At the earlier pin, 114 statements used the declaration’s own Lean docstring and two used explicit Verso prose. In a disposable copy of the real `upper_chain_datum` block, adding a sentence inside the block while keeping `leanDocstring` made elaboration fail with “An adopted docstring and an explicit Verso body compete for the default statement”. A paragraph before the block works on the chapter page. Following a reference from another chapter opens the adopted statement without that paragraph. [VBP elaborator](https://github.com/leanprover/verso-blueprint/blob/7b227808f481e9766884c701e6f9a0481dfe32f8/src/VersoBlueprint/Informal/Block.lean#L266-L274)
 
 | Node | What a reader needs when following a link |
 | --- | --- |
@@ -119,4 +121,6 @@ Two details surfaced in Chromium with the original 21 Readers. Opening the chain
 
 VBP’s typed popups now assign distinct heading IDs. With the consumer module disabled, Chromium found exactly one heading per “Extends” and “Fields” group in both the comparison and the standalone Lean implementation for `upper_chain_datum`. Each group pointed to its own heading. We removed the ID rewrite.
 
-The [comparison adapter](GRHBlueprint/comparison-preview.mjs) still gives the Docstring side its rendered Markdown. Without it, the chain datum showed literal backticks. At 390 px, removing the [inline code wrapping rules](GRHBlueprint/Site.lean) made `prime_remainder`, `filling_data` and `exchange_square` need 440, 521 and 555 px respectively inside a 356 px card.
+On cards led by a docstring, the [comparison adapter](GRHBlueprint/comparison-preview.mjs) gives the Docstring side its rendered Markdown. Without it, the chain datum showed literal backticks. At 390 px, removing the [inline code wrapping rules](GRHBlueprint/Site.lean) made `prime_remainder`, `filling_data` and `exchange_square` need 440, 521 and 555 px respectively inside a 356 px card.
+
+The half-plane card has a different headline. Its separate Docstring view loads the original Markdown file. The adapter applies VBP’s prose wrapping to the file so that a 686 px line fits the 306 px comparison pane on mobile. The source still shows the bold markers. A native formatted Docstring view independent of the headline would remove the need to choose between raw Markdown and a local renderer.

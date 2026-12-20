@@ -4,7 +4,7 @@ namespace GRHBlueprint.Realizations
 
 open Lean Elab Command Informal.Realizations
 
-/-- Nodes with separate Reader statements. -/
+/-- Nodes with a Reader correspondence, including the authored half-plane statement. -/
 def readerLabels : Array Name := #[
   `public_half_plane, `public_dirichlet_zeros, `public_primitive_zeros, `public_rh,
   `public_zeta_zeros, `main_inequality, `short_span, `upper_chain_datum, `one_sided_bound,
@@ -44,12 +44,12 @@ private def claimInterpretation (label : Name) : String :=
     else "The reader statement faithfully restates the Lean statement (signature, with named propositions unfolded)."
   claim ++ " The adopted Markdown docstring is included as context."
 
-/-- Literal bindings approved by Astra against the compiled declarations and these Reader files. -/
+/-- Literal bindings approved by Astra against the compiled declarations and the selected Reader sources. -/
 private def reviewedReaders : Array (Name × Informal.Validation.ContentBinding × String) := #[
   (`public_half_plane,
-    "vbp-binding-sha256-v6:cd903bd57c78f16178996614604fbd8b3bfd9d6f90a7dfd11e768ff500cee70a",
-    "Unfolded the named proposition and checked the positive modulus, all characters, the strict " ++
-    "half-plane, and the sole exception at one for the principal character."),
+    "vbp-binding-sha256-v6:5f2845080088c4cc18f1006b753cd75aba89e18b64c4ce269e061c082c2f4fc4",
+    "Unfolded the Lean proposition. The Verso statement covers every positive modulus, character " ++
+    "and complex argument in the strict half-plane. It excludes exactly the principal character at one."),
   (`public_dirichlet_zeros,
     "vbp-binding-sha256-v6:60bbc5c2ab95506461e3f882715194be5cd9132604085335ca0ed930be50e64c",
     "Unfolded the named proposition and checked all positive moduli, all Dirichlet characters, both " ++
@@ -169,15 +169,17 @@ private def readerReviewId (label : Name) : Name :=
 
 run_cmd liftCoreM do
   Authoring.configureProject project
+  let fileReaders := readerLabels.filter (· != `public_half_plane)
   Authoring.stage `readerStatements {
-    sources := readerLabels.map fun label => { key := readerDocument label, format := `reader }
-    realizations := readerLabels.map fun label =>
+    sources := fileReaders.map fun label => { key := readerDocument label, format := `reader }
+    realizations := fileReaders.map fun label =>
       let doc := readerDocument label
       { key := statement label project `reader, context := doc.context,
         body := .materialized #[] #[doc] }
     translations := readerLabels.map fun label =>
+      let format := if label == `public_half_plane then `verso else `reader
       { key := readerLink label, kind := .correspondence,
-        source := #[{ realization := statement label project `reader }],
+        source := #[{ realization := statement label project format }],
         target := #[{ realization := nativeRealization label },
           { realization := statement label project `docstring, role := .context }] }
     claims := readerLabels.map fun label =>

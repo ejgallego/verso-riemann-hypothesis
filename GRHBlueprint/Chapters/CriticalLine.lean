@@ -7,8 +7,8 @@ import Statements
 import Main
 
 /-
-Statements are adopted from each declaration's own `/-- … -/` docstring
-(`leanDocstring`). The docstrings of `public_primitive_zeros` and
+Every statement retains its declaration’s own docstring via `leanDocstring`.
+The half-plane theorem leads with a separately reviewed Verso statement. The docstrings of `public_primitive_zeros` and
 `public_rh` are brief, so the paragraph before each states the full
 quantifiers. Proof prose paraphrases the `--` comments inside each Lean
 proof.
@@ -118,6 +118,9 @@ source := {
   }]
 }
 %%%
+For every integer $`N \ge 1`, every Dirichlet character $`\chi` modulo $`N`, and every
+$`s \in \mathbb C` with $`\operatorname{Re} s > 1/2`, we have $`L(s, \chi) \ne 0`,
+except that we make no assertion at $`s = 1` for the principal character.
 :::
 
 :::proof "public_half_plane" (uses := "grh_half_plane")

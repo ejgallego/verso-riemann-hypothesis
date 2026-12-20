@@ -62,6 +62,7 @@ class Case:
     files: Callable | None = None
     catalog_change: Callable | None = None
     reader_change: Callable | None = None
+    chapter_change: Callable | None = None
     figures: bool = False
 
 
@@ -158,12 +159,19 @@ def run(index):
             shutil.copytree(audit.READER_ROOT, reader)
             case.reader_change(reader)
 
+        chapters = audit.CHAPTER_ROOT
+        if case.chapter_change:
+            chapters = root / "Chapters"
+            chapters.mkdir()
+            shutil.copyfile(audit.CHAPTER_ROOT / "CriticalLine.lean", chapters / "CriticalLine.lean")
+            case.chapter_change(chapters / "CriticalLine.lean")
+
         def query(*args):
             row = answer(*args)
             return case.mutate(args, row) if case.mutate else row
 
         with (patch.object(audit, "query", query), patch.object(audit, "READER_ROOT", reader),
-              contextlib.redirect_stdout(io.StringIO())):
+              patch.object(audit, "CHAPTER_ROOT", chapters), contextlib.redirect_stdout(io.StringIO())):
             try:
                 audit.main(["--site", str(site), "--catalog", str(catalog)], read_text=FIXTURE.read_text,
                            read_json=FIXTURE.read_json, skip_figures=not case.figures)
@@ -334,14 +342,14 @@ def edit_reader_projection(case_file, change):
 
 def change_checked_through(case_file):
     def change(display):
-        reader = next(row for row in display["realizations"] if row["slug"] == "reader.statement")
+        reader = next(row for row in display["realizations"] if row["slug"] == "verso.statement")
         reader["checkedThrough"] = ["halfPlaneProof"]
     edit_reader_projection(case_file, change)
 
 
 def turn_linked_view_into_direct_check(case_file):
     def change(display):
-        reader = next(row for row in display["views"] if row["language"] == "reader")
+        reader = next(row for row in display["views"] if row["language"] == "verso")
         reader.update(standing="complete", through=[])
     edit_reader_projection(case_file, change)
 
@@ -379,6 +387,17 @@ def alter_captured_markdown(case_file):
     assert "s = 1" in document["text"]
     document["text"] = document["text"].replace("s = 1", "s = 0", 1)
     path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def swap_docstring_layer(case_file):
+    page = case_file("Zeros-on-the-critical-line/index.html")
+    text = page.read_text(encoding="utf-8")
+    start = text.index('data-bp-layer="docstring"', text.index('id="--informal-preview-public_half_plane--statement"'))
+    end = text.index("</section>", start)
+    layer, count = re.subn(r'<pre data-bp-document-file="[^"]+"></pre>',
+                           '<div data-bp-preview-slot="public_half_plane--statement"></div>', text[start:end])
+    assert count == 1
+    page.write_text(text[:start] + layer + text[end:], encoding="utf-8")
 
 
 def alter_chapter_body(case_file):
@@ -434,7 +453,7 @@ def change_typed_link(case_file):
 def change_adopted_panel(case_file):
     path = case_file("-verso-data/blueprint-html-cache.json")
     data = audit.load_json(path)
-    entry = next(row for row in data["entries"] if row["key"] == "public_half_plane--statement")
+    entry = next(row for row in data["entries"] if row["key"] == "public_rh--statement")
     entry["codeOverrides"][0][1] = ""
     path.write_text(json.dumps(data), encoding="utf-8")
 
@@ -1344,7 +1363,7 @@ CASES = [
      r"main_inequality: why-not-complete must omit linked statements and retain any unassessed Verso proof",
      on("main_inequality", "why-not-complete", lambda r: r["explanations"].clear()), None),
     ("Reader checkedThrough redirected to the native proof relation",
-     r"public_half_plane: reader.statement checkedThrough must be", None, change_checked_through),
+     r"public_half_plane: verso.statement checkedThrough must be", None, change_checked_through),
     ("linked Reader view presented as a direct check",
      r"public_half_plane: expected a checked Lean view, contextual docstring, and linked Reader",
      None, turn_linked_view_into_direct_check),
@@ -1447,6 +1466,8 @@ CASES = [
      on("public_half_plane", "realizations", lambda r: realization(r, "markdown").update(project="Other")), None),
     ("comparison preview adapter omitted", r"missing or changed comparison preview adapter", None,
      lambda d: d("-verso-data/grh-comparison-preview.mjs").write_text("")),
+    ("Docstring layer replaced by the authored Verso headline",
+     r"public_half_plane: Docstring layer must show the owning Lean docstring", None, swap_docstring_layer),
     ("rendered chapter pole exception s = 1 -> s = 0",
      r"public_half_plane: Zeros-on-the-critical-line/index.html statement body differs",
      None, alter_chapter_body),
@@ -1462,7 +1483,7 @@ CASES = [
     ("typed body chunk bytes no longer match the address",
      r"bodies: content revision mismatch", None,
      lambda d: edit_typed_record(d, "bodies", "public_half_plane--statement", lambda blocks: None)),
-    ("adopted code override erased", r"public_half_plane: adopted code override differs",
+    ("adopted code override erased", r"public_rh: adopted code override differs",
      None, change_adopted_panel),
     ("cached native panel erased",
      r"public_half_plane: 0 cached panels for LFunction_ne_zero_of_half_lt_re",
@@ -1692,9 +1713,10 @@ def cases(nodes):
                    files=wrong_tau_source)
     for name, expect, change in CATALOG_CASES:
         yield Case(name, expect, catalog_change=change)
-    yield Case("Reader source pole exception s = 1 -> s = 0 without rebinding",
-               r"public_half_plane: captured Reader text differs",
-               reader_change=lambda d: edit(d / "public_half_plane.txt", "s = 1", "s = 0"))
+    for old, new in [("s = 1", "s = 0"), ("s > 1/2", "s ≥ 1/2")]:
+        yield Case(f"Verso Reader {old} -> {new} without rebinding",
+                   r"public_half_plane: authored Reader source changed since the bound review",
+                   chapter_change=lambda path, old=old, new=new: edit(path, old, new))
     yield Case("Reader remainder window excludes its endpoint without rebinding",
                r"prime_remainder_window: captured Reader text differs",
                reader_change=lambda d: edit(d / "prime_remainder_window.txt", "0 < y ≤ A", "0 < y < A"))

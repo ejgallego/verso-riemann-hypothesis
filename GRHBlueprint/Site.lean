@@ -7,7 +7,8 @@ open Verso.Genre Manual
 
 private def comparisonPreviewModule := "grh-comparison-preview.mjs"
 
-/-- Render adopted Markdown in comparisons and wrap long inline code on narrow screens. -/
+/-- Reuse Markdown only on docstring-led cards. On authored cards, wrap the original
+docstring file as prose. Keep inline code readable on narrow screens. -/
 def siteConfig : RenderConfig where
   extraDataFiles := ({} : Std.HashSet DataFile).insert
     ⟨comparisonPreviewModule, (include_str "comparison-preview.mjs").toUTF8⟩
